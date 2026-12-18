@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Building2 } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 import { useAppName } from "@/hooks/useBranding";
 
 const FOOTER_LINKS = [
@@ -17,7 +17,7 @@ export default function Footer() {
     <footer className="border-t bg-muted/30">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-2 font-semibold text-foreground">
-          <Building2 className="size-5 text-primary" />
+          <GraduationCap className="size-5 text-primary" />
           <span>{appName}</span>
         </div>
 

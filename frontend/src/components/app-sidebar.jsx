@@ -1,7 +1,7 @@
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Building2Icon } from "lucide-react";
+import { GraduationCapIcon } from "lucide-react";
 
 import { NavUser } from "@/components/nav-user";
 import { useNavigation } from "@/config/navigation";
@@ -61,7 +61,7 @@ export function AppSidebar({ ...props }) {
               nativeButton={false}
               render={<Link to={initialPath} />}
             >
-              <Building2Icon className="size-5!" />
+              <GraduationCapIcon className="size-5!" />
               <span className="text-base font-semibold">{appName}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>

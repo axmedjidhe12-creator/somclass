@@ -7,6 +7,7 @@ const UserUpload = require('../models/UserUpload');
 const verifyRoles = require('../middlewares/verifyRoles');
 const Roles = require('../roles');
 const { resolveMediaUrl } = require('../utils/r2Storage');
+const { writableClientId } = require('../utils/accessHelpers');
 
 route.get('/', verifyRoles(Roles?.company_findAllRoles), async (req, res) => {
     try {
@@ -120,7 +121,7 @@ route.post('/', verifyRoles(Roles?.company_createRoles), async (req, res) => {
             stamp: _stamp ? JSON.stringify(_stamp) : null,
             added_by: req.user.id,
             updated_by: req.user.id,
-            record_client_id: record_client_id ?? req?.user?.client ?? req?.tenant?.clientId ?? 1,
+            record_client_id: writableClientId(req, record_client_id),
         });
 
         return res.json({ message: 'Successfully Created' });

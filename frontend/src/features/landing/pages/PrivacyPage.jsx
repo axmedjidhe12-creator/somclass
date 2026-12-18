@@ -18,19 +18,17 @@ export default function PrivacyPage() {
       <div>
         <h2>Information We Collect</h2>
         <p>
-          We collect the information you provide when creating an account,
-          submitting a rental request, or listing a property—such as your name,
-          contact details, and property information. We also collect basic usage
-          data to improve the service.
+          We store the information a school enters to run its work: names and
+          contact details of students, parents and staff, and records of fees,
+          attendance and grades.
         </p>
       </div>
 
       <div>
         <h2>How We Use Your Information</h2>
         <p>
-          Your information is used to verify landlords and properties, manage
-          rental queues, connect tenants with verified landlords, and keep the
-          platform secure and fraud-free.
+          The information is used to provide the service to the school that
+          entered it. Each school can see only its own records.
         </p>
       </div>
 
@@ -46,7 +44,7 @@ export default function PrivacyPage() {
         <h2>Your Rights</h2>
         <p>
           You may request access to, correction of, or deletion of your personal
-          data at any time by contacting our support team.
+          data by contacting your school or our support team.
         </p>
       </div>
     </ContentPage>

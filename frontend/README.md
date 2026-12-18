@@ -1,6 +1,6 @@
 # Frontend
 
-React admin SPA for the CodeBase SaaS template.
+React admin SPA for SOMclass.
 
 ## Quick start
 

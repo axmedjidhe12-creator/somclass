@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Building2 } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 import { LoginForm } from "@/components/login-form";
 import { ModeToggle } from "@/components/mode-toggle";
 import { useAppName } from "@/hooks/useBranding";
@@ -18,7 +18,7 @@ export default function LoginPage() {
           className="flex items-center gap-2 self-center font-medium"
         >
           <div className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Building2 className="size-4" />
+            <GraduationCap className="size-4" />
           </div>
           {appName}
         </Link>

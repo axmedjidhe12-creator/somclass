@@ -2,11 +2,9 @@ import { Route, Routes } from "react-router-dom";
 import RequireAuth from "@/features/auth/components/RequireAuth";
 import RequireGuest from "@/features/auth/components/RequireGuest";
 import PermissionGuard from "@/features/auth/components/PermissionGuard";
+import ChangePasswordPage from "@/features/auth/pages/ChangePasswordPage";
 import LoginPage from "@/features/auth/pages/LoginPage";
-import SignupPage from "@/features/auth/pages/SignupPage";
 import LandingPage from "@/features/landing/pages/LandingPage";
-import PublicListingsPage from "@/features/landing/pages/PublicListingsPage";
-import PublicPropertyDetailPage from "@/features/landing/pages/PublicPropertyDetailPage";
 import AboutPage from "@/features/landing/pages/AboutPage";
 import ContactPage from "@/features/landing/pages/ContactPage";
 import PrivacyPage from "@/features/landing/pages/PrivacyPage";
@@ -31,21 +29,6 @@ import EditClientPage from "@/features/clients/pages/EditClientPage";
 import ClientDetailPage from "@/features/clients/pages/ClientDetailPage";
 import GeneralSettingsPage from "@/features/settings/pages/GeneralSettingsPage";
 import ProfilePage from "@/features/profile/pages/ProfilePage";
-import LandlordsPage from "@/features/landlords/pages/LandlordsPage";
-import AddLandlordPage from "@/features/landlords/pages/AddLandlordPage";
-import EditLandlordPage from "@/features/landlords/pages/EditLandlordPage";
-import LandlordDetailPage from "@/features/landlords/pages/LandlordDetailPage";
-import PropertiesPage from "@/features/properties/pages/PropertiesPage";
-import AddPropertyPage from "@/features/properties/pages/AddPropertyPage";
-import EditPropertyPage from "@/features/properties/pages/EditPropertyPage";
-import PropertyDetailPage from "@/features/properties/pages/PropertyDetailPage";
-import BrowsePropertiesPage from "@/features/properties/pages/BrowsePropertiesPage";
-import RentalRequestsPage from "@/features/rental-requests/pages/RentalRequestsPage";
-import QueuePage from "@/features/queue/pages/QueuePage";
-import RentalAdminPage from "@/features/rental-admin/pages/RentalAdminPage";
-import SubscriptionPage from "@/features/subscriptions/pages/SubscriptionPage";
-import CheckoutPage from "@/features/subscriptions/pages/CheckoutPage";
-import AdminSubscriptionsPage from "@/features/subscriptions/pages/AdminSubscriptionsPage";
 import ErrorPage from "@/features/common/pages/ErrorPage";
 import AppLayout from "@/components/layout/AppLayout";
 
@@ -53,8 +36,6 @@ export default function AppRouter() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
-      <Route path="/listings" element={<PublicListingsPage />} />
-      <Route path="/listings/:id" element={<PublicPropertyDetailPage />} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/contact" element={<ContactPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
@@ -62,161 +43,16 @@ export default function AppRouter() {
 
       <Route element={<RequireGuest />}>
         <Route path="/auth/login" element={<LoginPage />} />
-        <Route path="/auth/signup" element={<SignupPage />} />
       </Route>
 
       <Route element={<RequireAuth />}>
+        <Route path="/auth/change-password" element={<ChangePasswordPage />} />
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={
             <PermissionGuard permissions={["Public Access"]} silent>
               <DashboardPage />
             </PermissionGuard>
           } />
-          <Route
-            path="/rental-admin"
-            element={
-              <PermissionGuard
-                permissions={[
-                  "View Admin Dashboard",
-                  "Manage Verifications",
-                  "Manage Clients",
-                ]}
-              >
-                <RentalAdminPage />
-              </PermissionGuard>
-            }
-          />
-          <Route
-            path="/browse"
-            element={
-              <PermissionGuard permissions={["View Verified Properties"]}>
-                <BrowsePropertiesPage />
-              </PermissionGuard>
-            }
-          />
-          <Route
-            path="/landlords"
-            element={
-              <PermissionGuard
-                permissions={[
-                  "View Landlords",
-                  "Verify Landlords",
-                  "Manage Verifications",
-                  "Edit Landlord Profile",
-                ]}
-              >
-                <LandlordsPage />
-              </PermissionGuard>
-            }
-          />
-          <Route
-            path="/landlords/add"
-            element={
-              <PermissionGuard permissions={["Edit Landlord Profile", "Add Landlords"]}>
-                <AddLandlordPage />
-              </PermissionGuard>
-            }
-          />
-          <Route
-            path="/landlords/detail"
-            element={
-              <PermissionGuard
-                permissions={[
-                  "View Landlords",
-                  "Verify Landlords",
-                  "Edit Landlord Profile",
-                ]}
-              >
-                <LandlordDetailPage />
-              </PermissionGuard>
-            }
-          />
-          <Route
-            path="/landlords/edit"
-            element={
-              <PermissionGuard permissions={["Edit Landlord Profile", "Edit Landlords"]}>
-                <EditLandlordPage />
-              </PermissionGuard>
-            }
-          />
-          <Route
-            path="/properties"
-            element={
-              <PermissionGuard
-                permissions={[
-                  "View Properties",
-                  "Add Properties",
-                  "Edit Properties",
-                  "Verify Properties",
-                ]}
-              >
-                <PropertiesPage />
-              </PermissionGuard>
-            }
-          />
-          <Route
-            path="/properties/add"
-            element={
-              <PermissionGuard permissions={["Add Properties"]}>
-                <AddPropertyPage />
-              </PermissionGuard>
-            }
-          />
-          <Route
-            path="/properties/detail"
-            element={
-              <PermissionGuard
-                permissions={[
-                  "View Properties",
-                  "View Verified Properties",
-                  "Add Properties",
-                  "Edit Properties",
-                  "Verify Properties",
-                ]}
-              >
-                <PropertyDetailPage />
-              </PermissionGuard>
-            }
-          />
-          <Route
-            path="/properties/edit"
-            element={
-              <PermissionGuard permissions={["Edit Properties", "Add Properties"]}>
-                <EditPropertyPage />
-              </PermissionGuard>
-            }
-          />
-          <Route
-            path="/rental-requests"
-            element={
-              <PermissionGuard
-                permissions={[
-                  "View Rental Requests",
-                  "Submit Rental Request",
-                  "Manage Rental Queue",
-                  "View Queue",
-                ]}
-              >
-                <RentalRequestsPage />
-              </PermissionGuard>
-            }
-          />
-          <Route
-            path="/queue"
-            element={
-              <PermissionGuard
-                permissions={[
-                  "View Queue",
-                  "Manage Rental Queue",
-                  "View Properties",
-                  "Submit Rental Request",
-                  "View Rental Requests",
-                ]}
-              >
-                <QueuePage />
-              </PermissionGuard>
-            }
-          />
           <Route
             path="/users"
             element={
@@ -370,38 +206,6 @@ export default function AppRouter() {
             element={
               <PermissionGuard permissions={["View Profile"]} silent>
                 <ProfilePage />
-              </PermissionGuard>
-            }
-          />
-          <Route
-            path="/subscription"
-            element={
-              <PermissionGuard
-                permissions={[
-                  "View Subscription",
-                  "Manage Own Subscription",
-                  "Manage Subscriptions",
-                ]}
-              >
-                <SubscriptionPage />
-              </PermissionGuard>
-            }
-          />
-          <Route
-            path="/subscription/checkout"
-            element={
-              <PermissionGuard permissions={["Manage Own Subscription"]}>
-                <CheckoutPage />
-              </PermissionGuard>
-            }
-          />
-          <Route
-            path="/subscriptions"
-            element={
-              <PermissionGuard
-                permissions={["Manage Subscriptions", "Manage Clients"]}
-              >
-                <AdminSubscriptionsPage />
               </PermissionGuard>
             }
           />

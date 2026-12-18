@@ -11,7 +11,17 @@ let Roles = require("../roles")
 const Activity = require("../models/Activity")
 const UserUpload = require("../models/UserUpload");
 const { resolveMediaUrl } = require("../utils/r2Storage");
-const { pruneUserPermissionsForRoleChange } = require("../utils/permissionHelpers");
+const { parsePermissionIds, pruneUserPermissionsForRoleChange } = require("../utils/permissionHelpers");
+const {
+  PLATFORM_PERMISSIONS,
+  tenantWhere,
+  writableClientId,
+  assertGrantablePermissions,
+} = require("../utils/accessHelpers");
+
+// School users see only permissions they are able to grant.
+const visiblePermissions = (req) =>
+  req.tenant.isSuperAdmin ? {} : { permission: { [Sequelize.Op.notIn]: PLATFORM_PERMISSIONS } };
 
 //get roles route
 route.get("/", verifyRoles(Roles.role_findAllRoles), async (req, res) => {
@@ -40,7 +50,7 @@ route.get("/", verifyRoles(Roles.role_findAllRoles), async (req, res) => {
     const rl = await Promise.all(
       roles.map(async (role) => {
         const users = await User.findAll({
-          where: { role_id: role.id },
+          where: tenantWhere(req, { role_id: role.id }),
           attributes: ["id", "first_name", "last_name"],
           include: [
             {
@@ -129,7 +139,7 @@ route.get("/user", verifyRoles(Roles.role_findAllRoles), async (req, res) => {
     const rl = await Promise.all(
       roles.map(async (role) => {
         const users = await User.findAll({
-          where: { role_id: role.id },
+          where: tenantWhere(req, { role_id: role.id }),
           attributes: ["id", "first_name", "last_name"],
           include: [
             {
@@ -194,6 +204,7 @@ route.get("/permissions", async (req, res) => {
   try { 
     const perCategories = await PermissionCategory.findAll()
     const permissions = await Permission.findAll({
+      where: visiblePermissions(req),
       attributes: ["id","permission", "category_id"]
     })
     const categories = perCategories.map((cat)=>{
@@ -206,7 +217,9 @@ route.get("/permissions", async (req, res) => {
        return category
     })
     return res.json(categories)
-  } catch(err) {}
+  } catch (err) {
+    return res.status(500).json({ error: true, message: "Something went wrong" });
+  }
 });
 
 //get permission grouped
@@ -214,6 +227,7 @@ route.get("/permissions_grouped", async (req, res) => {
   try { 
     const perCategories = await PermissionCategory.findAll()
     const permissions = await Permission.findAll({
+      where: visiblePermissions(req),
       attributes: ["id","permission", "category_id", "grouped_under", "subgroup_string"]
     })
 
@@ -248,7 +262,9 @@ route.get("/permissions_grouped", async (req, res) => {
        return category
     })
     return res.json(categories)
-  } catch(err) {}
+  } catch (err) {
+    return res.status(500).json({ error: true, message: "Something went wrong" });
+  }
 });
 
 //create route
@@ -262,7 +278,7 @@ route.post("/", verifyRoles(Roles.role_createRoles), async (req, res) => {
       parent: parent,
       added_by: req.user.id,
       updated_by: req.user.id,
-      record_client_id: req?.body?.record_client_id ?? req?.user?.client ?? req?.tenant?.clientId ?? null,
+      record_client_id: writableClientId(req, req.body.record_client_id),
     });
     // if(parent) {
     //   createdRole.parent = parent
@@ -275,7 +291,6 @@ route.post("/", verifyRoles(Roles.role_createRoles), async (req, res) => {
     })
     return res.status(200).send({message: "Successfully Created"});
   } catch (err) {
-    console.log(err)
     return res.json({ error: true, message: "Something went wrong" });
   }
 });
@@ -284,10 +299,11 @@ route.post("/", verifyRoles(Roles.role_createRoles), async (req, res) => {
 route.put("/", verifyRoles(Roles.role_saveRoles), async (req, res) => {
    try {
      const {role, id, parent, plural, color, permissions} = req.body
-     const foundRole = await Role.findOne({
-       where: {id: id} 
-      });
+     // System roles are shared templates: tenantWhere keeps schools to their own.
+     const foundRole = await Role.findOne({ where: tenantWhere(req, { id: id ?? null }) });
       if(!foundRole) return res.json({error: true, message: "Role doesn't exist"})
+     const permissionIds = parsePermissionIds(permissions);
+     await assertGrantablePermissions(req, permissionIds);
      if(role) {
        foundRole.role = role
      }
@@ -312,10 +328,10 @@ route.put("/", verifyRoles(Roles.role_saveRoles), async (req, res) => {
           role_id: id,
         }
       })
-      for(let i = 0; i < permissions.length; i++) {
+      for (const permissionId of permissionIds) {
          await RolePermission.create({
             role_id: id,
-            permission_id: permissions[i],
+            permission_id: permissionId,
             system: 0,
             added_by: req.user.id 
          })
@@ -338,7 +354,7 @@ route.put("/", verifyRoles(Roles.role_saveRoles), async (req, res) => {
       const errorMessage = error.errors[0].message;
       res.status(200).json({ error: true, message: errorMessage });
     } else {
-      res.status(500).json({ error: true, message: 'Internal Server Error' });
+      res.status(error.status || 500).json({ error: true, message: error.status ? error.message : 'Internal Server Error' });
     }
    }
  });
@@ -348,11 +364,11 @@ route.delete("/", verifyRoles(Roles.role_destroyRoles), async (req,res)=>{
   try {
     const id = req.body.id;
     if(!id) {
-      res.json({error: true, message: "You have to pass id"})
+      return res.json({error: true, message: "You have to pass id"})
     }
-    const role = await Role.findOne({
-      where: {id: id}
-    })
+    const role = await Role.findOne({ where: tenantWhere(req, { id }) })
+    if(!role) return res.status(404).json({error: true, message: "Role doesn't exist"})
+    if(role.system) return res.json({error: true, message: "System roles cannot be deleted"})
     const users = await User.findAll({
       where: {role_id: id}
     })
@@ -372,7 +388,9 @@ route.delete("/", verifyRoles(Roles.role_destroyRoles), async (req,res)=>{
     } else {
       return res.json({message: "Role Doesn't Exist"})
     }
-  } catch(e) {}
+  } catch (err) {
+    return res.status(500).json({ error: true, message: "Something went wrong" });
+  }
 })
 
 module.exports = route;

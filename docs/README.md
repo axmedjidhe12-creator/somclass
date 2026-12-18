@@ -1,12 +1,12 @@
 # Documentation
 
-Technical documentation for the CodeBase SaaS template.
+Technical documentation for SOMclass.
 
 ## Guides
 
 1. **[Getting started](getting-started.md)** — Install, configure, and run backend + frontend for the first time.
 
-2. **[Database & migrations](database-and-migrations.md)** — How schema sync works, data migrations, seeds, and common operations (add a model, run migrations, reset data).
+2. **[Database & migrations](database-and-migrations.md)** — Versioned migrations, seeds, and how to add a table.
 
 3. **[Backend](backend.md)** — Project structure, API routes, controllers, models, middleware, multi-tenancy, and environment variables.
 
@@ -26,8 +26,8 @@ Technical documentation for the CodeBase SaaS template.
 
 | Topic | Convention |
 |-------|------------|
-| Schema changes | Sequelize `sync({ alter: true })` via HTTP or seeds — not sequelize-cli migrations |
-| Seed / reference data | Files in `backend/migrations/` (numbered `001-`, `002-`, …) |
+| Schema changes | Numbered files in `backend/migrations/`, run with `npm run db:migrate` |
+| Seed / reference data | Files in `backend/seeds/`, run with `npm run db:seed` |
 | Frontend features | `frontend/src/features/<name>/` with `api/`, `components/`, `pages/` |
 | Permissions | String constants (e.g. `"View Users"`) checked on API and in UI |
 | Branding | Stored per client in `BrandingSettings`, applied as CSS variables |

@@ -30,7 +30,7 @@ How login, tokens, session refresh, and permission checks work across backend an
 ```json
 {
   "userOrEmail": "admin",
-  "password": "admin123",
+  "password": "your password",
   "device": "Mozilla/5.0 ..."
 }
 ```
@@ -50,7 +50,11 @@ How login, tokens, session refresh, and permission checks work across backend an
 }
 ```
 
-**Refresh token:** httpOnly cookie `rt` (not accessible to JavaScript).
+**Refresh token:** httpOnly, SameSite=Strict cookie `rt` (Secure in production).
+
+**Temporary passwords:** an account created by an admin, and the first Super
+Admin, has `must_change_password`. Until it is changed the API answers 403
+`PASSWORD_CHANGE_REQUIRED` and the app shows `/auth/change-password`.
 
 **Frontend:** `login-form.jsx` → `setCredentials` → navigate to `initialPath`.
 
@@ -105,6 +109,8 @@ Access token (decoded by `verifyJWT`):
 {
   id: userId,
   role: "Super Admin",
+  role_key: "super_admin", // stable: use this in code, not `role`
+  must_change_password: false,
   permissions: ["View Users", "Preferences", ...],
   client: 1,    // record_client_id
   company: 1,   // record_company_id
@@ -133,19 +139,20 @@ Available as `req.user` on the backend after `verifyJWT`.
 
 ### Special permission: `Public Access`
 
-If the user has `"Public Access"`, `hasPermission()` returns true for any required list (frontend and backend logic).
-
-Used for dashboard and some read-only routes.
+A normal permission held by every role. It opens the dashboard and nothing else.
 
 ### Super admin
 
-Users with `"Manage Clients"` can access all clients/companies (tenant bypass). Detected via `isSuperAdmin()` on frontend and `req.tenant.isSuperAdmin` on backend.
+`req.tenant.isSuperAdmin` is true only for the `super_admin` role. A school admin
+cannot assign that role or grant `Manage Clients` / `Manage Companies`.
 
 ---
 
 ## Permission strings (default seed)
 
-From `migrations/002-main-permissions.js`:
+Defined in `seeds/permissions.js`. New SOMclass features use the specification's
+keys (`students.view`, `fees.payments.create`, ...). The template screens keep
+their original names:
 
 ### Users
 
@@ -175,10 +182,6 @@ From `migrations/002-main-permissions.js`:
 | `Manage Clients` | Client CRUD, super admin |
 | `Public Access` | Broad read access |
 
-### HR (defined, API partial)
-
-`View Employees`, `Add Employees`, `Edit Employees`, `Delete Employees`, `HR Manager`
-
 ---
 
 ## Backend enforcement
@@ -190,7 +193,9 @@ route.get('/', verifyRoles(['View Users']), handler);
 route.post('/', verifyRoles(['Add Users']), handler);
 ```
 
-`verifyRoles` checks `req.user.permissions`. `"Public Access"` satisfies checks where configured.
+`verifyRoles` checks `req.user.permissions`. It does not check ownership:
+a teacher, parent or student with `students.view` may only see their own records,
+so the feature must check that too (specification 5.3, "own").
 
 ---
 
@@ -237,7 +242,7 @@ if (canAccess(["Edit Users"])) {
 
 ### Backend reference
 
-`backend/roles/human_resources.js`, `account_and_settings.js` — documentation maps (not runtime enforcement).
+`backend/roles/*.js` lists the permissions each route accepts.
 
 ### Frontend maps
 
@@ -247,8 +252,8 @@ if (canAccess(["Edit Users"])) {
 
 ## Adding a new permission
 
-1. **Migration** — add row to `permissions` in a new `migrations/00X-*.js` file
-2. **Link to roles** — `RolePermission` / `UserPermission` in same migration
+1. **Seed** — add it with a new id in `seeds/permissions.js`
+2. **Link to roles** — `ROLE_PERMISSIONS` in the same file, then `npm run db:seed`
 3. **Backend route** — `verifyRoles(['Your Permission'])`
 4. **Frontend route** — `PermissionGuard permissions={["Your Permission"]}`
 5. **Navigation** — add to `navigation.js` item
@@ -258,9 +263,7 @@ if (canAccess(["Edit Users"])) {
 
 ## Security checklist
 
-- [ ] Change default admin password in production
 - [ ] Use strong `ACCESS_TOKEN_SECRET` and `REFRESH_TOKEN_SECRET`
 - [ ] Enable HTTPS in production (required for secure cookies)
-- [ ] Restrict or remove public sync endpoints in production
 - [ ] Align `ENABLE_ENCRYPTION` on frontend and backend if used
-- [ ] Review CORS allowed origins in `server.js`
+- [ ] Set `CORS_ORIGIN` to the exact production address

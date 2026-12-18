@@ -43,8 +43,8 @@ export const COLOR_FIELDS = [
 ];
 
 export const DEFAULT_BRANDING = {
-  appName: "CodeBase",
-  tagline: "SaaS template and dashboard",
+  appName: "SOMclass",
+  tagline: "School Management System",
   fontFamily: "geist",
   fontSize: "sm",
   controlSize: "default",

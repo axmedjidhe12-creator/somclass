@@ -17,27 +17,16 @@ export default function TermsPage() {
       <div>
         <h2>Using the Platform</h2>
         <p>
-          You must provide accurate information and use {appName} only for lawful
-          rental activities. Tenants may join queues for available verified
-          properties; landlords must complete verification before listing.
+          You must provide accurate information and use {appName} only for the
+          lawful administration of your school.
         </p>
       </div>
 
       <div>
-        <h2>Verification</h2>
+        <h2>School Data</h2>
         <p>
-          {appName} verifies landlords and inspects properties to reduce fraud.
-          Verification does not constitute a guarantee, and you remain
-          responsible for your own rental decisions and agreements.
-        </p>
-      </div>
-
-      <div>
-        <h2>Rental Queue</h2>
-        <p>
-          Rental queues operate on a first-come basis. Your position is visible
-          and may change if applicants ahead of you withdraw. Queue entries may
-          expire according to platform rules.
+          Schools decide who receives an account and are responsible for the
+          student, parent and staff information they enter.
         </p>
       </div>
 

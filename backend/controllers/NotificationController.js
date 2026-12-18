@@ -90,13 +90,7 @@ route.post("/", async (req, res) => {
       });
     }
 
-    const perms = req.user?.permissions || [];
-    const canBroadcast =
-      req?.tenant?.isSuperAdmin ||
-      perms.includes("Manage Clients") ||
-      perms.includes("View Admin Dashboard");
-
-    if (!canBroadcast && Number(to_user) !== Number(req.user.id)) {
+    if (!req?.tenant?.isSuperAdmin && Number(to_user) !== Number(req.user.id)) {
       return res.status(403).json({ error: true, message: "Forbidden" });
     }
 

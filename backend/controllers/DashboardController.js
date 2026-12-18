@@ -1,99 +1,35 @@
 const express = require('express');
-const route = express.Router();
+const { Op } = require('sequelize');
+const Client = require('../models/Client');
+const User = require('../models/User');
 const verifyRoles = require('../middlewares/verifyRoles');
-const {
-  buildAdminFinance,
-  buildLandlordFinance,
-  buildTenantFinance,
-} = require('../utils/dashboardHelpers');
-const LandlordProfile = require('../models/LandlordProfile');
+const Roles = require('../roles');
+const { tenantWhere } = require('../utils/accessHelpers');
+const { scoped } = require('../utils/tenantScope');
 
-const OVERVIEW_ROLES = [
-  'Public Access',
-  'View Admin Dashboard',
-  'Manage Verifications',
-  'Manage Clients',
-  'View Profile',
-];
+const route = express.Router();
+const PLATFORM_CLIENT_ID = 1;
 
-function isAdminViewer(req) {
-  if (req?.tenant?.isSuperAdmin) return true;
-  const perms = req?.user?.permissions || [];
-  return (
-    perms.includes('View Admin Dashboard') ||
-    perms.includes('Manage Verifications') ||
-    perms.includes('Manage Clients')
-  );
-}
-
-async function resolveScope(req) {
-  if (isAdminViewer(req)) return 'admin';
-
-  const perms = req?.user?.permissions || [];
-  if (
-    perms.includes('Add Properties') ||
-    perms.includes('Edit Properties') ||
-    perms.includes('Edit Landlord Profile')
-  ) {
-    return 'landlord';
+/** Role-aware numbers for the main dashboard. School figures come per phase. */
+route.get('/overview', verifyRoles(Roles.dashboard_viewRoles), async (req, res) => {
+  if (req.tenant.isSuperAdmin) {
+    const [schools, users, activeUsers] = await Promise.all([
+      Client.count({ where: { id: { [Op.ne]: PLATFORM_CLIENT_ID } } }),
+      User.count({ where: tenantWhere(req) }),
+      User.count({ where: tenantWhere(req, { active: true }) }),
+    ]);
+    return res.json({ scope: 'platform', stats: { schools, users, active_users: activeUsers } });
   }
 
-  // Landlords may only have profile edit until verified — check profile existence
-  const profile = await LandlordProfile.findOne({
-    where: { user_id: req.user.id },
-    attributes: ['id'],
-  });
-  if (profile) return 'landlord';
+  // Head counts are for staff who manage users, not for parents or students.
+  if (!req.user.permissions.includes('View Users')) return res.json({ scope: 'user', stats: {} });
 
-  if (perms.includes('Submit Rental Request') || perms.includes('View Verified Properties')) {
-    return 'tenant';
-  }
-
-  return 'user';
-}
-
-/**
- * Role-aware financial + operational overview for the main dashboard.
- */
-route.get('/overview', verifyRoles(OVERVIEW_ROLES), async (req, res) => {
-  try {
-    const scope = await resolveScope(req);
-
-    if (scope === 'admin') {
-      const clientFilter = req?.tenant?.isSuperAdmin
-        ? {}
-        : { record_client_id: req?.tenant?.clientId };
-      const finance = await buildAdminFinance(clientFilter);
-      return res.json({
-        scope: 'admin',
-        finance,
-      });
-    }
-
-    if (scope === 'landlord') {
-      const finance = await buildLandlordFinance(req.user.id);
-      return res.json({
-        scope: 'landlord',
-        finance,
-      });
-    }
-
-    if (scope === 'tenant') {
-      const finance = await buildTenantFinance(req.user.id);
-      return res.json({
-        scope: 'tenant',
-        finance,
-      });
-    }
-
-    return res.json({
-      scope: 'user',
-      finance: null,
-    });
-  } catch (e) {
-    console.error('GET /api/dashboard/overview failed:', e?.message || e);
-    return res.json({ error: true, message: e?.message || 'Something went wrong' });
-  }
+  const schoolUsers = scoped(User, req.tenant.clientId);
+  const [users, activeUsers] = await Promise.all([
+    schoolUsers.count(),
+    schoolUsers.count({ where: { active: true } }),
+  ]);
+  return res.json({ scope: 'school', stats: { users, active_users: activeUsers } });
 });
 
 module.exports = route;

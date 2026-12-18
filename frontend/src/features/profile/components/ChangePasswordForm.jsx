@@ -16,7 +16,7 @@ const schema = {
   password: {
     type: "password",
     label: "New Password",
-    placeholder: "At least 6 characters",
+    placeholder: "At least 8 characters (12 for admins)",
     group: 1,
     required: true,
   },
@@ -38,7 +38,7 @@ const groups = [
   },
 ];
 
-export function ChangePasswordForm() {
+export function ChangePasswordForm({ onChanged }) {
   const user = useSelector(selectCurrentUser);
   const [changePassword, { isLoading }] = useChangePasswordMutation();
   const [formData, setFormData] = React.useState(() =>
@@ -68,6 +68,7 @@ export function ChangePasswordForm() {
 
       toast.success(result?.message || "Password updated successfully");
       setFormData(buildInitialFormData(schema));
+      await onChanged?.();
     } catch (err) {
       toast.error("Could not change password", {
         description: err?.data?.message || err?.message || "Please try again.",

@@ -1,8 +1,8 @@
 const BrandingSettings = require('../models/BrandingSettings');
 
 const DEFAULT_BRANDING = {
-  appName: 'HoyRent',
-  tagline: 'SaaS template and dashboard',
+  appName: 'SOMclass',
+  tagline: 'School Management System',
   fontFamily: 'geist',
   fontSize: 'sm',
   controlSize: 'default',

@@ -26,10 +26,6 @@ export default function BrandingBootstrap() {
   );
 
   useEffect(() => {
-    localStorage.removeItem("hoyrent_branding");
-  }, []);
-
-  useEffect(() => {
     const fromAuth =
       token && authBranding && !authBranding.error ? authBranding : null;
     const fromPublic =

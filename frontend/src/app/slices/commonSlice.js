@@ -7,8 +7,8 @@ const initialState = {
   header: "",
   subtitle: "Please fill out the form below with the necessary information.",
   // Use a map to store IDs for different features to avoid conflicts
-  editIds: sessionStorage.getItem("hoyrent_edit_ids") 
-    ? JSON.parse(sessionStorage.getItem("hoyrent_edit_ids")) 
+  editIds: sessionStorage.getItem("somclass_edit_ids") 
+    ? JSON.parse(sessionStorage.getItem("somclass_edit_ids")) 
     : {},
   bulkEditIds: [],
 
@@ -30,7 +30,7 @@ const commonSlice = createSlice({
       const { feature, id } = action.payload;
       if (feature) {
         state.editIds[feature] = id;
-        sessionStorage.setItem("hoyrent_edit_ids", JSON.stringify(state.editIds));
+        sessionStorage.setItem("somclass_edit_ids", JSON.stringify(state.editIds));
       }
     },
     setBulkEditIds: (state, action) => {

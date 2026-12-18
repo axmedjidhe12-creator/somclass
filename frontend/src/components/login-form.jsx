@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useDispatch } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useLoginMutation } from "@/features/auth/api/authApiSlice";
 import { setCredentials } from "@/features/auth/store/authSlice";
@@ -102,15 +102,7 @@ export function LoginForm({ className, ...props }) {
           />
         </Field>
         <Field>
-          <div className="flex items-center">
-            <FieldLabel htmlFor="password">Password</FieldLabel>
-            <a
-              href="#"
-              className="ml-auto text-sm underline-offset-4 hover:underline"
-            >
-              Forgot your password?
-            </a>
-          </div>
+          <FieldLabel htmlFor="password">Password</FieldLabel>
           <Input
             id="password"
             type="password"
@@ -120,19 +112,14 @@ export function LoginForm({ className, ...props }) {
             required
           />
         </Field>
+        {error ? <ErrorAlert description={error} /> : null}
         <Field>
           <Button type="submit" disabled={isLoading}>
             {isLoading ? <Spinner /> : "Login"}
           </Button>
         </Field>
         <p className="text-center text-sm text-muted-foreground">
-          Don&apos;t have an account?{" "}
-          <Link
-            to="/auth/signup"
-            className="underline underline-offset-4 hover:text-foreground"
-          >
-            Sign up
-          </Link>
+          Forgot your password? Ask your school administrator to reset it.
         </p>
       </FieldGroup>
     </form>

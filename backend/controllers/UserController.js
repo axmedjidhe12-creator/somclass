@@ -2,21 +2,61 @@ const User = require("../models/User");
 const Permission = require("../models/Permission");
 const UserPermission = require("../models/UserPermission");
 const Role = require("../models/Role");
-const RolePermission = require("../models/RolePermission");
 const UserUpload = require("../models/UserUpload");
 const Activity = require("../models/Activity");
-const Sequelize = require("sequelize");
 const express = require("express");
 const route = express.Router();
 const bcrypt = require("bcrypt");
 const verifyRoles = require("../middlewares/verifyRoles");
 let Roles = require("../roles");
 const fs = require('fs');
-const e = require("express");
 const Device = require("../models/Device");
-const Employee = require("../models/Employee");
 const { FOLDERS, uploadFile, deleteObject, resolveMediaUrl } = require("../utils/r2Storage");
-const { replaceUserExtraPermissions } = require("../utils/permissionHelpers");
+const { parsePermissionIds, replaceUserExtraPermissions } = require("../utils/permissionHelpers");
+const { assertStrongPassword, hashPassword } = require("../utils/passwordPolicy");
+const { notFound } = require("../utils/errors");
+const {
+  tenantWhere,
+  writableClientId,
+  findAssignableRole,
+  assertGrantablePermissions,
+} = require("../utils/accessHelpers");
+
+// Never sent to the browser.
+const SECRET_FIELDS = [
+  "password",
+  "refresh_token",
+  "reset_password_token",
+  "registration_token",
+  "confirmation_token",
+  "device_otp",
+];
+
+const discardTempFile = (req) => {
+  const file = req.files?.file;
+  if (file?.tempFilePath) fs.unlink(file.tempFilePath, () => {});
+};
+
+// Runs before any upload: the upload step deletes the target's old photo, so
+// the caller's right to edit that user has to be settled first.
+const loadTargetUser = async (req, res, next) => {
+  const id = req.body?.id;
+  const user = id ? await User.findOne({ where: tenantWhere(req, { id }) }) : null;
+  if (!user) {
+    discardTempFile(req);
+    return res.status(404).json({ error: true, message: "User Doesn't Exist" });
+  }
+  req.targetUser = user;
+  next();
+};
+
+const requireSelf = (req, res, next) => {
+  if (Number(req.body?.id) !== Number(req.user.id)) {
+    discardTempFile(req);
+    return res.status(403).json({ error: true, message: "You are not authorized!" });
+  }
+  next();
+};
 
 function normalizeDateOfBirth(value) {
   if (value == null || value === "") return undefined;
@@ -27,41 +67,18 @@ function normalizeDateOfBirth(value) {
   return str;
 }
 
-const checkUsernameOrPasswordExist = async (req, res, next) => {
-  try {
-    const { first_name, last_name, username, email } = req.body;
-    const usernameFound = await User.findAll({
-      where: { username: username ?? "" },
-    });
-    if (usernameFound.length > 0) {
-      const { file } = req.files;
-      fs.unlink(file.tempFilePath, (err) => {})
-      return res.send({ error: true, message: "Username Already Exist!" });
-    }
+const validateNewUser = async (req, res, next) => {
+  const { first_name, last_name, username } = req.body ?? {};
+  const reject = (message) => {
+    discardTempFile(req);
+    return res.json({ error: true, message });
+  };
 
-    const emailFound = await User.findAll({
-      where: { email: email ?? "" },
-    });
-    // if (emailFound.length > 0) {
-    //   const { file } = req.files;
-    //   fs.unlink(file.tempFilePath, (err) => {})
-    //   return res.send({ error: true, message: "Email Already Exist!" });
-    // }
-
-    if (!first_name) {
-      const { file } = req.files;
-      fs.unlink(file.tempFilePath, (err) => {})
-      return res.send({ error: true, message: "First name is required!" });
-    }
-
-    if (!last_name) {
-      const { file } = req.files;
-      fs.unlink(file.tempFilePath, (err) => {})
-      return res.send({ error: true, message: "Last name is required!" });
-    }
-
-    next();
-  } catch (err) {}
+  if (!username) return reject("Username is required!");
+  if (await User.findOne({ where: { username } })) return reject("Username Already Exist!");
+  if (!first_name) return reject("First name is required!");
+  if (!last_name) return reject("Last name is required!");
+  next();
 };
 
 const deleteFile = async (id) => {
@@ -85,41 +102,6 @@ const deleteProfilePhoto = async (id) => {
     return
   } catch(e) {return}
 }
-
-const uploadFiles = (update = false) => {
-  return async (req, res, next) => {
-    try {
-      if (!req.files || !req.files.file) {
-        return next();
-      }
-      
-      const file = req.files.file;
-
-      if(update) {
-        const id = req.body.id
-        const user = await User.findOne({where: {id: id}})
-        if(user?.upload_id) {
-          await deleteFile(user.upload_id)
-        }
-      }
-
-      const uploaded = await uploadFile(file, FOLDERS.USER_PROFILE);
-     
-      const userUpload = await UserUpload.create({
-        filename: uploaded.filename,
-        mimetype: uploaded.mimetype,
-        size: uploaded.size,
-        filepath: uploaded.filepath,
-        type: uploaded.type,
-      });
-      req.userUpload = userUpload.id;
-      
-      next();
-    } catch (err) {
-      return res.status(500).json({ error: true, message: err?.message || 'Upload failed' });
-    }
-  };
-};
 
 const uploadFilesProfile = (update = false) => {
   return async (req, res, next) => {
@@ -159,7 +141,7 @@ const uploadFilesProfile = (update = false) => {
 route.post(
   "/",
   verifyRoles(Roles.user_createRoles),
-  checkUsernameOrPasswordExist,
+  validateNewUser,
   uploadFilesProfile(false),
   async (req, res) => {
     try {
@@ -176,8 +158,6 @@ route.post(
         date_of_birth,
         gender,
         about_me,
-        warehouse_id,
-        employee_id,
 
         //other
         active,
@@ -185,6 +165,10 @@ route.post(
         permissions,
 
       } = req.body;
+
+      const assignedRole = await findAssignableRole(req, role);
+      await assertGrantablePermissions(req, parsePermissionIds(permissions));
+      assertStrongPassword(password, assignedRole.key);
 
       const normalizedDateOfBirth = normalizeDateOfBirth(date_of_birth);
       const user = await User.create({
@@ -194,7 +178,9 @@ route.post(
         username: username ?? "",
         email: email ?? "",
         phone: phone ?? "",
-        password: bcrypt.hashSync(password ?? "", 10),
+        password: await hashPassword(password),
+        // Chosen by an admin, so the owner must replace it at first login.
+        must_change_password: true,
         upload_id: req.userUpload ?? null,
         role_id: role,
         ...(normalizedDateOfBirth !== undefined
@@ -204,15 +190,15 @@ route.post(
         added_by: req.user.id,
         updated_by: req.user.id,
         about_me: about_me??"",
-        warehouse_id: warehouse_id || null,
-        employee_id: employee_id || null,
 
         //other
         active: active === true || active === "true",
         confirmed: confirmed === true || confirmed === "true",
 
-        record_client_id: req?.body?.record_client_id ?? req?.user?.client ?? req?.tenant?.clientId,
-        record_company_id: req?.body?.record_company_id ?? req?.user?.company ?? req?.tenant?.companyId,
+        record_client_id: writableClientId(req, req.body.record_client_id),
+        record_company_id: req.tenant.isSuperAdmin
+          ? req.body.record_company_id || req.tenant.companyId
+          : req.tenant.companyId,
         
       });
 
@@ -237,8 +223,7 @@ route.post(
       });
       return res.status(200).send({ message: "Successfully Registered" });
     } catch (err) {
-      console.error(err);
-      return res.status(500).json({
+      return res.status(err?.status || 500).json({
         error: true,
         message: err?.message || "Could not create user",
       });
@@ -246,15 +231,10 @@ route.post(
   }
 );
 
-route.delete("/", verifyRoles(Roles.user_destroyRoles), async (req,res)=>{
+route.delete("/", verifyRoles(Roles.user_destroyRoles), loadTargetUser, async (req,res)=>{
   try {
-    const id = req.body.id;
-    if(!id) {
-      res.json({error: true, message: "You have to pass id"})
-    }
-    const user = await User.findOne({
-      where: {id: id}
-    })
+    const id = req.targetUser.id;
+    const user = req.targetUser;
     if(user.active) {
       return res.json({error: true, message: "Deactivate User First!"})
     }
@@ -275,10 +255,12 @@ route.delete("/", verifyRoles(Roles.user_destroyRoles), async (req,res)=>{
     } else {
       return res.json({message: "User Doesn't Exist"})
     }
-  } catch(e) {}
+  } catch (err) {
+    return res.status(500).json({ error: true, message: err?.message || "Could not delete user" });
+  }
 })
 
-route.put("/profile/update", uploadFilesProfile(true), async (req, res) => {
+route.put("/profile/update", requireSelf, uploadFilesProfile(true), async (req, res) => {
   try {
     const {
       id,
@@ -289,7 +271,6 @@ route.put("/profile/update", uploadFilesProfile(true), async (req, res) => {
       phone,
       old_password,
       password,
-      role,
       date_of_birth,
       gender,
       about_me,
@@ -320,12 +301,7 @@ route.put("/profile/update", uploadFilesProfile(true), async (req, res) => {
           message: "Current password and new password are required",
         });
       }
-      if (String(password).length < 6) {
-        return res.json({
-          error: true,
-          message: "New password must be at least 6 characters",
-        });
-      }
+      assertStrongPassword(password, req.user.role_key);
 
       const isValidUser = await bcrypt.compare(old_password, user.password);
       if (!isValidUser) {
@@ -337,7 +313,15 @@ route.put("/profile/update", uploadFilesProfile(true), async (req, res) => {
         });
       }
 
-      user.password = bcrypt.hashSync(password, 10);
+      if (password === old_password) {
+        return res.json({
+          error: true,
+          message: "New password must be different from the current one",
+        });
+      }
+
+      user.password = await hashPassword(password);
+      user.must_change_password = false;
       passwordChanged = true;
       user.updated_by = req.user.id;
       await user.save();
@@ -394,7 +378,6 @@ route.put("/profile/update", uploadFilesProfile(true), async (req, res) => {
     if (about_me != null) user.about_me = about_me;
     if (req.userUpload) user.upload_id = req.userUpload;
     if (phone) user.phone = phone;
-    if (role) user.role_id = role;
 
     user.updated_by = req.user.id;
     await user.save();
@@ -412,7 +395,7 @@ route.put("/profile/update", uploadFilesProfile(true), async (req, res) => {
   }
 });
 
-route.put("/", verifyRoles(Roles.user_saveRoles), uploadFilesProfile(true), async (req, res) => {
+route.put("/", verifyRoles(Roles.user_saveRoles), loadTargetUser, uploadFilesProfile(true), async (req, res) => {
   try {
     const {
       //basic
@@ -423,7 +406,6 @@ route.put("/", verifyRoles(Roles.user_saveRoles), uploadFilesProfile(true), asyn
       email,
       phone,
       password,
-      device,
       role,
       date_of_birth,
       gender,
@@ -438,9 +420,11 @@ route.put("/", verifyRoles(Roles.user_saveRoles), uploadFilesProfile(true), asyn
     if(!id) {
       return res.json({error: true, message: "You have to pass id"})
     }
-    const user = await User.findOne({
-      where: { id: id },
-    });
+    const user = req.targetUser;
+    const assignedRole = role
+      ? await findAssignableRole(req, role)
+      : await Role.findOne({ where: { id: user.role_id ?? null } });
+    await assertGrantablePermissions(req, parsePermissionIds(permissions));
     let conflicts = { username: false, email: false };
     if (first_name) {
       user.first_name = first_name;
@@ -487,7 +471,9 @@ route.put("/", verifyRoles(Roles.user_saveRoles), uploadFilesProfile(true), asyn
       user.phone = phone
     }
     if (password) {
-      user.password = bcrypt.hashSync(password ?? "", 10)
+      assertStrongPassword(password, assignedRole?.key);
+      user.password = await hashPassword(password);
+      user.must_change_password = Number(user.id) !== Number(req.user.id);
     }
 
     user.updated_by = req.user.id;
@@ -528,6 +514,7 @@ route.put("/", verifyRoles(Roles.user_saveRoles), uploadFilesProfile(true), asyn
     // Fetch the updated user with merged permissions to return to frontend
     const updatedUserRaw = await User.findOne({
       where: { id: id },
+      attributes: { exclude: SECRET_FIELDS },
       include: [
         {
           model: Permission,
@@ -569,43 +556,18 @@ route.put("/", verifyRoles(Roles.user_saveRoles), uploadFilesProfile(true), asyn
       user: updatedUserResponse 
     });
   } catch (err) {
-    return res.json(err);
+    return res.status(err?.status || 500).json({
+      error: true,
+      message: err?.message || "Could not update user",
+    });
   }
 });
 
-function filterBelow(roles, parentId) {
-  const arr = []
-  const children = roles.filter(role => role.parent === parentId);
-  children.map(role=>{
-       arr.push(...filterBelow(roles, role.id))
-  })
-  arr.push(...children)
-  return arr
-}
-
-function filterRolesBelow(roles, parentId) {
-  const arr = []
-  const parentRole = roles.find(role => role.id === parentId && role.parent==null);
-  if(parentRole) {
-    arr.push({...parentRole})
-  }
-  
-  arr.push(...filterBelow(roles, parentId))
-  return arr.sort((a,b)=>a.id-b.id);
-}
-
 route.get("/", verifyRoles(Roles.user_findAllRoles), async (req, res) => {
   try {
-    const roles = await Role.findAll()
-    const usr = await User.findOne({where: {id: req.user.id}})
 
-    const userWhere = {};
-    if (!req?.tenant?.isSuperAdmin) {
-      userWhere.record_client_id = req?.tenant?.clientId ?? usr?.record_client_id;
-    }
-
-    const users = await User.findAll({
-      where: userWhere,
+    await User.findAll({
+      where: tenantWhere(req),
       attributes: [
         "id",
         "first_name",
@@ -619,8 +581,7 @@ route.get("/", verifyRoles(Roles.user_findAllRoles), async (req, res) => {
         "active",
         "blocked",
         "confirmed",
-        "role_id",
-        "employee_id"
+        "role_id"
       ],
       include: [
         {
@@ -647,10 +608,9 @@ route.get("/", verifyRoles(Roles.user_findAllRoles), async (req, res) => {
         },
       ],
     }).then((users) => {
-      const filteredRoles = filterRolesBelow(roles,usr.role_id).map((frb)=>frb?.dataValues?.id)
       let updatedUsers = [];
       users.map((user) => {
-        if(true || filteredRoles.includes(user.role_id)) {
+        {
           // Merge direct permissions and role permissions
           const directPermissions = user.Permissions?.map(p => p.permission) || [];
           const rolePermissions = user.roles?.Permissions?.map(p => p.permission) || [];
@@ -675,8 +635,6 @@ route.get("/", verifyRoles(Roles.user_findAllRoles), async (req, res) => {
               date_of_birth: user.date_of_birth,
               about_me: user.about_me,
               role_id: user.role_id,
-              employee_id: user?.employee_id,
-            
               user: {
                 name: user.first_name + " " + user.last_name,
                 url: fullUrl,
@@ -689,15 +647,16 @@ route.get("/", verifyRoles(Roles.user_findAllRoles), async (req, res) => {
       res.json(updatedUsers.sort((a, b) => b.id - a.id));
     });
   } catch (error) {
-    res.send({ error: error.message });
+    res.status(error?.status || 500).json({ error: true, message: error.message });
   }
 });
 
 route.get("/:id", verifyRoles(Roles.user_findOneRoles), async (req, res) => {
   try {
     const id = req.params.id;
-    const users = await User.findOne({
-      where: {id: id},
+    await User.findOne({
+      where: tenantWhere(req, { id }),
+      attributes: { exclude: SECRET_FIELDS },
       include: [
         {
           model: Permission,
@@ -724,6 +683,7 @@ route.get("/:id", verifyRoles(Roles.user_findOneRoles), async (req, res) => {
         
       ],
     }).then((user) => {
+        if (!user) throw notFound("User Doesn't Exist");
         // Merge direct permissions and role permissions
         const directPermissions = user.Permissions?.map(p => p.permission) || [];
         const rolePermissions = user.roles?.Permissions?.map(p => p.permission) || [];
@@ -744,27 +704,8 @@ route.get("/:id", verifyRoles(Roles.user_findOneRoles), async (req, res) => {
       res.json(updatedUser);
     });
   } catch (error) {
-    res.send({ error: error.message });
+    res.status(error?.status || 500).json({ error: true, message: error.message });
   }
 });
-
-function convertPhoneNumber(inputPhoneNumber) {
-  const cleanedNumber = inputPhoneNumber.replace(/\D/g, '');
-
-  const countryCodeMatch = inputPhoneNumber.match(/^\+\d+/);
-
-  if (countryCodeMatch) {
-    const countryCode = countryCodeMatch[0];
-    const phoneNumber = cleanedNumber.substring(countryCode.length - 1);
-
-    const formattedNumber = countryCode + '-' + phoneNumber;
-
-    return formattedNumber;
-  } else {
-    return inputPhoneNumber;
-  }
-}
-
-
 
 module.exports = route;

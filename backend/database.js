@@ -1,22 +1,12 @@
-const Sequelize = require("sequelize");
-require("dotenv").config();
+const Sequelize = require('sequelize');
+const { env } = require('./config/env');
 
-const sequelize = new Sequelize(
-    process.env.DB_NAME,
-    process.env.DB_USER,
-    process.env.DB_PASSWORD,
-    {
-        dialect: "mysql",
-        host: process.env.DB_HOST || "localhost",
-        logging: false,
-    }
-);
-
-sequelize.authenticate().then((err) => {
-    if (err) {
-        console.log(err);
-    }
-    console.log("DB connection Successful");
+const sequelize = new Sequelize(env.DB_NAME, env.DB_USER, env.DB_PASSWORD, {
+  dialect: 'mysql',
+  host: env.DB_HOST,
+  port: env.DB_PORT,
+  logging: false,
+  define: { charset: 'utf8mb4', collate: 'utf8mb4_unicode_ci' },
 });
 
 module.exports = sequelize;

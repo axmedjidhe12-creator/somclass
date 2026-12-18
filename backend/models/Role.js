@@ -14,6 +14,12 @@ const Role = db.define('Role', {
       // unique: true,
       defaultValue: '',
    },
+   // Stable identifier for system roles (super_admin, teacher...). NULL for
+   // custom roles. Code must check this, never the display name or the id.
+   key: {
+      type: Sequelize.STRING(50),
+      allowNull: true,
+   },
    plural: {
       type: Sequelize.STRING,
       defaultValue: '',

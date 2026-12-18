@@ -7,13 +7,6 @@ import {
   Building,
   UserCircle,
   Settings,
-  Home,
-  KeyRound,
-  Search,
-  ClipboardList,
-  ListOrdered,
-  ShieldCheck,
-  CreditCard,
 } from "lucide-react";
 import { filterNavByPermissions } from "@/utils/permissions";
 import { selectCurrentPermissions } from "@/features/auth/store/authSlice";
@@ -32,47 +25,6 @@ export const useNavigation = () => {
           icon: LayoutDashboard,
           permissions: ["Public Access"],
         },
-        {
-          title: "Rental Admin",
-          path: "/rental-admin",
-          icon: ShieldCheck,
-          permissions: permissions.rentalAdmin.view,
-        },
-      ],
-    },
-    {
-      section: "Rentals",
-      items: [
-        {
-          title: "Browse Homes",
-          path: "/browse",
-          icon: Search,
-          permissions: permissions.property.browse,
-        },
-        {
-          title: "Properties",
-          path: "/properties",
-          icon: Home,
-          permissions: permissions.property.view,
-        },
-        {
-          title: "Landlords",
-          path: "/landlords",
-          icon: KeyRound,
-          permissions: permissions.landlord.view,
-        },
-        {
-          title: "Rental Requests",
-          path: "/rental-requests",
-          icon: ClipboardList,
-          permissions: permissions.rentalRequest.view,
-        },
-        {
-          title: "Queue",
-          path: "/queue",
-          icon: ListOrdered,
-          permissions: permissions.queue.view,
-        },
       ],
     },
     {
@@ -90,12 +42,6 @@ export const useNavigation = () => {
           icon: Shield,
           permissions: permissions.role.view,
         },
-        {
-          title: "Subscription Mgmt",
-          path: "/subscriptions",
-          icon: CreditCard,
-          permissions: permissions.subscription.admin,
-        },
       ],
     },
     {
@@ -106,12 +52,6 @@ export const useNavigation = () => {
           path: "/profile",
           icon: UserCircle,
           permissions: permissions.account.view,
-        },
-        {
-          title: "Subscription",
-          path: "/subscription",
-          icon: CreditCard,
-          permissions: permissions.subscription.view,
         },
       ],
     },

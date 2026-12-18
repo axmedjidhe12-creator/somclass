@@ -1,22 +1,11 @@
-const fs = require('fs');
-const path = require('path');
+require('../models/associations');
+const { seedRoles } = require('./roles');
+const { seedPermissions } = require('./permissions');
+const { seedAdmin } = require('./admin');
 
-const seedAllModules = async () => {
-    try {
-        const seedFiles = fs.readdirSync(__dirname).filter((file) => file !== 'index.js');
-
-        for (const file of seedFiles) {
-            const seedFunction = require(path.join(__dirname, file));
-            if (typeof seedFunction === 'function') {
-                await seedFunction();
-            }
-        }
-
-        console.log('All modules seeding completed.');
-    } catch (error) {
-        console.error('Error seeding all modules:', error);
-        throw error;
-    }
+/** Reference data the system needs. Safe to run again after every deploy. */
+module.exports = async function seedAll() {
+  await seedRoles();
+  await seedPermissions();
+  await seedAdmin();
 };
-
-module.exports = seedAllModules;

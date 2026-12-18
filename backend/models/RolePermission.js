@@ -1,7 +1,5 @@
 const db = require('../database')
 const Sequelize = require('sequelize')
-const Role = require('./Role')
-const Permission = require('./Permission')
 
 const RolePermission = db.define('RolePermission', {
    id: {

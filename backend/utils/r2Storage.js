@@ -4,8 +4,6 @@ const { S3Client, PutObjectCommand, DeleteObjectCommand } = require('@aws-sdk/cl
 
 const FOLDERS = {
   USER_PROFILE: 'uploads/users/profile',
-  LANDLORDS: 'uploads/landlords',
-  PROPERTIES: 'uploads/properties',
   COMMON: 'uploads/common',
 };
 

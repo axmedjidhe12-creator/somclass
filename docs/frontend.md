@@ -141,7 +141,7 @@ Read with `useSelector(selectEditId("user"))`.
 
 | Slice | File | Purpose |
 |-------|------|---------|
-| `auth` | `features/auth/store/authSlice.js` | User + token, `localStorage` key `hoyrent_auth` |
+| `auth` | `features/auth/store/authSlice.js` | User + token, `localStorage` key `somclass_auth` |
 | `branding` | `features/settings/store/brandingSlice.js` | Live branding draft |
 | `common` | `app/slices/commonSlice.js` | Sidebar, `editIds`, permission config |
 | `api` | RTK Query | Server cache |
@@ -215,7 +215,7 @@ Bordered panel with optional `bg-muted/50` header — matches list table styling
 
 ### Flow
 
-1. `DEFAULT_BRANDING` in `brandingDefaults.js` (app name default: **CodeBase**)
+1. `DEFAULT_BRANDING` in `brandingDefaults.js` (app name default: **SOMclass**)
 2. `main.jsx` applies defaults before React mounts
 3. `BrandingBootstrap` loads from API (`/api/branding` or `/api/branding/public`)
 4. `BrandingProvider` writes CSS variables on theme change
@@ -260,7 +260,7 @@ const access = { add: canAccess(["Add Users"]), edit: canAccess(["Edit Users"]) 
 
 `useNavigation()` returns `visibleNav` (permission-filtered) and `initialPath` (first allowed route).
 
-Permission string maps: `app/slices/role/human_resourses.js`, `account_and_settings.js`.
+Permission string maps: `app/slices/role/users_and_roles.js`, `account_and_settings.js`.
 
 See [Authentication & permissions](authentication-and-permissions.md).
 
@@ -273,7 +273,7 @@ See [Authentication & permissions](authentication-and-permissions.md).
 3. **Pages** — list/add/edit/detail following existing CRUD pattern
 4. **Router** — add routes in `AppRouter.jsx` with `PermissionGuard`
 5. **Navigation** — add item in `config/navigation.js` with `permissions` array
-6. **Backend** — model, controller, permissions in migration if needed
+6. **Backend** — model, controller, permissions in `seeds/permissions.js`
 
 ---
 

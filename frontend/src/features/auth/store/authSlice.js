@@ -1,6 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-const AUTH_STORAGE_KEY = "hoyrent_auth";
+const AUTH_STORAGE_KEY = "somclass_auth";
 
 function loadAuthFromStorage() {
   try {

@@ -11,7 +11,9 @@ Node.js + Express 5 API with Sequelize ORM and MySQL.
 
 ```
 backend/
-├── server.js              # App bootstrap, routes, associations, sync endpoints
+├── server.js              # Checks the database, then listens
+├── app.js                 # Express app: middleware and routes
+├── config/env.js          # Validated environment variables
 ├── database.js            # Sequelize instance (MySQL)
 ├── package.json
 ├── .env                   # Secrets (use .env.example as template)
@@ -23,23 +25,26 @@ backend/
 │   ├── ClientController.js
 │   ├── BrandingController.js
 │   └── NotificationController.js
-├── models/                # Sequelize models (14 tables)
+├── models/                # Sequelize models; associations.js links them
 ├── middlewares/
 │   ├── verifyJWT.js       # Bearer token validation
 │   ├── verifyRoles.js     # Permission string checks
 │   ├── tenantScope.js     # req.tenant from JWT
-│   ├── credentials.js     # CORS + cookies
+│   ├── requirePasswordChange.js # Blocks temporary passwords
+│   ├── requestId.js       # X-Request-Id and request log
+│   ├── credentials.js     # CORS
 │   ├── mobileCredentials.js
-│   ├── errorHandler.js
-│   └── rateLimiter.js
-├── migrations/            # Data migrations (not schema)
-├── seeds/                 # Seed orchestration
-├── roles/                 # Permission maps for documentation/reference
-│   ├── human_resources.js
-│   └── account_and_settings.js
-├── modules/               # Plugin loader (extension point)
+│   └── errorHandler.js
+├── migrations/            # Versioned schema changes
+├── seeds/                 # Roles, permissions, first admin
+├── scripts/               # db:migrate, db:seed
+├── roles/                 # Permissions required by each route
+├── modules/school.js      # SOMclass features: associations and routes
+├── tests/                 # npm test
 └── utils/
-    └── tenantHelpers.js
+    ├── tenantScope.js     # scoped(Model, schoolId)
+    ├── accessHelpers.js   # Who may touch which user, role, school
+    └── sessionHelpers.js  # Login and refresh payload
 ```
 
 ---
@@ -59,45 +64,28 @@ npm start      # node server.js
 
 ## Environment variables
 
-See `backend/.env.example`. Key variables:
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `PORT` | No | HTTP port (default 5000 in code, **4000** in example) |
-| `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Yes | MySQL connection |
-| `ACCESS_TOKEN_SECRET` | Yes | JWT signing key (access) |
-| `REFRESH_TOKEN_SECRET` | Yes | JWT signing key (refresh) |
-| `ACCESS_TOKEN_EXPIRES_IN` | No | e.g. `6000s` |
-| `REFRESH_TOKEN_EXPIRES_IN` | No | e.g. `100d` |
-| `DEFAULT_ADMIN_PASSWORD` | No | Initial admin password (default `admin123`) |
-| `EMAIL_AUTH` | No | `true` = login with email or username |
-| `ENABLE_ENCRYPTION` | No | AES encrypt API bodies when `true` |
-| `SECRET_KEY` | If encryption | Shared key with frontend |
-| `RATE_LIMITING` | No | Global rate limit when `"true"` |
+See `backend/.env.example` for the full list with notes. `config/env.js`
+validates them at startup. Application code reads `env`, not `process.env`.
 
 ---
 
 ## Route mounting order
 
-Routes are registered in layers in `server.js`:
+Routes are registered in layers in `app.js`:
 
 ### Public (no JWT)
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| POST | `/sync-database` | Schema sync |
-| POST | `/db-alter/sync-migrations` | Data migrations |
-| POST | `/sync-and-migration` | Sync + seeds |
-| POST | `/db-alter/sync-seed` | Seeds only |
 | GET | `/uploads/common/:filename` | Static files |
 | GET | `/uploads/users/profile/:filename` | Profile images |
-| POST | `/api/auth/*` | Login, register, password reset |
+| POST | `/api/auth/*` | Login, password reset |
 | POST | `/api/user/token/reqtoken` | Refresh access token |
 | GET | `/api/branding/public` | Public branding (login/landing) |
 
 ### Protected (JWT + tenant scope)
 
-Applied after `verifyJWT` and `tenantScope`:
+Applied after `verifyJWT`, `requirePasswordChange` and `tenantScope`:
 
 | Prefix | Controller | Notes |
 |--------|------------|-------|
@@ -108,6 +96,7 @@ Applied after `verifyJWT` and `tenantScope`:
 | `/api/clients` | ClientController | Super-admin client management |
 | `/api/branding` | BrandingController | GET/PUT per-tenant branding |
 | `/api/notifications` | NotificationController | User notifications |
+| `/api/dashboard` | DashboardController | Role-aware overview |
 
 ---
 
@@ -224,10 +213,10 @@ Frontend must set `VITE_ENABLE_ENCRYPTION=true` and matching `VITE_SECRET_KEY`.
 
 ### Add a new resource
 
-1. Create model in `models/`
-2. Sync: `POST /sync-database` with `{ "model": "YourModel" }`
-3. Create `controllers/YourController.js` with `verifyRoles` checks
-4. Mount in `server.js` after JWT middleware
+1. Add a migration and a model ([how](database-and-migrations.md#adding-a-table))
+2. Create `controllers/YourController.js` with `verifyRoles` checks
+3. Query school-owned tables only through `scoped(Model, req.tenant.clientId)`
+4. Mount it in `modules/school.js`
 5. Add frontend RTK Query slice in `features/yourfeature/api/`
 
 ### Plugin modules
@@ -242,14 +231,17 @@ Frontend must set `VITE_ENABLE_ENCRYPTION=true` and matching `VITE_SECRET_KEY`.
 |--------|--------|
 | `npm run dev` | Nodemon |
 | `npm start` | Production |
-| `npm run migrate` | Run `migrations/` |
-| `npm run seed` | Run `seeds/` |
+| `npm run db:migrate` / `db:rollback` / `db:status` | Schema migrations |
+| `npm run db:seed` | Roles, permissions, first admin |
+| `npm test` | Tests; wipes `somclass_test` |
+| `npm run lint` | ESLint |
 
 ---
 
 ## Logs & uploads
 
-- Error log: `backend/logs/errLog.txt`
+- Logs: one JSON object per line on stdout/stderr. Search by `requestId`, which
+  clients also receive in the `X-Request-Id` header.
 - Uploads: `backend/files/` (served under `/uploads/...`)
 - Temp uploads: `backend/files/uploads/temp`
 
@@ -257,6 +249,6 @@ Frontend must set `VITE_ENABLE_ENCRYPTION=true` and matching `VITE_SECRET_KEY`.
 
 ## CORS
 
-Allowed origins (in `server.js`): `http://localhost:5173` and a configured LAN IP. Update for your deployment domain.
+Allowed origins come from `CORS_ORIGIN` (exact addresses, comma separated).
 
 Credentials (cookies) enabled for allowed origins.

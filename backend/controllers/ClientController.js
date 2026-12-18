@@ -3,7 +3,6 @@ const route = express.Router();
 const Client = require('../models/Client');
 const Company = require('../models/Company');
 const User = require('../models/User');
-const UserUpload = require('../models/UserUpload');
 const verifyRoles = require('../middlewares/verifyRoles');
 const Roles = require('../roles');
 

@@ -101,13 +101,10 @@ const User = db.define('User', {
         type: Sequelize.TEXT,
         defaultValue: "[]"
     },
-    warehouse_id: {
-        type: Sequelize.INTEGER,
-        allowNull: true,
-    },       
-    employee_id: {
-        type: Sequelize.INTEGER,
-        allowNull: true,
+    must_change_password: {
+        type: Sequelize.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
     },
     record_client_id: {
         type: Sequelize.INTEGER,

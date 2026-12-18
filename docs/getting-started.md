@@ -1,156 +1,64 @@
 # Getting started
 
-Step-by-step setup for local development.
+Local setup for development.
 
-## Prerequisites
+## Requirements
 
-- **Node.js** 18 or newer
-- **MySQL** 8+ (or compatible MariaDB)
-- **npm** (comes with Node)
+- Node.js 22 or newer
+- MySQL 8 (production target). MariaDB 10.4 from XAMPP works for development.
 
-## 1. Clone and install
-
-```bash
-cd backend && npm install
-cd ../frontend && npm install
-```
-
-## 2. MySQL database
-
-Create an empty database:
+## 1. Databases
 
 ```sql
-CREATE DATABASE HoyRent CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE somclass_dev CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE somclass_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-Use any name you prefer; it must match `DB_NAME` in the backend `.env`.
+`somclass_test` is wiped by every test run. Never put real data in it.
 
-## 3. Backend environment
+## 2. Backend
 
 ```bash
 cd backend
+npm install
 cp .env.example .env
 ```
 
-Edit `.env` with your MySQL credentials and JWT secrets. Minimum required:
-
-```env
-PORT=4000
-DB_HOST=localhost
-DB_NAME=HoyRent
-DB_USER=root
-DB_PASSWORD=your_password
-ACCESS_TOKEN_SECRET=change_me_access
-REFRESH_TOKEN_SECRET=change_me_refresh
-DEFAULT_ADMIN_PASSWORD=admin123
-```
-
-Start the API:
+Fill in `.env`: the two token secrets (the file shows the command that makes
+them) and `DEFAULT_ADMIN_PASSWORD` (at least 12 characters). The server does not
+start with missing or weak values, and says which one is wrong.
 
 ```bash
-npm run dev
+npm run db:migrate   # create or update the tables
+npm run db:seed      # roles, permissions, first Super Admin
+npm run dev          # http://localhost:4000
 ```
 
-Server listens on `http://localhost:4000` (or `PORT` from `.env`).
-
-## 4. Initialize database (first time only)
-
-With the backend running, sync tables and seed default data:
-
-```bash
-curl -X POST http://localhost:4000/sync-and-migration \
-  -H "Content-Type: application/json" \
-  -d '{"type": "alter"}'
-```
-
-This will:
-
-1. Create/update all tables from Sequelize models (`alter: true`)
-2. Run seed scripts (admin user, roles, permissions, default client/company)
-
-See [Database & migrations](database-and-migrations.md) for other sync options.
-
-## 5. Frontend environment
+## 3. Frontend
 
 ```bash
 cd frontend
+npm install
 cp .env.example .env
+npm run dev          # http://localhost:5173
 ```
 
-Set the API URL to match your backend port:
+## 4. Sign in
 
-```env
-VITE_API_URL=http://localhost:4000
-VITE_ENABLE_ENCRYPTION=false
-VITE_SECRET_KEY=
-```
+Open http://localhost:5173/auth/login. The username is `admin` and the password is
+your `DEFAULT_ADMIN_PASSWORD`. You must choose a new password at first login.
 
-Start the dev server:
+## After pulling new code
 
 ```bash
-npm run dev
+cd backend && npm install && npm run db:migrate && npm run db:seed
 ```
 
-App runs at **http://localhost:5173**.
+## Common problems
 
-## 6. Log in
-
-| | |
-|---|---|
-| URL | http://localhost:5173/auth/login |
-| Username | `admin` |
-| Password | `admin123` (unless you changed `DEFAULT_ADMIN_PASSWORD`) |
-
-After login you are redirected to the first page your role can access (usually Dashboard or Users).
-
-## 7. Verify branding (optional)
-
-1. Go to **Settings → General** (`/settings/general`)
-2. Change app name, colors, or fonts
-3. Click **Save** — changes persist in the database and apply across the app
-
-## Common issues
-
-### `ECONNREFUSED` on API calls
-
-- Backend not running, or `VITE_API_URL` points to the wrong port (backend uses **4000** in this project, not 5000).
-
-### Login fails / empty users list
-
-- Run `/sync-and-migration` or `/db-alter/sync-migrations` after schema sync.
-- Confirm MySQL credentials in `backend/.env`.
-
-### CORS errors
-
-- Backend allows `http://localhost:5173` by default in `server.js`. Add your LAN IP if testing from another device.
-
-### Permission denied on pages
-
-- User role may lack the required permission string. Super Admin (id 1) has full access after default migrations.
-
-## npm scripts reference
-
-### Backend (`backend/package.json`)
-
-| Script | Command |
-|--------|---------|
-| `npm run dev` | Start with nodemon |
-| `npm start` | Production start |
-| `npm run migrate` | Run data migrations only (CLI) |
-| `npm run seed` | Run all seed files (CLI) |
-
-### Frontend (`frontend/package.json`)
-
-| Script | Command |
-|--------|---------|
-| `npm run dev` | Vite dev server |
-| `npm run build` | Production build → `dist/` |
-| `npm run preview` | Preview production build |
-| `npm run lint` | ESLint |
-
-## Next steps
-
-- [Database & migrations](database-and-migrations.md) — add models, run migrations
-- [Backend](backend.md) — API and controllers
-- [Frontend](frontend.md) — add a new feature module
-- [Auth & permissions](authentication-and-permissions.md) — guards and roles
+| Problem | Fix |
+|---------|-----|
+| `Invalid environment configuration` | Correct the variables it lists in `backend/.env` |
+| `Database is not up to date` | `npm run db:migrate` |
+| Browser shows a CORS error | Add the exact frontend address to `CORS_ORIGIN` |
+| Login works but the menu is empty | `npm run db:seed`, then reload the page |

@@ -1,6 +1,6 @@
 # Architecture
 
-High-level overview of the CodeBase SaaS template.
+High-level overview of SOMclass.
 
 ---
 
@@ -18,7 +18,7 @@ High-level overview of the CodeBase SaaS template.
 │                    Express API (server.js)                      │
 │  ┌─────────────┐  ┌──────────────┐  ┌─────────────────────────┐ │
 │  │ Public      │  │ JWT + Tenant │  │ Controllers             │ │
-│  │ sync, auth, │  │ middleware   │  │ users, roles, branding… │ │
+│  │ auth,       │  │ middleware   │  │ users, roles, branding… │ │
 │  │ branding    │  │              │  │                         │ │
 │  └─────────────┘  └──────────────┘  └─────────────────────────┘ │
 └────────────────────────────┬────────────────────────────────────┘
@@ -35,15 +35,12 @@ High-level overview of the CodeBase SaaS template.
 ## Multi-tenant data model
 
 ```
-Client (tenant organization)
+Client (one school)
   │
-  ├── Company A
-  │     ├── Users
-  │     ├── Roles (client-scoped)
-  │     └── BrandingSettings (1 per client)
-  │
-  └── Company B
-        └── Users
+  ├── Company (school profile, one per school)
+  ├── Users
+  ├── Roles (custom roles of this school)
+  └── BrandingSettings
 ```
 
 **Scoping columns** on tenant-owned records:
@@ -60,10 +57,11 @@ Client (tenant organization)
 ```
 1. Client sends Authorization: Bearer <accessToken>
 2. verifyJWT        → decode JWT → req.user
-3. tenantScope      → req.tenant { clientId, companyId, isSuperAdmin }
-4. verifyRoles      → check permission strings (if on route)
-5. Controller       → query with tenant filters
-6. JSON response    → (optionally encrypted)
+3. requirePasswordChange → blocks temporary passwords
+4. tenantScope      → req.tenant { clientId, companyId, isSuperAdmin }
+5. verifyRoles      → check permission strings (if on route)
+6. Controller       → query with tenant filters
+7. JSON response    → (optionally encrypted)
 ```
 
 ---
@@ -120,9 +118,9 @@ User edits in General Settings → `PUT /api/branding` → same flow.
 
 | Change type | Where to change | How to apply |
 |-------------|-----------------|--------------|
-| New column/table | `models/*.js` | `POST /sync-database` |
-| Seed roles/permissions | `migrations/00X-*.js` | `POST /db-alter/sync-migrations` |
-| First-time setup | — | `POST /sync-and-migration` |
+| New column/table | `migrations/NNNN-*.js` and `models/*.js` | `npm run db:migrate` |
+| Roles/permissions | `seeds/*.js` | `npm run db:seed` |
+| First-time setup | — | Both, in that order |
 
 ---
 
@@ -142,9 +140,9 @@ Backend mirrors with one controller per resource.
 
 | Location | Use for |
 |----------|---------|
-| `backend/modules/` | Register optional route plugins |
-| `backend/migrations/` | New reference data |
-| `backend/models/` + sync | New tables |
+| `backend/modules/school.js` | Feature associations and routes |
+| `backend/migrations/` + `backend/models/` | New tables |
+| `backend/seeds/` | New permissions and roles |
 | `frontend/src/features/` | New admin modules |
 | `frontend/src/config/navigation.js` | Sidebar entries |
 | `frontend/src/app/AppRouter.jsx` | New routes |
@@ -156,7 +154,7 @@ Backend mirrors with one controller per resource.
 
 | Choice | Why |
 |--------|-----|
-| Sequelize sync vs migrations | Fast iteration for template/starter projects |
+| Versioned migrations | Known, reversible schema on every environment |
 | JWT + refresh cookie | Stateless API access + secure token rotation |
 | RTK Query | Cached server state, mutations, tag invalidation |
 | Permission strings | Flexible RBAC without hard-coded role IDs in UI |

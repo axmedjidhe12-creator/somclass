@@ -1,25 +1,26 @@
-import { MailIcon, PhoneIcon, MapPinIcon } from "lucide-react";
+import { MapPinIcon, MessageCircleIcon, PhoneIcon } from "lucide-react";
+import {
+  SUPPORT_PHONE,
+  SUPPORT_PHONE_LABEL,
+  supportWhatsAppUrl,
+} from "@/config/contact";
 import { useAppName } from "@/hooks/useBranding";
 import ContentPage from "../components/ContentPage";
 
 const CONTACTS = [
   {
-    icon: MailIcon,
-    label: "Email",
-    value: "support@hoyrent.com",
-    href: "mailto:support@hoyrent.com",
+    icon: MessageCircleIcon,
+    label: "WhatsApp",
+    value: SUPPORT_PHONE_LABEL,
+    href: supportWhatsAppUrl(),
   },
   {
     icon: PhoneIcon,
     label: "Phone",
-    value: "+251 900 000 000",
-    href: "tel:+251900000000",
+    value: SUPPORT_PHONE_LABEL,
+    href: `tel:${SUPPORT_PHONE}`,
   },
-  {
-    icon: MapPinIcon,
-    label: "Office",
-    value: "Addis Ababa, Ethiopia",
-  },
+  { icon: MapPinIcon, label: "Location", value: "Jigjiga, Ethiopia" },
 ];
 
 export default function ContactPage() {
@@ -50,12 +51,6 @@ export default function ContactPage() {
           </div>
         ))}
       </div>
-
-      <p>
-        Our support team typically responds within one business day. For
-        landlord verification or property inspection requests, please sign in to
-        your account and use the dashboard.
-      </p>
     </ContentPage>
   );
 }

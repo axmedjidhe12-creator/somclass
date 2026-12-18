@@ -8,13 +8,13 @@ import {
 import { ModeToggle } from "@/components/mode-toggle";
 import { Button } from "@/components/ui/button";
 import { useAppName } from "@/hooks/useBranding";
-import { Building2, MenuIcon, XIcon } from "lucide-react";
+import { GraduationCap, MenuIcon, XIcon } from "lucide-react";
 
 const NAV_LINKS = [
   { label: "Home", href: "/#home" },
-  { label: "How It Works", href: "/#how-it-works" },
-  { label: "Verified Listings", href: "/listings", route: true },
+  { label: "Features", href: "/#features" },
   { label: "FAQ", href: "/#faq" },
+  { label: "Contact", href: "/contact", route: true },
 ];
 
 export default function Navbar() {
@@ -31,7 +31,7 @@ export default function Navbar() {
           to="/"
           className="flex items-center gap-2 font-semibold text-foreground"
         >
-          <Building2 className="size-5 text-primary" />
+          <GraduationCap className="size-5 text-primary" />
           <span>{appName}</span>
         </Link>
 
@@ -64,23 +64,13 @@ export default function Navbar() {
               Dashboard
             </Button>
           ) : (
-            <>
-              <Button
-                variant="ghost"
-                nativeButton={false}
-                render={<Link to="/auth/login" />}
-                className="hidden sm:inline-flex"
-              >
-                Log in
-              </Button>
-              <Button
-                nativeButton={false}
-                render={<Link to="/auth/signup?role=landlord" />}
-                className="hidden sm:inline-flex"
-              >
-                Get Verified
-              </Button>
-            </>
+            <Button
+                            nativeButton={false}
+              render={<Link to="/auth/login" />}
+              className="hidden sm:inline-flex"
+            >
+              Log in
+            </Button>
           )}
           <Button
             variant="ghost"
@@ -127,13 +117,6 @@ export default function Navbar() {
                   onClick={() => setOpen(false)}
                 >
                   Log in
-                </Button>
-                <Button
-                  nativeButton={false}
-                  render={<Link to="/auth/signup" />}
-                  onClick={() => setOpen(false)}
-                >
-                  Sign up
                 </Button>
               </div>
             ) : null}
