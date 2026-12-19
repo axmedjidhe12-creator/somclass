@@ -86,6 +86,8 @@ export default {
       hidePassword: "Qari password-ka",
       signIn: "Soo gal",
       forgot: "Ma ilowday password-ka? Weydii maamulaha dugsigaaga mid cusub.",
+      toPlatformLogin: "Super Admin? Halkan ka soo gal, koodh looma baahna",
+      toSchoolLogin: "Dugsi ma ka tirsan tahay? Halkan ka soo gal",
       loginFailed: "Lama soo geli karin",
       welcome: "Soo dhawoow, {{name}}",
       logout: "Ka bax",

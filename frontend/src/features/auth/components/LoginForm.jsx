@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { toast } from "sonner";
 import { errorMessage } from "@/i18n";
@@ -97,6 +98,12 @@ export function LoginForm({ platform = false }) {
         {platform ? null : (
           <p className="text-center text-sm text-muted-foreground">{t("auth.forgot")}</p>
         )}
+        <Link
+          to={platform ? "/auth/login" : "/platform/login"}
+          className="text-center text-sm underline underline-offset-4"
+        >
+          {t(platform ? "auth.toSchoolLogin" : "auth.toPlatformLogin")}
+        </Link>
       </FieldGroup>
     </form>
   );

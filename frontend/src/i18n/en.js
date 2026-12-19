@@ -87,6 +87,8 @@ export default {
       hidePassword: "Hide password",
       signIn: "Sign in",
       forgot: "Forgot your password? Ask your school administrator for a new one.",
+      toPlatformLogin: "Super Admin? Sign in here, no code needed",
+      toSchoolLogin: "Part of a school? Sign in here",
       loginFailed: "Could not sign in",
       welcome: "Welcome, {{name}}",
       logout: "Sign out",
