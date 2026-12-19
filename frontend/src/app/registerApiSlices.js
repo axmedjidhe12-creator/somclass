@@ -9,3 +9,5 @@ import "@/features/dashboard/api/dashboardApiSlice";
 import "@/features/academics/api/academicsApiSlice";
 import "@/features/students/api/studentsApiSlice";
 import "@/features/fees/api/feesApiSlice";
+import "@/features/attendance/api/attendanceApiSlice";
+import "@/features/grading/api/gradingApiSlice";

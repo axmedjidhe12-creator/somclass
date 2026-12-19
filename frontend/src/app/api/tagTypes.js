@@ -14,4 +14,6 @@ export const tagTypes = [
   "Students",
   "Parents",
   "Fees",
+  "Attendance",
+  "Grades",
 ];

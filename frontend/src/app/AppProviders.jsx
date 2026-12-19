@@ -22,7 +22,8 @@ export default function AppProviders() {
                 <SessionRestore>
                   <AppRouter />
                 </SessionRestore>
-                <Toaster richColors closeButton position="bottom-right" />
+                {/* Not at the bottom: that is where long forms have their save button */}
+                <Toaster richColors closeButton position="top-center" />
               </TooltipProvider>
             </ErrorBoundary>
           </BrowserRouter>

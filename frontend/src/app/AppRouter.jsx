@@ -55,6 +55,14 @@ const ReceiptPage = page(() => import("@/features/fees/pages/ReceiptPage"));
 const StatementPage = page(() => import("@/features/fees/pages/StatementPage"));
 const OutstandingPage = page(() => import("@/features/fees/pages/OutstandingPage"));
 const FeeReportsPage = page(() => import("@/features/fees/pages/FeeReportsPage"));
+const AttendancePage = page(() => import("@/features/attendance/pages/AttendancePage"));
+const AttendanceSheetPage = page(() => import("@/features/attendance/pages/AttendanceSheetPage"));
+const AttendanceReportsPage = page(() => import("@/features/attendance/pages/AttendanceReportsPage"));
+const StudentAttendancePage = page(() => import("@/features/attendance/pages/StudentAttendancePage"));
+const GradesPage = page(() => import("@/features/grading/pages/GradesPage"));
+const GradeSheetPage = page(() => import("@/features/grading/pages/GradeSheetPage"));
+const GradingSetupPage = page(() => import("@/features/grading/pages/GradingSetupPage"));
+const StudentGradesPage = page(() => import("@/features/grading/pages/StudentGradesPage"));
 const AuditPage = page(() => import("@/features/audit/pages/AuditPage"));
 const AppearancePage = page(() => import("@/features/settings/pages/AppearancePage"));
 const ProfilePage = page(() => import("@/features/profile/pages/ProfilePage"));
@@ -73,6 +81,8 @@ const APP_ROUTES = [
   ["/students/:id", StudentDetailPage, "students.view"],
   ["/students/:id/edit", EditStudentPage, "students.manage"],
   ["/students/:id/fees", StatementPage, "fees.invoices.view"],
+  ["/students/:id/attendance", StudentAttendancePage, "attendance.view"],
+  ["/students/:id/grades", StudentGradesPage, "grades.view"],
   ["/parents", ParentsPage, "parents.view"],
   ["/parents/:id", ParentDetailPage, "parents.view"],
   ["/academics/years", YearsPage, "academics.years.manage"],
@@ -80,6 +90,12 @@ const APP_ROUTES = [
   ["/academics/classes/:id", ClassDetailPage, "academics.classes.view"],
   ["/academics/subjects", SubjectsPage, "academics.subjects.manage"],
   ["/academics/promotion", PromotionPage, "students.promote"],
+  ["/attendance", AttendancePage, "attendance.take", "attendance.view"],
+  ["/attendance/reports", AttendanceReportsPage, "attendance.reports.view"],
+  ["/attendance/:classId", AttendanceSheetPage, "attendance.take", "attendance.view"],
+  ["/grades", GradesPage, "grades.enter", "grades.publish"],
+  ["/grades/:classSubjectId", GradeSheetPage, "grades.enter", "grades.view"],
+  ["/grading", GradingSetupPage, "grading.templates.manage"],
   ["/fees/payments/new", NewPaymentPage, "fees.payments.create"],
   ["/fees/payments", PaymentsPage, "fees.payments.view"],
   ["/fees/outstanding", OutstandingPage, "fees.invoices.view"],

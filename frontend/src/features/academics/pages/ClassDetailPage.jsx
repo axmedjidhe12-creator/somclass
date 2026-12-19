@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSelector } from "react-redux";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
@@ -22,6 +23,8 @@ import {
   useRemoveClassSubjectMutation,
 } from "@/features/academics/api/academicsApiSlice";
 import { useClassForm, useGradeLabel } from "@/features/academics/components/useClassForm";
+import { selectCurrentUser } from "@/features/auth/store/authSlice";
+import { useGetTemplatesQuery } from "@/features/grading/api/gradingApiSlice";
 import { useApiAction } from "@/hooks/useApiAction";
 import { usePermissions } from "@/hooks/usePermissions";
 
@@ -77,9 +80,23 @@ function AddSubjectsDialog({ item, onClose }) {
   );
 }
 
+/** Whose grades this user may open: the office all, a teacher the own, a class teacher those of the class. */
+function useMayOpenGrades(item) {
+  const user = useSelector(selectCurrentUser);
+  const { canAccess } = usePermissions();
+  return (row) =>
+    canAccess(["grades.publish"]) ||
+    (canAccess(["grades.enter"]) &&
+      (row.teacher_id === user.id || (user.role_key === "class_teacher" && item.class_teacher_id === user.id)));
+}
+
 function ClassSubjects({ item, canAssign }) {
   const { t } = useTranslation();
   const run = useApiAction();
+  const mayOpenGrades = useMayOpenGrades(item);
+  const templates = useGetTemplatesQuery(undefined, { skip: !canAssign });
+  // With one template there is nothing to choose
+  const canChoose = canAssign && templates.data?.length > 1;
   const teachers = useGetTeachersQuery(undefined, { skip: !canAssign });
   const [assignTeacher] = useAssignTeacherMutation();
   const [removeSubject] = useRemoveClassSubjectMutation();
@@ -91,8 +108,31 @@ function ClassSubjects({ item, canAssign }) {
       <ul className="divide-y">
         {item.class_subjects.map((row) => (
           <li key={row.id} className="flex items-center gap-3 px-4 py-2">
-            <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-              <span className="text-sm font-medium">{row.subject.name}</span>
+            <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+              {item.year.is_active && mayOpenGrades(row) ? (
+                <Link to={`/grades/${row.id}`} className="text-sm font-medium hover:underline">
+                  {row.subject.name}
+                </Link>
+              ) : (
+                <span className="text-sm font-medium">{row.subject.name}</span>
+              )}
+              {canChoose ? (
+                <NativeSelect
+                  aria-label={t("classes.templateOf", { subject: row.subject.name })}
+                  className="w-full sm:ml-auto sm:w-48"
+                  value={row.grading_template_id ?? ""}
+                  onChange={(event) =>
+                    run(assignTeacher({ id: row.id, grading_template_id: event.target.value }), t("common.saved"))
+                  }
+                >
+                  <NativeSelectOption value="">{t("classes.usualTemplate")}</NativeSelectOption>
+                  {templates.data.map(({ id, name }) => (
+                    <NativeSelectOption key={id} value={id}>
+                      {name}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              ) : null}
               {canAssign ? (
                 <NativeSelect
                   aria-label={t("classes.teacherOf", { subject: row.subject.name })}

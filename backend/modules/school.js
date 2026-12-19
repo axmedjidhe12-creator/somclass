@@ -1,12 +1,17 @@
 // SOMclass school features. Each phase adds its models, associations and routes
 // here: academics, students, fees, attendance, grading, messaging.
 const AcademicYear = require('../models/AcademicYear');
+const AttendanceRecord = require('../models/AttendanceRecord');
 const BillingPeriod = require('../models/BillingPeriod');
 const Class = require('../models/Class');
 const ClassSubject = require('../models/ClassSubject');
 const Enrollment = require('../models/Enrollment');
 const FeeItem = require('../models/FeeItem');
 const FeeItemClass = require('../models/FeeItemClass');
+const GradeEntry = require('../models/GradeEntry');
+const GradeSubmission = require('../models/GradeSubmission');
+const GradingComponent = require('../models/GradingComponent');
+const GradingTemplate = require('../models/GradingTemplate');
 const InvoiceLine = require('../models/InvoiceLine');
 const Parent = require('../models/Parent');
 const ParentStudent = require('../models/ParentStudent');
@@ -19,9 +24,11 @@ const Term = require('../models/Term');
 const User = require('../models/User');
 const UserUpload = require('../models/UserUpload');
 const { years, terms } = require('../controllers/AcademicYearController');
+const { attendance, holidays } = require('../controllers/AttendanceController');
 const { classes, classSubjects } = require('../controllers/ClassController');
 const { periods, items, discounts } = require('../controllers/FeeSetupController');
 const { reports, owing } = require('../controllers/FeeReportController');
+const { grades, publishTerm } = require('../controllers/GradeController');
 const { imports, promotions } = require('../controllers/StudentBatchController');
 
 const associate = () => {
@@ -56,11 +63,20 @@ const associate = () => {
   Payment.belongsTo(User, { foreignKey: 'received_by', as: 'cashier' });
   Payment.hasMany(PaymentAllocation, { foreignKey: 'payment_id', as: 'allocations' });
   PaymentAllocation.belongsTo(InvoiceLine, { foreignKey: 'invoice_line_id', as: 'line' });
+
+  AttendanceRecord.belongsTo(Student, { foreignKey: 'student_id', as: 'student' });
+  GradingTemplate.hasMany(GradingComponent, { foreignKey: 'template_id', as: 'components' });
+  ClassSubject.belongsTo(Class, { foreignKey: 'class_id', as: 'class' });
+  ClassSubject.hasMany(GradeSubmission, { foreignKey: 'class_subject_id', as: 'submissions' });
+  GradeSubmission.belongsTo(ClassSubject, { foreignKey: 'class_subject_id', as: 'class_subject' });
+  GradeSubmission.belongsTo(Term, { foreignKey: 'term_id', as: 'term' });
+  GradeEntry.belongsTo(Student, { foreignKey: 'student_id', as: 'student' });
 };
 
 const assignRoutes = (app) => {
   app.use('/api/dashboard', require('../controllers/DashboardController'));
   app.use('/api/academic-years', years);
+  app.use('/api/terms', publishTerm);
   app.use('/api/terms', terms);
   app.use('/api/classes', classes);
   app.use('/api/class-subjects', classSubjects);
@@ -76,6 +92,10 @@ const assignRoutes = (app) => {
   app.use('/api/fees/payments', require('../controllers/PaymentController'));
   app.use('/api/fees/outstanding', owing);
   app.use('/api/fees/reports', reports);
+  app.use('/api/attendance', attendance);
+  app.use('/api/holidays', holidays);
+  app.use('/api/grading', require('../controllers/GradingController'));
+  app.use('/api/grades', grades);
 };
 
 module.exports = { associate, assignRoutes };

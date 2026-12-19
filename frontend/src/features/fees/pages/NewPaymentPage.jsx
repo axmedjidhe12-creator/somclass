@@ -15,9 +15,10 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useCreatePaymentMutation, useGetStatementQuery } from "@/features/fees/api/feesApiSlice";
 import { Balance } from "@/features/fees/components/Balance";
 import { useMoney } from "@/features/fees/components/useMoney";
-import { isAmount, newKey, previewPayment, today } from "@/features/fees/utils/payment";
+import { isAmount, newKey, previewPayment } from "@/features/fees/utils/payment";
 import { useGetStudentsQuery } from "@/features/students/api/studentsApiSlice";
 import { useApiAction } from "@/hooks/useApiAction";
+import { today } from "@/lib/format";
 
 const METHODS = ["cash", "bank", "mobile_money"];
 

@@ -6,8 +6,7 @@ import { AsyncContent } from "@/components/common/AsyncContent";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useGetReceiptQuery } from "@/features/fees/api/feesApiSlice";
-import { whatsappLink } from "@/features/fees/utils/payment";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoney, whatsappLink } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const SIZE_KEY = "somclass_receipt_size";

@@ -1,7 +1,7 @@
 import { apiSlice } from "@/app/api/apiSlice";
 import { filled, saveAs } from "@/lib/download";
 
-const CHANGED = ["Students", "Parents", "Classes", "Users", "Fees", "Dashboard", "Audit"];
+const CHANGED = ["Students", "Parents", "Classes", "Users", "Fees", "Attendance", "Grades", "Dashboard", "Audit"];
 
 export const studentsApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => {

@@ -112,6 +112,10 @@ Applied after `verifyJWT` and `requirePasswordChange`:
 | `/api/fees/invoices` | InvoiceController | Preview, generate, undo, void, restore |
 | `/api/fees/payments` | PaymentController | Record, receipt, cancel |
 | `/api/fees/outstanding`, `/reports` | FeeReportController | Who owes, daily, by period, by class, Excel |
+| `/api/attendance`, `/api/holidays` | AttendanceController | One class on one day, reports, holidays |
+| `/api/grading` | GradingController | Templates and the names of results |
+| `/api/grades`, `/api/terms/:id/publish` | GradeController | State of all sheets, one sheet, submit, return, unlock, publish |
+| `/api/students/:id/attendance`, `/grades` | StudentController | One student, also for the family |
 
 ---
 
@@ -189,6 +193,37 @@ through `/api/platform/schools`.
 - A student admitted after `Clients.billing_cutoff_day` starts with the next period.
 - One-time items are billed once per student, in the first period generated.
 - Void, undo and cancel need `fees.payments.cancel` and a reason of 10 characters.
+
+---
+
+## Attendance
+
+- `AttendanceRecords` hold one row per student, class and day. Saving sends the
+  whole class and replaces what was there.
+- No attendance on the weekend (`Clients.weekend_days`, 1 = Monday), on a holiday
+  or in the future. Days that became a holiday later are left out of every count.
+- A teacher saves today only. Earlier days need `attendance.edit_past` and are
+  written to the activity log.
+- Rate = (present + late) / all days taken. Excused counts as not there.
+
+---
+
+## Grading
+
+- A template divides 100 marks, in halves, over its components. A subject of a
+  class uses the school default unless it has chosen its own.
+- A sheet is one subject of one class in one term. `GradeSubmissions` holds its
+  state and, from the first score, the template it was entered with. A template
+  with scores can only be renamed.
+- States: missing → draft → submitted → published. *Return* goes back to draft,
+  *unlock* from published to submitted; both need a reason.
+- A draft is changed by its teacher, for the current term or an earlier one of the
+  active year. A submitted sheet is changed only with `grades.unlock`, and each
+  score is written to the activity log. A published one is never changed directly.
+- Families and teachers get published grades of a student, the office all of them.
+- A missing score is not zero. The average counts only subjects with all scores.
+- `Clients.grade_bands` is null until a school names its own results; the app
+  then shows the usual names in the user's language.
 
 ---
 

@@ -10,6 +10,8 @@ module.exports = db.define(
     class_id: { type: Sequelize.INTEGER, allowNull: false },
     subject_id: { type: Sequelize.INTEGER, allowNull: false },
     teacher_id: Sequelize.INTEGER,
+    // NULL: the school's default template
+    grading_template_id: Sequelize.INTEGER,
   },
   { tableName: 'ClassSubjects' }
 );

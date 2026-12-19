@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { DownloadIcon, MessageCircleIcon } from "lucide-react";
 import { AsyncContent } from "@/components/common/AsyncContent";
 import { DataTable } from "@/components/common/DataTable";
+import { FilterSelect } from "@/components/common/FilterSelect";
 import { PageContainer } from "@/components/common/PageContainer";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Pager } from "@/components/common/Pager";
@@ -15,11 +16,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useGetClassesQuery } from "@/features/academics/api/academicsApiSlice";
 import { selectCurrentUser } from "@/features/auth/store/authSlice";
 import { useExportReportMutation, useGetOutstandingQuery } from "@/features/fees/api/feesApiSlice";
-import { Figures, FilterSelect, Money, MoneyHeader } from "@/features/fees/components/feeUi";
+import { Figures, Money, MoneyHeader } from "@/features/fees/components/feeUi";
 import { useMoney } from "@/features/fees/components/useMoney";
-import { whatsappLink } from "@/features/fees/utils/payment";
 import { useApiAction } from "@/hooks/useApiAction";
 import { usePermissions } from "@/hooks/usePermissions";
+import { whatsappLink } from "@/lib/format";
 
 /** One parent after the other: WhatsApp opens with the text, the user sends it. */
 function ReminderSteps({ rows, onClose }) {

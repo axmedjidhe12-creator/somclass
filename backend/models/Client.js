@@ -21,6 +21,31 @@ const Client = db.define('Client', {
   receipt_prefix: Sequelize.STRING(10),
   // A student admitted after this day of a billing period pays from the next one
   billing_cutoff_day: { type: Sequelize.TINYINT, allowNull: false, defaultValue: 15 },
+  // Days without school, 1 (Monday) to 7 (Sunday). An array in code
+  weekend_days: {
+    type: Sequelize.STRING(13),
+    allowNull: false,
+    defaultValue: '6,7',
+    get() {
+      return (this.getDataValue('weekend_days') ?? '').split(',').filter(Boolean).map(Number);
+    },
+    set(days) {
+      this.setDataValue('weekend_days', String(days));
+    },
+  },
+  // Total out of 100 needed to pass a subject
+  pass_mark: { type: Sequelize.TINYINT, allowNull: false, defaultValue: 50 },
+  // [{ min, label }], highest first. NULL: the usual ones, translated by the app
+  grade_bands: {
+    type: Sequelize.TEXT,
+    get() {
+      const value = this.getDataValue('grade_bands');
+      return value ? JSON.parse(value) : null;
+    },
+    set(bands) {
+      this.setDataValue('grade_bands', bands ? JSON.stringify(bands) : null);
+    },
+  },
   added_by: Sequelize.INTEGER,
   updated_by: Sequelize.INTEGER,
 });

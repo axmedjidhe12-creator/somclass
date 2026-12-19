@@ -23,9 +23,11 @@ const {
   findVisibleStudent,
   viewerOf,
 } = require('../utils/academicHelpers');
+const { studentDays, countDays } = require('../utils/attendanceHelpers');
 const { audit, changes } = require('../utils/audit');
 const { fail, notFound } = require('../utils/errors');
 const { balancesOf, mainParents } = require('../utils/feeHelpers');
+const { studentGrades } = require('../utils/gradeHelpers');
 const { fromCents } = require('../utils/money');
 const { readPhoto, replacePhoto, discardTempFiles } = require('../utils/photoHelpers');
 const { resolveMediaUrl, deleteObject } = require('../utils/r2Storage');
@@ -262,6 +264,39 @@ route.get('/:id/statement', verifyRoles(Roles.fee_invoiceViewRoles), async (req,
     lines,
     payments,
   });
+});
+
+const brief = ({ id, full_name, student_code }) => ({ id, full_name, student_code });
+
+/** The days of one month, and the counts of that month and of the year. */
+route.get('/:id/attendance', verifyRoles(Roles.attendance_ownRoles), async (req, res) => {
+  const schoolId = req.tenant.clientId;
+  const { month = today().slice(0, 7) } = parse(
+    z.object({ month: z.preprocess((value) => value || undefined, z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional()) }),
+    req.query
+  );
+  const student = await findVisibleStudent(req, req.params.id);
+  const year = await activeYear(schoolId);
+  const [start, end] = [`${month}-01`, `${month}-31`];
+  const from = year && year.start_date < start ? year.start_date : start;
+  const days = await studentDays(req.tenant.school, student.id, from, year && year.end_date > end ? year.end_date : end);
+  const ofMonth = days.filter(({ date }) => date.startsWith(month));
+  return res.json({
+    student: brief(student),
+    month,
+    weekend_days: req.tenant.school.weekend_days,
+    days: ofMonth,
+    month_totals: countDays(ofMonth),
+    year_totals: year ? countDays(days.filter(({ date }) => date >= year.start_date && date <= year.end_date)) : null,
+  });
+});
+
+/** Published grades; the office also sees the ones still in progress. */
+route.get('/:id/grades', verifyRoles(Roles.grade_ownRoles), async (req, res) => {
+  const { termId } = parse(z.object({ termId: fields.optionalId }), req.query);
+  const student = await findVisibleStudent(req, req.params.id);
+  const grades = await studentGrades(req.tenant.school, student.id, { termId, all: viewerOf(req) === 'office' });
+  return res.json({ student: brief(student), ...grades });
 });
 //#endregion
 

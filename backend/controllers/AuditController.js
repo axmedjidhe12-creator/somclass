@@ -4,8 +4,11 @@ const AcademicYear = require('../models/AcademicYear');
 const AuditLog = require('../models/AuditLog');
 const BillingPeriod = require('../models/BillingPeriod');
 const Class = require('../models/Class');
+const ClassSubject = require('../models/ClassSubject');
 const Client = require('../models/Client');
 const FeeItem = require('../models/FeeItem');
+const GradingTemplate = require('../models/GradingTemplate');
+const Holiday = require('../models/Holiday');
 const Parent = require('../models/Parent');
 const Payment = require('../models/Payment');
 const Role = require('../models/Role');
@@ -43,14 +46,17 @@ const NAME_OF = {
   billing_period: [BillingPeriod, ({ name }) => name],
   fee_item: [FeeItem, ({ name }) => name],
   payment: [Payment, ({ receipt_no: receipt }) => receipt],
+  holiday: [Holiday, ({ name }) => name],
+  grading_template: [GradingTemplate, ({ name }) => name],
+  class_subject: [ClassSubject, ({ class: ofClass, subject }) => `${ofClass.name}, ${subject.name}`, ['class', 'subject']],
 };
 
 /** Adds `target`: the name of the user, class, student... the event is about. */
 async function withTargets(rows) {
   const names = {};
-  for (const [entity, [model, nameOf]] of Object.entries(NAME_OF)) {
+  for (const [entity, [model, nameOf, include]] of Object.entries(NAME_OF)) {
     const ids = [...new Set(rows.filter((row) => row.entity === entity && row.entity_id).map((row) => row.entity_id))];
-    const found = ids.length ? await model.findAll({ where: { id: ids } }) : [];
+    const found = ids.length ? await model.findAll({ where: { id: ids }, include }) : [];
     names[entity] = new Map(found.map((item) => [item.id, nameOf(item)]));
   }
   return rows.map((row) => ({ ...row.toJSON(), target: names[row.entity]?.get(row.entity_id) ?? null }));

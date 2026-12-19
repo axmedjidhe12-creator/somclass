@@ -23,12 +23,14 @@ frontend/src/
 │   ├── common/              # Shared building blocks, see below
 │   └── layout/AppLayout.jsx
 ├── hooks/                   # usePermissions, useApiAction, useBranding
-└── lib/format.js            # Dates (DD/MM/YYYY), money and initials
+└── lib/format.js            # Dates (DD/MM/YYYY), money, initials, WhatsApp links
 ```
 
 Features: `auth`, `schools`, `users`, `roles`, `audit`, `settings` (appearance),
 `academics` (years, classes, subjects), `students` (students, parents, import,
 promotion), `fees` (setup, invoices, payments, receipts, outstanding, reports),
+`attendance` (class sheet, reports, calendar of a student, holidays), `grading`
+(templates, sheets, publishing, grades of a student),
 `profile`, `dashboard`, `notifications`, `landing`, `common`.
 
 ## Languages
@@ -68,6 +70,10 @@ const run = useApiAction();
 if (await run(createUser(form), t("common.saved"))) navigate("/users");
 ```
 
+A grade sheet saves by itself (`features/grading/hooks/useScores.js`): 1.5 seconds
+after the last key, again every 10 seconds without internet, and once more when the
+page is left. What is typed stays on the screen until the API has it.
+
 ## Shared building blocks (`components/common/`)
 
 | Component | Use |
@@ -77,6 +83,7 @@ if (await run(createUser(form), t("common.saved"))) navigate("/users");
 | `DataTable`, `RowActions` | Lists with search, pages, print and a row menu |
 | `SchemaForm` | Forms from a schema, with groups and validation |
 | `Pager`, `SearchInput` | Lists that the API searches and cuts into pages |
+| `FilterSelect`, `DateRange` | Filters above a list or report |
 | `FormDialog` | A short form in a dialog |
 | `ContentPanel`, `DetailRow`, `UserAvatar` | Detail pages |
 | `ConfirmDialog` | Important actions, with an optional reason |

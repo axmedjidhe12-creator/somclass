@@ -65,6 +65,11 @@ Parents and students hold `fees.invoices.view` and `fees.payments.view` for thei
 own statement and receipts only. The school-wide lists (outstanding, reports) are
 for the office. The accountant records payments; only the school admin cancels them.
 
+The same holds for `attendance.view` and `grades.view`: a family reads its own
+student under `/api/students/:id`. Teachers open the classes they teach or lead,
+and enter grades only for subjects assigned to them. A user with the role
+`class_teacher` may also read the other subjects of the own class.
+
 Logins of parents and students are created on their own pages. Parents sign in
 with their phone, students with their student number.
 

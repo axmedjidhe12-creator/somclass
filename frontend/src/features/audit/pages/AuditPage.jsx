@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
-import { auditFieldLabel, auditLabel, auditValueLabel, permissionLabel } from "@/i18n";
+import i18n, { auditFieldLabel, auditLabel, auditValueLabel, permissionLabel } from "@/i18n";
 import { formatDateTime } from "@/lib/format";
 import { AsyncContent } from "@/components/common/AsyncContent";
 import { PageContainer } from "@/components/common/PageContainer";
@@ -15,7 +15,8 @@ import { selectCurrentUser } from "@/features/auth/store/authSlice";
 
 const PAGE_SIZE = 20;
 
-const show = (value) => {
+const show = (key, value) => {
+  if (key === "weekend_days") return value.map((day) => i18n.t(`calendar.days.${day}`)).join(", ") || "—";
   if (Array.isArray(value)) return value.map((item) => permissionLabel(item)).join(", ") || "—";
   return value === null || value === "" ? "—" : auditValueLabel(String(value));
 };
@@ -25,9 +26,9 @@ function Changes({ before, after }) {
   const keys = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])];
   return keys.map((key) => (
     <p key={key} className="text-xs wrap-anywhere text-muted-foreground">
-      {auditFieldLabel(key)}: {before && key in before ? show(before[key]) : null}
+      {auditFieldLabel(key)}: {before && key in before ? show(key, before[key]) : null}
       {before && after && key in before && key in after ? " → " : null}
-      {after && key in after ? show(after[key]) : null}
+      {after && key in after ? show(key, after[key]) : null}
     </p>
   ));
 }
@@ -52,6 +53,9 @@ export default function AuditPage() {
           ["academic", "academics"],
           ["import", "imports"],
           ["promotion", "promotions"],
+          ["attendance", "attendance"],
+          ["grades", "grades"],
+          ["grading", "gradingSetup"],
           ["payment", "payments"],
           ["invoice", "invoices"],
           ["discount", "discounts"],

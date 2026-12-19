@@ -4,6 +4,7 @@ import { SchemaForm, buildInitialFormData } from "@/components/common/SchemaForm
 
 const PROFILE = ["full_name", "motto", "phone", "email", "address"];
 const BILLING = ["receipt_prefix", "billing_cutoff_day"];
+const TEACHING = ["weekend_days", "pass_mark"];
 const PLATFORM = ["code", "currency"];
 const ADMIN = ["first_name", "last_name", "username", "admin_phone", "admin_email"];
 const CURRENCIES = ["ETB", "USD"];
@@ -14,7 +15,7 @@ const CURRENCIES = ["ETB", "USD"];
  */
 export function SchoolForm({ mode, school, submitting, submitLabel, onSubmit }) {
   const { t } = useTranslation();
-  const schoolFields = mode === "own" ? [...PROFILE, ...BILLING] : [...PLATFORM, ...PROFILE];
+  const schoolFields = mode === "own" ? [...PROFILE, ...BILLING, ...TEACHING] : [...PLATFORM, ...PROFILE];
   const fields = mode === "create" ? [...schoolFields, ...ADMIN] : schoolFields;
   const [formData, setFormData] = useState(() =>
     buildInitialFormData(
@@ -50,6 +51,22 @@ export function SchoolForm({ mode, school, submitting, submitLabel, onSubmit }) 
       group: "billing",
       required: true,
     },
+    weekend_days: {
+      type: "checklist",
+      label: t("schools.weekendDays"),
+      helperText: t("schools.weekendDaysHint"),
+      group: "teaching",
+      fullWidth: true,
+      options: [1, 2, 3, 4, 5, 6, 7].map((day) => ({ value: day, label: t(`calendar.days.${day}`) })),
+    },
+    pass_mark: {
+      type: "text",
+      inputMode: "numeric",
+      label: t("schools.passMark"),
+      helperText: t("schools.passMarkHint"),
+      group: "teaching",
+      required: true,
+    },
     currency: {
       type: "select",
       label: t("schools.currency"),
@@ -74,6 +91,7 @@ export function SchoolForm({ mode, school, submitting, submitLabel, onSubmit }) 
   const groups = [
     { id: "school", name: t("schools.details") },
     { id: "billing", name: t("nav.fees") },
+    { id: "teaching", name: t("nav.teaching") },
     { id: "admin", name: t("schools.firstAdmin"), description: t("schools.firstAdminHint") },
   ];
 

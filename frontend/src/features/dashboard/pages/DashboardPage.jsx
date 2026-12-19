@@ -1,10 +1,11 @@
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { DoorOpen, GraduationCap, School, UserCheck, UserX } from "lucide-react";
+import { ClipboardCheck, ClipboardList, DoorOpen, GraduationCap, School, UserCheck, UserX } from "lucide-react";
 import { AsyncContent } from "@/components/common/AsyncContent";
 import { PageContainer } from "@/components/common/PageContainer";
 import { PageHeader } from "@/components/common/PageHeader";
+import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useGetClassesQuery } from "@/features/academics/api/academicsApiSlice";
 import { NoActiveYear } from "@/features/academics/components/NoActiveYear";
@@ -104,11 +105,38 @@ function MyStudents({ view, balances }) {
   );
 }
 
+/** What a teacher does every day. */
+function TeacherShortcuts() {
+  const { t } = useTranslation();
+  const { canAccess } = usePermissions();
+  const shortcuts = [
+    { path: "/attendance", permission: "attendance.take", icon: ClipboardCheck, label: t("attendance.take") },
+    { path: "/grades", permission: "grades.enter", icon: ClipboardList, label: t("grades.enter") },
+  ].filter(({ permission }) => canAccess([permission]));
+  if (!shortcuts.length) return null;
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:flex">
+      {shortcuts.map(({ path, icon: Icon, label }) => (
+        <Button key={path} size="lg" nativeButton={false} render={<Link to={path} />}>
+          <Icon />
+          {label}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 function OwnOverview({ balances }) {
   const { canAccess } = usePermissions();
   if (canAccess(["self.children.view"])) return <MyStudents view="children" balances={balances} />;
   if (canAccess(["self.records.view"])) return <MyStudents view="record" />;
-  return canAccess(["academics.classes.view"]) ? <MyClasses /> : null;
+  if (!canAccess(["academics.classes.view"])) return null;
+  return (
+    <>
+      <TeacherShortcuts />
+      <MyClasses />
+    </>
+  );
 }
 
 export default function DashboardPage() {

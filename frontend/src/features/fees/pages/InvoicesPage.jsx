@@ -6,6 +6,7 @@ import { FilePlusIcon, Undo2Icon } from "lucide-react";
 import { AsyncContent } from "@/components/common/AsyncContent";
 import { DataTable } from "@/components/common/DataTable";
 import { FormDialog } from "@/components/common/FormDialog";
+import { FilterSelect } from "@/components/common/FilterSelect";
 import { PageContainer } from "@/components/common/PageContainer";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Pager } from "@/components/common/Pager";
@@ -19,7 +20,7 @@ import {
   useGetPeriodsQuery,
   useUndoInvoicesMutation,
 } from "@/features/fees/api/feesApiSlice";
-import { FeeStatus, Figures, FilterSelect, Money, MoneyHeader } from "@/features/fees/components/feeUi";
+import { FeeStatus, Figures, Money, MoneyHeader } from "@/features/fees/components/feeUi";
 import { GenerateInvoices } from "@/features/fees/components/GenerateInvoices";
 import { useFeeActions } from "@/features/fees/components/useFeeActions";
 import { currentPeriod } from "@/features/fees/utils/payment";

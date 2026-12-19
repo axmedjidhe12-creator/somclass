@@ -1,3 +1,5 @@
+import { today } from "@/lib/format";
+
 const toCents = (value) => Math.round(Number(value || 0) * 100);
 const fromCents = (cents) => (cents / 100).toFixed(2);
 
@@ -27,15 +29,6 @@ export function newKey() {
   return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
 }
 
-/** Today as YYYY-MM-DD on this device. */
-export const today = () => {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-};
-
 /** The billing period of today, else the last one that has begun, else the first. */
 export const currentPeriod = (periods = []) =>
   periods.findLast(({ start_date }) => start_date <= today()) ?? periods[0];
-
-export const whatsappLink = (phone, text) =>
-  `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;

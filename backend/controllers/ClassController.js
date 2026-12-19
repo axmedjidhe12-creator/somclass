@@ -5,14 +5,17 @@ const AcademicYear = require('../models/AcademicYear');
 const Class = require('../models/Class');
 const ClassSubject = require('../models/ClassSubject');
 const Enrollment = require('../models/Enrollment');
+const GradeSubmission = require('../models/GradeSubmission');
+const GradingTemplate = require('../models/GradingTemplate');
 const Student = require('../models/Student');
 const Subject = require('../models/Subject');
+const Term = require('../models/Term');
 const User = require('../models/User');
 const verifyRoles = require('../middlewares/verifyRoles');
 const Roles = require('../roles');
 const { activeYear, visibleClassWhere, listTeachers, nameOfUser, assertTeacher } = require('../utils/academicHelpers');
 const { audit, changes } = require('../utils/audit');
-const { notFound } = require('../utils/errors');
+const { fail, notFound } = require('../utils/errors');
 const { scoped } = require('../utils/tenantScope');
 const { z, fields, parse } = require('../utils/validate');
 
@@ -118,11 +121,12 @@ classes.get('/:id', verifyRoles(Roles.class_viewRoles), async (req, res) => {
   return res.json({
     ...found.toJSON(),
     class_teacher: nameOfUser(found.class_teacher),
-    class_subjects: subjects.map(({ id, subject, teacher_id, teacher }) => ({
+    class_subjects: subjects.map(({ id, subject, teacher_id, teacher, grading_template_id }) => ({
       id,
       subject,
       teacher_id,
       teacher: nameOfUser(teacher),
+      grading_template_id,
     })),
     students: places.map(({ student }) => student),
   });
@@ -223,11 +227,38 @@ async function findClassSubject(req) {
   return row;
 }
 
+/** Another grading template, unless this term already has grades (BR-09). */
+async function changeTemplate(req, row, templateId) {
+  const schoolId = req.tenant.clientId;
+  const find = (id) => (id ? scoped(GradingTemplate, schoolId).findByPk(id) : null);
+  const [before, template, term] = await Promise.all([
+    find(row.grading_template_id),
+    find(templateId),
+    scoped(Term, schoolId).findOne({ where: { is_current: true } }),
+  ]);
+  if (templateId && !template) throw notFound();
+  if (term && (await GradeSubmission.count({ where: { class_subject_id: row.id, term_id: term.id } }))) {
+    throw fail('TEMPLATE_LOCKED');
+  }
+  await row.update({ grading_template_id: templateId });
+  await audit(req, {
+    action: 'academic.assignment.change',
+    entity: 'class',
+    entityId: row.class_id,
+    oldValue: { template: before?.name ?? null },
+    newValue: { subject: row.subject.name, template: template?.name ?? null },
+  });
+}
+
 classSubjects.patch('/:id', verifyRoles(Roles.assignment_saveRoles), async (req, res) => {
   const schoolId = req.tenant.clientId;
-  const { teacher_id: teacherId = null } = parse(z.object({ teacher_id: fields.optionalId }), req.body);
+  const { teacher_id: teacherId, grading_template_id: templateId } = parse(
+    z.object({ teacher_id: fields.optionalId, grading_template_id: fields.optionalId }),
+    req.body
+  );
   const row = await findClassSubject(req);
-  if (teacherId !== row.teacher_id) {
+  if (templateId !== undefined && templateId !== row.grading_template_id) await changeTemplate(req, row, templateId);
+  if (teacherId !== undefined && teacherId !== row.teacher_id) {
     await assertTeacher(schoolId, teacherId);
     const before = nameOfUser(row.teacher);
     await row.update({ teacher_id: teacherId });

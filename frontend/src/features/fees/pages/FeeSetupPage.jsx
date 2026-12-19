@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AsyncContent } from "@/components/common/AsyncContent";
+import { FilterSelect } from "@/components/common/FilterSelect";
 import { PageContainer } from "@/components/common/PageContainer";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -9,7 +10,6 @@ import { NoActiveYear } from "@/features/academics/components/NoActiveYear";
 import { BillingPeriods } from "@/features/fees/components/BillingPeriods";
 import { Discounts } from "@/features/fees/components/Discounts";
 import { FeeItems } from "@/features/fees/components/FeeItems";
-import { FilterSelect } from "@/features/fees/components/feeUi";
 import { usePermissions } from "@/hooks/usePermissions";
 
 export default function FeeSetupPage() {

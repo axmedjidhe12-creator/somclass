@@ -18,7 +18,7 @@ const { PLATFORM_ID } = Client;
 const ATTRIBUTES = [
   'id', 'code', 'full_name', 'motto', 'email', 'phone', 'address',
   'country_code', 'currency', 'status', 'suspended_reason', 'createdAt',
-  'receipt_prefix', 'billing_cutoff_day',
+  'receipt_prefix', 'billing_cutoff_day', 'weekend_days', 'pass_mark',
 ];
 
 const profileFields = {
@@ -28,7 +28,7 @@ const profileFields = {
   email: fields.email,
   address: fields.optionalText(),
 };
-// Only the school itself decides how it bills.
+// Only the school itself decides how it bills and which days it is open.
 const ownFields = {
   ...profileFields,
   receipt_prefix: z
@@ -37,6 +37,11 @@ const ownFields = {
       z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,10}$/, 'INVALID_RECEIPT_PREFIX').nullable()
     )
     .optional(),
+  weekend_days: z
+    .array(z.coerce.number().int().min(1).max(7))
+    .max(6)
+    .transform((days) => [...new Set(days)].sort()),
+  pass_mark: z.coerce.number('REQUIRED').int('REQUIRED').min(1, 'REQUIRED').max(100, 'REQUIRED'),
   billing_cutoff_day: z.coerce.number('REQUIRED').int('REQUIRED').min(1, 'REQUIRED').max(31, 'REQUIRED'),
 };
 const schoolFields = {

@@ -22,6 +22,15 @@ export function formatMoney(value, currency) {
   return currency ? `${text} ${currency}` : text;
 }
 
+/** Today as YYYY-MM-DD on this device. */
+export const today = () => {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+};
+
+export const whatsappLink = (phone, text) =>
+  `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+
 export const initials = (name = "") =>
   name
     .trim()

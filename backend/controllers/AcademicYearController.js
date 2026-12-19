@@ -166,8 +166,9 @@ years.post('/:id/copy-structure', verifyRoles(Roles.year_saveRoles), async (req,
         { academic_year_id: target.id, grade_level, section, name, capacity, class_teacher_id },
         { transaction }
       );
-      for (const { subject_id, teacher_id } of subjects) {
-        await scoped(ClassSubject, schoolId).create({ class_id: created.id, subject_id, teacher_id }, { transaction });
+      for (const { subject_id, teacher_id, grading_template_id } of subjects) {
+        const values = { class_id: created.id, subject_id, teacher_id, grading_template_id };
+        await scoped(ClassSubject, schoolId).create(values, { transaction });
       }
     }
     const newValue = { from: source.name, classes: missing.length };

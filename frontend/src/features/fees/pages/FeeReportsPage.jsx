@@ -2,11 +2,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DownloadIcon } from "lucide-react";
 import { AsyncContent } from "@/components/common/AsyncContent";
+import { DateRange } from "@/components/common/DateRange";
+import { FilterSelect } from "@/components/common/FilterSelect";
 import { PageContainer } from "@/components/common/PageContainer";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -16,9 +16,9 @@ import {
   useGetPeriodReportQuery,
   useGetPeriodsQuery,
 } from "@/features/fees/api/feesApiSlice";
-import { FilterSelect, Money } from "@/features/fees/components/feeUi";
-import { today } from "@/features/fees/utils/payment";
+import { Money } from "@/features/fees/components/feeUi";
 import { useApiAction } from "@/hooks/useApiAction";
+import { today } from "@/lib/format";
 
 const METHODS = ["cash", "bank", "mobile_money"];
 const AMOUNTS = { gross: "gross", discount: "discount", net: "expected", paid: "collected", outstanding: "remaining" };
@@ -85,26 +85,7 @@ function Daily() {
   return (
     <>
       <Bar>
-        <div className="flex gap-3">
-          {["from", "to"].map((name) => (
-            <div key={name} className="flex min-w-0 flex-col gap-1.5">
-              <Label htmlFor={`daily-${name}`}>{t(`activity.${name}`)}</Label>
-              <Input
-                id={`daily-${name}`}
-                type="date"
-                value={days[name]}
-                onChange={({ target: { value } }) =>
-                  value &&
-                  setDays((current) => {
-                    const next = { ...current, [name]: value };
-                    // Keep the two in order instead of showing an error
-                    return next.from > next.to ? { from: value, to: value } : next;
-                  })
-                }
-              />
-            </div>
-          ))}
-        </div>
+        <DateRange id="daily" value={days} onChange={setDays} />
         <ExportButton report="daily" {...days} />
       </Bar>
       <p className="text-sm text-muted-foreground">{t("fees.dailyHint")}</p>

@@ -3,7 +3,10 @@ import {
   BookOpen,
   CalendarDays,
   ChartColumn,
+  ChartNoAxesColumn,
   CircleAlert,
+  ClipboardCheck,
+  ClipboardList,
   Contact,
   DoorOpen,
   FileText,
@@ -15,6 +18,7 @@ import {
   ReceiptText,
   School,
   Shield,
+  SlidersHorizontal,
   Tags,
   TrendingUp,
   UserCircle,
@@ -40,6 +44,23 @@ const NAVIGATION = [
         unless: ["self.children.view", "self.records.view"],
       },
       { title: "parents", path: "/parents", icon: Contact, permissions: ["parents.view"] },
+    ],
+  },
+  {
+    section: "teaching",
+    items: [
+      // A family finds both on the page of the student.
+      ...[
+        { title: "attendance", path: "/attendance", icon: ClipboardCheck, permissions: ["attendance.take", "attendance.view"] },
+        { title: "grades", path: "/grades", icon: ClipboardList, permissions: ["grades.enter", "grades.publish"] },
+      ].map((item) => ({ ...item, unless: ["self.children.view", "self.records.view"] })),
+      {
+        title: "attendanceReports",
+        path: "/attendance/reports",
+        icon: ChartNoAxesColumn,
+        permissions: ["attendance.reports.view"],
+      },
+      { title: "gradingSetup", path: "/grading", icon: SlidersHorizontal, permissions: ["grading.templates.manage"] },
     ],
   },
   {

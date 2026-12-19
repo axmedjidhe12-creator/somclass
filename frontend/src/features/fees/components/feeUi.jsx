@@ -1,8 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useMoney } from "@/features/fees/components/useMoney";
 import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 
 /** An amount in a table, right-aligned so the digits line up. */
@@ -19,22 +17,6 @@ const VARIANTS = { paid: "default", partial: "secondary", unpaid: "outline", voi
 export function FeeStatus({ status }) {
   const { t } = useTranslation();
   return <Badge variant={VARIANTS[status]}>{t(`fees.status.${status}`)}</Badge>;
-}
-
-/** A labelled select above a list. options: [{ value, label }] */
-export function FilterSelect({ id, label, value, onChange, options, className }) {
-  return (
-    <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-      <Label htmlFor={id}>{label}</Label>
-      <NativeSelect id={id} className="w-full" value={value} onChange={(event) => onChange(event.target.value)}>
-        {options.map((option) => (
-          <NativeSelectOption key={option.value} value={option.value}>
-            {option.label}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
-    </div>
-  );
 }
 
 /** Totals above a list. figures: [{ label, value, strong }] */

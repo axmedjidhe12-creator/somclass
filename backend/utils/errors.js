@@ -55,6 +55,11 @@ const FAILURES = {
   DISCOUNT_NEEDS_ITEM: [400, 'Choose the fee item this fixed discount is for.'],
   IDEMPOTENCY_KEY_REQUIRED: [400, 'The request has no Idempotency-Key. Reload the page and try again.'],
 
+  INVALID_SCORE: [400, 'A score lies between 0 and the highest mark, in steps of 0.5.'],
+  TEMPLATE_NOT_100: [400, 'The marks of a template must add up to exactly 100.'],
+  INVALID_BANDS: [400, 'Give each grade its own lowest mark from 0 to 100. One of them must start at 0.'],
+  DATE_IN_FUTURE: [400, 'Attendance cannot be taken for a day to come.'],
+
   TERM_OUTSIDE_YEAR: [409, 'Terms must lie within the academic year.'],
   TERMS_OVERLAP: [409, 'Terms cannot overlap.'],
   YEAR_IS_ACTIVE: [409, 'The active academic year cannot be deleted.'],
@@ -83,6 +88,18 @@ const FAILURES = {
   INVOICE_NOT_VOID: [409, 'This invoice is not void.'],
   PAYMENT_CANCELLED: [409, 'This payment is already cancelled.'],
   IDEMPOTENCY_CONFLICT: [409, 'This form was already used for another payment. Open a new one.'],
+
+  NOT_A_SCHOOL_DAY: [409, 'There is no school on this day.'],
+  ATTENDANCE_DAY_CLOSED: [403, 'Only the school administration can change the attendance of an earlier day.'],
+  STUDENT_NOT_IN_CLASS: [409, 'Some students are not in this class any more. Open it again.'],
+  TEMPLATE_IN_USE: [409, 'Grades were already entered with this template. Create a new one instead.'],
+  TEMPLATE_IS_DEFAULT: [409, 'Make another template the default first.'],
+  TEMPLATE_LOCKED: [409, 'This subject already has grades this term, so its template cannot change.'],
+  TERM_NOT_OPEN: [409, 'Grades can only be entered for the current term, or an earlier one of this year.'],
+  GRADES_LOCKED: [409, 'These grades were submitted and can no longer be changed.'],
+  GRADES_MISSING: [409, 'Enter grades first.'],
+  GRADES_NOT_SUBMITTED: [409, 'These grades have not been submitted.'],
+  GRADES_NOT_PUBLISHED: [409, 'These grades are not published.'],
 
   NAME_TAKEN: [409, 'This name is already used.'],
   CODE_TAKEN: [409, 'This code is already used.'],

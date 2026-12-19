@@ -33,7 +33,7 @@ export const schoolsApiSlice = apiSlice.injectEndpoints({
     getOwnSchool: builder.query({ query: () => "/api/school", providesTags: ["School"] }),
     updateOwnSchool: builder.mutation({
       query: (body) => ({ url: "/api/school", method: "PATCH", body }),
-      invalidatesTags: ["School", "Audit"],
+      invalidatesTags: ["School", "Attendance", "Grades", "Audit"],
     }),
   }),
 });

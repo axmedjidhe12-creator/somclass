@@ -23,6 +23,7 @@ import {
   useUpdateYearMutation,
 } from "@/features/academics/api/academicsApiSlice";
 import { splitIntoTerms } from "@/features/academics/utils/terms";
+import { Holidays } from "@/features/attendance/components/Holidays";
 import { useApiAction } from "@/hooks/useApiAction";
 
 const Period = ({ of }) => (
@@ -225,6 +226,7 @@ export default function YearsPage() {
           )
         }
       </AsyncContent>
+      {query.data?.some((year) => year.is_active) ? <Holidays /> : null}
       {dialog}
     </PageContainer>
   );
