@@ -21,10 +21,8 @@ const schema = z
     DB_PASSWORD: z.string().default(''),
 
     ACCESS_TOKEN_SECRET: secret,
-    REFRESH_TOKEN_SECRET: secret,
     ACCESS_TOKEN_EXPIRES_IN: duration.default('15m'),
     REFRESH_TOKEN_EXPIRES_IN: duration.default('7d'),
-    EMAIL_TOKEN_EXPIRES_IN: duration.default('1h'),
 
     // Only read by the first seed; enforced there (see seeds/admin.js).
     DEFAULT_ADMIN_PASSWORD: z.string().optional(),
@@ -35,21 +33,11 @@ const schema = z
       .transform((value) => value.split(',').map((origin) => origin.trim().replace(/\/$/, '')).filter(Boolean))
       .refine((origins) => origins.length > 0 && !origins.includes('*'), 'list exact origins, no wildcard'),
 
-    EMAIL_AUTH: flag,
-    SMS_VERIFICATION: flag,
     RATE_LIMITING: flag,
-    ENABLE_ENCRYPTION: flag,
-    SECRET_KEY: z.string().default(''),
   })
   .superRefine((env, ctx) => {
     const fail = (key, message) => ctx.addIssue({ code: 'custom', path: [key], message });
 
-    if (env.ACCESS_TOKEN_SECRET === env.REFRESH_TOKEN_SECRET) {
-      fail('REFRESH_TOKEN_SECRET', 'must be different from ACCESS_TOKEN_SECRET');
-    }
-    if (env.ENABLE_ENCRYPTION && !env.SECRET_KEY) {
-      fail('SECRET_KEY', 'is required when ENABLE_ENCRYPTION=true');
-    }
     if (env.NODE_ENV === 'production' && !env.DB_PASSWORD) {
       fail('DB_PASSWORD', 'is required in production');
     }

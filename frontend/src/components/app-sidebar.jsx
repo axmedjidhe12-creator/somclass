@@ -1,13 +1,16 @@
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
 import { GraduationCapIcon } from "lucide-react";
 
 import { NavUser } from "@/components/nav-user";
 import { useNavigation } from "@/config/navigation";
+import { useApiAction } from "@/hooks/useApiAction";
 import { useAppName } from "@/hooks/useBranding";
+import { roleLabel } from "@/i18n";
 import {
   selectCurrentUser,
+  lastLoginPath,
   logOut,
 } from "@/features/auth/store/authSlice";
 import { useLogoutMutation } from "@/features/auth/api/authApiSlice";
@@ -25,6 +28,8 @@ import {
 } from "@/components/ui/sidebar";
 
 export function AppSidebar({ ...props }) {
+  const { t } = useTranslation();
+  const run = useApiAction();
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -32,23 +37,16 @@ export function AppSidebar({ ...props }) {
   const [logout] = useLogoutMutation();
 
   const handleLogout = async () => {
-    try {
-      await logout().unwrap();
-      toast.success("Signed out successfully");
-    } catch {
-      toast.warning("Signed out locally", {
-        description: "Your session was cleared on this device.",
-      });
-    }
+    await run(logout(), t("auth.signedOut"));
     dispatch(logOut());
-    navigate("/auth/login");
+    navigate(lastLoginPath(), { replace: true });
   };
 
   const fullName = [user?.first_name, user?.last_name]
     .filter(Boolean)
     .join(" ");
 
-  const { initialPath, visibleNav } = useNavigation();
+  const visibleNav = useNavigation(Boolean(user?.school));
   const appName = useAppName();
 
   return (
@@ -59,7 +57,7 @@ export function AppSidebar({ ...props }) {
             <SidebarMenuButton
               className="data-[slot=sidebar-menu-button]:p-1.5!"
               nativeButton={false}
-              render={<Link to={initialPath} />}
+              render={<Link to="/dashboard" />}
             >
               <GraduationCapIcon className="size-5!" />
               <span className="text-base font-semibold">{appName}</span>
@@ -75,7 +73,7 @@ export function AppSidebar({ ...props }) {
               <SidebarMenu>
                 {section.items.map((item) => {
                   const Icon = item.icon;
-                  const isActive = location.pathname === item.path;
+                  const isActive = (location.pathname === item.path || location.pathname.startsWith(`${item.path}/`));
 
                   return (
                     <SidebarMenuItem key={item.path}>
@@ -99,8 +97,8 @@ export function AppSidebar({ ...props }) {
       <SidebarFooter>
         <NavUser
           user={{
-            name: fullName || user?.username || "User",
-            email: user?.email || "",
+            name: fullName || user?.username,
+            detail: [roleLabel(user?.role_key, user?.role), user?.school?.code].filter(Boolean).join(" · "),
             avatar: user?.img_url || "",
           }}
           onLogout={handleLogout}

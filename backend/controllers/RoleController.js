@@ -1,396 +1,162 @@
-const Role = require("../models/Role")
-const Permission = require("../models/Permission")
-const PermissionCategory = require("../models/PermissionCategory")
-const RolePermission = require("../models/RolePermission")
-const User = require("../models/User")
-const Sequelize = require("sequelize")
-const express = require("express")
-const route = express.Router()
-const verifyRoles = require("../middlewares/verifyRoles")
-let Roles = require("../roles")
-const Activity = require("../models/Activity")
-const UserUpload = require("../models/UserUpload");
-const { resolveMediaUrl } = require("../utils/r2Storage");
-const { parsePermissionIds, pruneUserPermissionsForRoleChange } = require("../utils/permissionHelpers");
+const express = require('express');
+const { Op } = require('sequelize');
+const Permission = require('../models/Permission');
+const PermissionCategory = require('../models/PermissionCategory');
+const Role = require('../models/Role');
+const RolePermission = require('../models/RolePermission');
+const User = require('../models/User');
+const UserUpload = require('../models/UserUpload');
+const verifyRoles = require('../middlewares/verifyRoles');
+const Roles = require('../roles');
+const { audit } = require('../utils/audit');
+const { fail, notFound } = require('../utils/errors');
+const { parsePermissionIds, pruneUserPermissionsForRoleChange } = require('../utils/permissionHelpers');
+const { resolveMediaUrl } = require('../utils/r2Storage');
+const { scoped } = require('../utils/tenantScope');
+const { z, fields, parse } = require('../utils/validate');
 const {
   PLATFORM_PERMISSIONS,
-  tenantWhere,
-  writableClientId,
   assertGrantablePermissions,
-} = require("../utils/accessHelpers");
+  assertWithinOwnRights,
+  visibleRoleWhere,
+} = require('../utils/accessHelpers');
 
-// School users see only permissions they are able to grant.
-const visiblePermissions = (req) =>
-  req.tenant.isSuperAdmin ? {} : { permission: { [Sequelize.Op.notIn]: PLATFORM_PERMISSIONS } };
+const route = express.Router();
 
-//get roles route
-route.get("/", verifyRoles(Roles.role_findAllRoles), async (req, res) => {
-  try {
-    const roleWhere = req?.tenant?.isSuperAdmin
-      ? {}
-      : {
-          [Sequelize.Op.or]: [
-            { record_client_id: req?.tenant?.clientId ?? req?.user?.client },
-            { record_client_id: null, system: 1 },
-          ],
-        };
-
-    const roles = await Role.findAll({
-      where: roleWhere,
-      include: [
-        {
-          model: Permission,
-          attributes: ["id", "permission", "category_id"],
-          through: { attributes: [] },
-        }
-      ]
-    });
-    const perCategories = await PermissionCategory.findAll()
-
-    const rl = await Promise.all(
-      roles.map(async (role) => {
-        const users = await User.findAll({
-          where: tenantWhere(req, { role_id: role.id }),
-          attributes: ["id", "first_name", "last_name"],
-          include: [
-            {
-              model: UserUpload,
-              as: "url",
-              attributes: ["filepath"],
-            },
-          ] 
-        });
-
-        const usersUpdated = users.map(user=>{
-          var fullUrl = resolveMediaUrl(user?.url?.filepath, req);
-          return {id: user.id, name: user.first_name+" "+user.last_name, img_url: fullUrl}
-        })
-
-        let pc = []
-        perCategories.map((pCat)=>{
-          let pcObject = {category: pCat.name, permissions: []}
-          role.Permissions.map((rl) => {
-             if(rl.category_id === pCat.id) {
-               pcObject.permissions.push({id: rl.id, permission: rl.permission})
-             }
-          })
-          if(pcObject.permissions.length > 0) {
-            pc.push(pcObject)
-          }
-        })
-        
-        let rol = {id: role.id, role: role.role, plural: role?.plural, parent: role.parent, color: role.color, system: role.system, permissions: pc};
-        rol = { ...rol, users: usersUpdated };
-        return rol;
-      })
-    );
-
-    return res.json(rl);
-  } catch (err) {
-    return res.json({ error: true, message: "Something went wrong" });
-  }
+const permissionInclude = () => ({
+  model: Permission,
+  attributes: ['id', 'permission', 'category_id'],
+  through: { attributes: [] },
 });
 
-function filterBelow(roles, parentId) {
-  const arr = []
-  const children = roles.filter(role => role.parent === parentId);
-  children.map(role=>{
-       arr.push(...filterBelow(roles, role.id))
-  })
-  arr.push(...children)
-  return arr
+const names = (permissions) => permissions.map((p) => p.permission).sort();
+
+const byCategory = (categories, permissions) =>
+  categories
+    .map(({ id, name }) => ({
+      id,
+      category: name,
+      permissions: permissions
+        .filter((permission) => permission.category_id === id)
+        .map(({ id: permissionId, permission }) => ({ id: permissionId, permission })),
+    }))
+    .filter((category) => category.permissions.length);
+
+route.get('/', verifyRoles(Roles.role_findAllRoles), async (req, res) => {
+  const [roles, categories, users] = await Promise.all([
+    Role.findAll({ where: visibleRoleWhere(req), include: [permissionInclude()], order: [['id', 'ASC']] }),
+    PermissionCategory.findAll(),
+    scoped(User, req.tenant.clientId).findAll({
+      attributes: ['id', 'first_name', 'last_name', 'role_id'],
+      include: [{ model: UserUpload, as: 'url', attributes: ['filepath'] }],
+    }),
+  ]);
+  return res.json(
+    roles.map(({ id, role, key, plural, color, system, Permissions }) => ({
+      id,
+      role,
+      key,
+      plural,
+      color,
+      system,
+      permissions: byCategory(categories, Permissions),
+      users: users
+        .filter((user) => user.role_id === id)
+        .map((user) => ({
+          id: user.id,
+          name: `${user.first_name} ${user.last_name}`.trim(),
+          img_url: resolveMediaUrl(user.url?.filepath, req),
+        })),
+    }))
+  );
+});
+
+/** Permissions that can be put in a role here, grouped for the forms. */
+route.get('/permissions', verifyRoles(Roles.role_findAllRoles), async (req, res) => {
+  const [categories, permissions] = await Promise.all([
+    PermissionCategory.findAll(),
+    Permission.findAll({
+      where: req.tenant.isSuperAdmin ? {} : { permission: { [Op.notIn]: PLATFORM_PERMISSIONS } },
+      attributes: ['id', 'permission', 'category_id'],
+    }),
+  ]);
+  return res.json(byCategory(categories, permissions));
+});
+
+const roleFields = {
+  role: fields.text(100),
+  plural: fields.optionalText(100),
+  color: z.string().regex(/^#[0-9a-fA-F]{6,8}$/).optional(),
+  permissions: z.any().optional(),
+};
+const createSchema = z.object(roleFields);
+const updateSchema = z.object({ ...roleFields, id: fields.id }).partial().required({ id: true });
+
+/** A custom role of the caller's school. Built-in roles are shared: read only. */
+async function findOwnRole(req, id) {
+  const role = await Role.findOne({
+    where: { [Op.and]: [{ id }, visibleRoleWhere(req)] },
+    include: [permissionInclude()],
+  });
+  if (!role) throw notFound();
+  if (role.record_client_id !== req.tenant.clientId) throw fail('SYSTEM_ROLE');
+  assertWithinOwnRights(req, names(role.Permissions));
+  return role;
 }
 
-function filterRolesBelow(roles, parentId) {
-  const arr = []
-  // const parentRole = roles.find(role => role.id === parentId && role.parent==null);
-  const parentRole = roles.find(role => role.id === parentId);
-  if(parentRole) {
-    arr.push({...parentRole})
-  }
-  arr.push(...filterBelow(roles, parentId))
-  return arr.sort((a,b)=>a.id-b.id);
+async function setPermissions(req, role, permissionIds) {
+  await RolePermission.destroy({ where: { role_id: role.id } });
+  await RolePermission.bulkCreate(
+    permissionIds.map((permission_id) => ({ role_id: role.id, permission_id, system: 0, added_by: req.user.id }))
+  );
 }
 
-//get user roles route
-route.get("/user", verifyRoles(Roles.role_findAllRoles), async (req, res) => {
- 
-  try {
-   
-    const roles = await Role.findAll({
-      where: req?.tenant?.isSuperAdmin
-        ? {}
-        : {
-            [Sequelize.Op.or]: [
-              { record_client_id: req?.tenant?.clientId ?? req?.user?.client },
-              { record_client_id: null, system: 1 },
-            ],
-          },
-      include: [
-        {
-          model: Permission,
-          attributes: ["id", "permission", "category_id"],
-          through: { attributes: [] },
-        }
-      ]
+route.post('/', verifyRoles(Roles.role_createRoles), async (req, res) => {
+  const { permissions, ...input } = parse(createSchema, req.body);
+  const permissionIds = parsePermissionIds(permissions);
+  await assertGrantablePermissions(req, permissionIds);
+  const role = await scoped(Role, req.tenant.clientId).create({
+    ...input,
+    added_by: req.user.id,
+    updated_by: req.user.id,
+  });
+  await setPermissions(req, role, permissionIds);
+  await audit(req, { action: 'role.create', entity: 'role', entityId: role.id, newValue: { role: role.role } });
+  return res.status(201).json({ id: role.id, message: 'Successfully Created' });
+});
+
+route.put('/', verifyRoles(Roles.role_saveRoles), async (req, res) => {
+  const { id, permissions, ...input } = parse(updateSchema, req.body);
+  const role = await findOwnRole(req, id);
+  const before = names(role.Permissions);
+  const permissionIds = permissions === undefined ? null : parsePermissionIds(permissions);
+  if (permissionIds) await assertGrantablePermissions(req, permissionIds);
+
+  await role.update({ ...input, updated_by: req.user.id });
+  if (permissionIds) {
+    await setPermissions(req, role, permissionIds);
+    // Clear direct copies on members so removed role grants cannot stick.
+    await pruneUserPermissionsForRoleChange(role.id);
+    const after = names(await role.getPermissions());
+    await audit(req, {
+      action: 'role.permissions.change',
+      entity: 'role',
+      entityId: role.id,
+      oldValue: { removed: before.filter((name) => !after.includes(name)) },
+      newValue: { role: role.role, added: after.filter((name) => !before.includes(name)) },
     });
-    const perCategories = await PermissionCategory.findAll()
-
-    const rl = await Promise.all(
-      roles.map(async (role) => {
-        const users = await User.findAll({
-          where: tenantWhere(req, { role_id: role.id }),
-          attributes: ["id", "first_name", "last_name"],
-          include: [
-            {
-              model: UserUpload,
-              as: "url",
-              attributes: ["filepath"],
-            },
-          ] 
-        });
-
-        const usersUpdated = users.map(user=>{
-          var fullUrl = resolveMediaUrl(user?.url?.filepath, req);
-          return {id: user.id, name: user.first_name+" "+user.last_name, img_url: fullUrl}
-        })
-
-        let pc = []
-        perCategories.map((pCat)=>{
-          let pcObject = {category: pCat.name, permissions: []}
-          role.Permissions.map((rl) => {
-             if(rl.category_id === pCat.id) {
-               pcObject.permissions.push({id: rl.id, permission: rl.permission})
-             }
-          })
-          if(pcObject.permissions.length > 0) {
-            pc.push(pcObject)
-          }
-        })
-        
-        let rol = {id: role.id, role: role.role, plural: role?.plural, parent: role.parent, color: role.color, system: role.system, permissions: pc};
-        rol = { ...rol, users: usersUpdated };
-        return rol;
-      })
-    );
-    
-    const usr = await User.findOne({where: {id: req.user.id},attributes:["role_id"]})
-    return res.json(filterRolesBelow(rl, usr.role_id));
-  } catch (err) {
-    return res.json({ error: true, message: "Something went wrong" });
   }
+  return res.json({ message: 'Successfully Updated' });
 });
 
-//get my role 
-route.get("/mine", async (req, res) => {
- 
-  try {
-    const user = await User.findOne({
-      where: {id: req.user.id}
-    })
-    if(!user) return res.json({error: true, message: "No User Found!"})
-    const role = await Role.findOne({
-      where: {id: user.role_id},
-    });
-    
-    return res.json(role);
-  } catch (err) {
-    return res.json({ error: true, message: "Something went wrong" });
-  }
+route.delete('/', verifyRoles(Roles.role_destroyRoles), async (req, res) => {
+  const { id } = parse(z.object({ id: fields.id }), req.body);
+  const role = await findOwnRole(req, id);
+  if (await User.count({ where: { role_id: role.id } })) throw fail('ROLE_IN_USE');
+  await RolePermission.destroy({ where: { role_id: role.id } });
+  await role.destroy();
+  await audit(req, { action: 'role.delete', entity: 'role', entityId: role.id, oldValue: { role: role.role } });
+  return res.json({ message: 'Successfully Deleted' });
 });
-
-//get permission route
-route.get("/permissions", async (req, res) => {
-  try { 
-    const perCategories = await PermissionCategory.findAll()
-    const permissions = await Permission.findAll({
-      where: visiblePermissions(req),
-      attributes: ["id","permission", "category_id"]
-    })
-    const categories = perCategories.map((cat)=>{
-       let category = {...cat.dataValues, permissions: []};
-       permissions.map((permission)=>{
-         if(permission.category_id === category.id) {
-            category.permissions.push({id: permission.id, permission: permission.permission})
-         }
-       })
-       return category
-    })
-    return res.json(categories)
-  } catch (err) {
-    return res.status(500).json({ error: true, message: "Something went wrong" });
-  }
-});
-
-//get permission grouped
-route.get("/permissions_grouped", async (req, res) => {
-  try { 
-    const perCategories = await PermissionCategory.findAll()
-    const permissions = await Permission.findAll({
-      where: visiblePermissions(req),
-      attributes: ["id","permission", "category_id", "grouped_under", "subgroup_string"]
-    })
-
-    let permissionsGroupsExisted = []
-    const categories = perCategories.map((cat)=>{
-       let category = {...cat.dataValues, permissions: []};
-       permissions.map((permission)=>{
-         if(permission.category_id === category.id) {
-            if(permission?.grouped_under) {
-              if (permissionsGroupsExisted?.includes(permission?.grouped_under)) return;
-              let perms = []
-              let permName = permission?.grouped_under
-              let permId = 0
-
-              permissions.map((p)=>{
-                if(p?.grouped_under == permName) {
-                  perms.push({id: p?.id, permission: p?.permission, subgroup_string: p?.subgroup_string})
-                  if(permId == 0) {
-                    permId = p?.id
-                  }
-                }
-              })
-              permissionsGroupsExisted.push(permName)
-              category.permissions.push({id: permId, permission: permName, permissions: perms, single: false})
-
-            }
-            else {
-              category.permissions.push({id: permission?.id, permission: permission?.permission, single: true})
-            }
-         }
-       })
-       return category
-    })
-    return res.json(categories)
-  } catch (err) {
-    return res.status(500).json({ error: true, message: "Something went wrong" });
-  }
-});
-
-//create route
-route.post("/", verifyRoles(Roles.role_createRoles), async (req, res) => {
-  try {
-   const {role, plural, color, parent} = req.body
-    let createdRole = await Role.create({
-      role: role,
-      plural: plural,
-      color: color,
-      parent: parent,
-      added_by: req.user.id,
-      updated_by: req.user.id,
-      record_client_id: writableClientId(req, req.body.record_client_id),
-    });
-    // if(parent) {
-    //   createdRole.parent = parent
-    //   await createdRole.save()
-    // }
-    await Activity.create({
-      activity: `role "${createdRole.role}"`,
-      type: "created",
-      added_by: req.user.id 
-    })
-    return res.status(200).send({message: "Successfully Created"});
-  } catch (err) {
-    return res.json({ error: true, message: "Something went wrong" });
-  }
-});
-
-//update route
-route.put("/", verifyRoles(Roles.role_saveRoles), async (req, res) => {
-   try {
-     const {role, id, parent, plural, color, permissions} = req.body
-     // System roles are shared templates: tenantWhere keeps schools to their own.
-     const foundRole = await Role.findOne({ where: tenantWhere(req, { id: id ?? null }) });
-      if(!foundRole) return res.json({error: true, message: "Role doesn't exist"})
-     const permissionIds = parsePermissionIds(permissions);
-     await assertGrantablePermissions(req, permissionIds);
-     if(role) {
-       foundRole.role = role
-     }
-     if(color) {
-      foundRole.color = color
-     }
-     if(plural) {
-      foundRole.plural = plural
-     }
-     foundRole.updated_by = req.user.id
-     if(parent || parent === null) {
-        foundRole.parent = parent
-     }
-     
-     await foundRole.save()
-
-     if(permissions) {
-       // Replace the full permission set. Seeded RolePermissions use system: 1,
-       // so filtering to system: 0 left rental (and other seeded) grants stuck on.
-       await RolePermission.destroy({
-        where: {
-          role_id: id,
-        }
-      })
-      for (const permissionId of permissionIds) {
-         await RolePermission.create({
-            role_id: id,
-            permission_id: permissionId,
-            system: 0,
-            added_by: req.user.id 
-         })
-      }
-
-      // Clear direct copies on members so removed role grants cannot stick.
-      await pruneUserPermissionsForRoleChange(id);
-     }
- 
-    //  await Activity.create({
-    //    activity: `role "${foundRole.role}"`,
-    //    type: "updated",
-    //    added_by: req.user.id 
-    //  })
-    //  return res.json(foundRole)
-
-     return res.json({message: "Successfully Updated"});
-   } catch (error) {
-    if (error.name === 'SequelizeUniqueConstraintError') {
-      const errorMessage = error.errors[0].message;
-      res.status(200).json({ error: true, message: errorMessage });
-    } else {
-      res.status(error.status || 500).json({ error: true, message: error.status ? error.message : 'Internal Server Error' });
-    }
-   }
- });
-
- //delete route
-route.delete("/", verifyRoles(Roles.role_destroyRoles), async (req,res)=>{
-  try {
-    const id = req.body.id;
-    if(!id) {
-      return res.json({error: true, message: "You have to pass id"})
-    }
-    const role = await Role.findOne({ where: tenantWhere(req, { id }) })
-    if(!role) return res.status(404).json({error: true, message: "Role doesn't exist"})
-    if(role.system) return res.json({error: true, message: "System roles cannot be deleted"})
-    const users = await User.findAll({
-      where: {role_id: id}
-    })
-    if(users.length > 0) {
-      return res.json({error: true, message: `Delete All "${role.role}" Users First!`})
-    }
-
-    if(role) {
-      await RolePermission.destroy({where: {role_id: id}})
-      await Activity.create({
-        activity: `role "${role?.role}"`,
-        type: "deleted",
-        added_by: req.user.id,
-      });
-      await Role.destroy({where: {id: id}})
-      return res.json({message: "Successfully Deleted"})
-    } else {
-      return res.json({message: "Role Doesn't Exist"})
-    }
-  } catch (err) {
-    return res.status(500).json({ error: true, message: "Something went wrong" });
-  }
-})
 
 module.exports = route;

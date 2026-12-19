@@ -1,29 +1,15 @@
 import {
   COLOR_FIELDS,
-  DEFAULT_BRANDING,
   FONT_FAMILIES,
   FONT_SIZE_OPTIONS,
 } from "./brandingDefaults";
 
 const CSS_VAR_MAP = Object.fromEntries(
-  COLOR_FIELDS.map(({ key }) => [
+  COLOR_FIELDS.map((key) => [
     key,
     `--${key.replace(/([A-Z])/g, "-$1").toLowerCase()}`,
   ])
 );
-
-const DERIVED_CSS_VARS = [
-  "--popover",
-  "--popover-foreground",
-  "--sidebar",
-  "--sidebar-foreground",
-  "--sidebar-primary",
-  "--sidebar-primary-foreground",
-  "--sidebar-accent",
-  "--sidebar-accent-foreground",
-  "--sidebar-border",
-  "--sidebar-ring",
-];
 
 function applyDerivedTokens(root, colors) {
   const derived = {
@@ -68,26 +54,4 @@ export function applyBranding(branding, theme = "light") {
   });
 
   applyDerivedTokens(root, colors);
-}
-
-export function clearBrandingStyles() {
-  const root = document.documentElement;
-
-  delete root.dataset.brandControlSize;
-  root.style.removeProperty("--radius");
-  root.style.removeProperty("--font-sans");
-  root.style.fontSize = "";
-
-  Object.values(CSS_VAR_MAP).forEach((cssVar) => {
-    root.style.removeProperty(cssVar);
-  });
-
-  DERIVED_CSS_VARS.forEach((cssVar) => {
-    root.style.removeProperty(cssVar);
-  });
-}
-
-export function resetBrandingOnDom(theme = "light") {
-  clearBrandingStyles();
-  applyBranding(DEFAULT_BRANDING, theme);
 }

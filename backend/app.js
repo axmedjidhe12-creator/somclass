@@ -5,7 +5,6 @@ const cors = require('cors');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const fileUpload = require('express-fileupload');
-const CryptoJS = require('crypto-js');
 const { rateLimit } = require('express-rate-limit');
 
 const { env } = require('./config/env');
@@ -17,10 +16,10 @@ const { corsOptions, allowedOrigins } = require('./middlewares/credentials');
 const mobileCredentials = require('./middlewares/mobileCredentials');
 const verifyJWT = require('./middlewares/verifyJWT');
 const requirePasswordChange = require('./middlewares/requirePasswordChange');
-const tenantScope = require('./middlewares/tenantScope');
 const errorHandler = require('./middlewares/errorHandler');
 
 const brandingControllers = require('./controllers/BrandingController');
+const schoolControllers = require('./controllers/SchoolController');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -70,55 +69,21 @@ app.use(
   })
 );
 
-//#region optional payload encryption
-if (env.ENABLE_ENCRYPTION) {
-  const unencryptedRoutes = [
-    '/api/user/token/reqtoken',
-    '/api/user/logout',
-    '/api/auth/login',
-    '/api/branding/public',
-  ];
-
-  app.use((req, res, next) => {
-    if (unencryptedRoutes.includes(req.path)) return next();
-
-    if (req.body?.data) {
-      try {
-        const bytes = CryptoJS.AES.decrypt(req.body.data, `${env.SECRET_KEY}req_sec`);
-        req.body = JSON.parse(bytes.toString(CryptoJS.enc.Utf8));
-      } catch {
-        return res.status(400).json({ error: true, message: 'Invalid request' });
-      }
-    }
-
-    const originalJson = res.json;
-    res.json = function json(data) {
-      const encrypted = data
-        ? CryptoJS.AES.encrypt(JSON.stringify(data), `${env.SECRET_KEY}sec_res`).toString()
-        : null;
-      return originalJson.call(this, encrypted);
-    };
-    return next();
-  });
-}
-//#endregion
-
 app.locals.io = { emit: () => {} };
 
 //#region public routes
 app.use('/api/auth', require('./controllers/auth/AuthController'));
-app.use('/api/user/token', require('./controllers/auth/RefreshTokenController'));
 app.use('/api/branding/public', brandingControllers.publicRoute);
 //#endregion
 
 //#region authenticated routes
-app.use('/api', verifyJWT, requirePasswordChange, tenantScope);
-app.use('/api/user', require('./controllers/auth/LogoutController'));
+app.use('/api', verifyJWT, requirePasswordChange);
 app.use('/api/users', require('./controllers/UserController'));
 app.use('/api/roles', require('./controllers/RoleController'));
 app.use('/api/notifications', require('./controllers/NotificationController'));
-app.use('/api/companies', require('./controllers/CompanyController'));
-app.use('/api/clients', require('./controllers/ClientController'));
+app.use('/api/platform/schools', schoolControllers.platform);
+app.use('/api/school', schoolControllers.own);
+app.use('/api/audit', require('./controllers/AuditController'));
 app.use('/api/branding', brandingControllers);
 
 // Feature modules (backend/modules/*)

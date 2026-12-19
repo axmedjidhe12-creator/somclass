@@ -1,5 +1,4 @@
 import { createSlice } from "@reduxjs/toolkit";
-import { applyBranding } from "../utils/branding";
 import { DEFAULT_BRANDING } from "../utils/brandingDefaults";
 
 const initialState = {
@@ -41,13 +40,6 @@ const brandingSlice = createSlice({
         },
       };
     },
-    resetBranding: () => ({
-      ...DEFAULT_BRANDING,
-      colors: {
-        light: { ...DEFAULT_BRANDING.colors.light },
-        dark: { ...DEFAULT_BRANDING.colors.dark },
-      },
-    }),
   },
 });
 
@@ -55,12 +47,7 @@ export const selectBranding = (state) => state.branding;
 export const selectAppName = (state) => state.branding.appName;
 export const selectAppTagline = (state) => state.branding.tagline;
 
-export const { setBrandingField, setBrandingColor, setBranding, resetBranding } =
+export const { setBrandingField, setBrandingColor, setBranding } =
   brandingSlice.actions;
 
 export default brandingSlice.reducer;
-
-export function initBranding(theme = "light") {
-  applyBranding(initialState, theme);
-  return initialState;
-}

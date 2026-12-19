@@ -1,16 +1,21 @@
+import { Suspense } from "react";
+import { useSelector } from "react-redux";
 import { Outlet, useLocation } from "react-router-dom";
 import { AppSidebar } from "@/components/app-sidebar";
 import { SiteHeader } from "@/components/site-header";
+import { Spinner } from "@/components/ui/spinner";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useNavigation } from "@/config/navigation";
+import { selectCurrentUser } from "@/features/auth/store/authSlice";
 import { useAppName } from "@/hooks/useBranding";
 
 function usePageTitle() {
-  const location = useLocation();
-  const { navigation } = useNavigation();
+  const { pathname } = useLocation();
+  const navigation = useNavigation(Boolean(useSelector(selectCurrentUser)?.school));
   const appName = useAppName();
-  const allItems = navigation.flatMap((section) => section.items);
-  const match = allItems.find((item) => item.path === location.pathname);
+  const match = navigation
+    .flatMap(({ items }) => items)
+    .find(({ path }) => pathname === path || pathname.startsWith(`${path}/`));
   return match?.title ?? appName;
 }
 
@@ -28,7 +33,9 @@ export default function AppLayout() {
       <SidebarInset>
         <SiteHeader title={title} />
         <main className="flex flex-1 flex-col gap-4 bg-background p-4 text-foreground md:gap-6 md:p-6">
-          <Outlet />
+          <Suspense fallback={<Spinner className="m-auto" />}>
+            <Outlet />
+          </Suspense>
         </main>
       </SidebarInset>
     </SidebarProvider>

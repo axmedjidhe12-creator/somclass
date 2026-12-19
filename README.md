@@ -4,7 +4,7 @@ School management system for private primary and secondary schools in Jigjiga an
 the Somali Region of Ethiopia. Many schools share one deployment; each sees only
 its own data.
 
-Requirements: [SOMclass Project Specification v1.pdf](<SOMclass Project Specification v1.pdf>)
+Requirements: [SOMclass Project Specification v1.1.pdf](<SOMclass Project Specification v1.1.pdf>)
 
 | Layer | Stack |
 |-------|-------|
@@ -23,5 +23,6 @@ Start with [Getting started](docs/getting-started.md), then see the
 
 ## Status
 
-Phase 0 (template hardening) is complete. The original rental code is kept under
+Phase 0 (template hardening) and Phase 1 (schools, sign-in, users, roles, activity
+log, Somali and English) are complete. The original rental code is kept under
 the git tag `hoyrent-original`.

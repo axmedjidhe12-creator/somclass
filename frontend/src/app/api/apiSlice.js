@@ -8,51 +8,57 @@ const baseQuery = fetchBaseQuery({
   baseUrl: env.apiUrl,
   credentials: "include",
   prepareHeaders: (headers, { getState }) => {
-    const token = getState().auth.token;
-    if (token) {
-      headers.set("authorization", `Bearer ${token}`);
-    }
+    // Other sites cannot send this header, so they cannot use our cookie.
+    headers.set("X-Requested-With", "XMLHttpRequest");
+    const { token } = getState().auth;
+    if (token) headers.set("authorization", `Bearer ${token}`);
     return headers;
   },
 });
 
-async function refreshAccessToken() {
-  try {
-    const response = await fetch(`${env.apiUrl}/api/user/token/reqtoken`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-    });
+export const startSession = (session) => (dispatch) => {
+  dispatch(setCredentials(session));
+  if (session.branding) dispatch(setBranding(session.branding));
+};
 
-    if (!response.ok) return null;
-    return response.json();
-  } catch {
-    return null;
-  }
+let pending = null;
+
+/**
+ * Trades the refresh cookie for a new session. Resolves to "ok", "ended" (the
+ * user must sign in) or "offline". Each refresh token works once, so there is
+ * never more than one request at a time: not in this tab, nor between tabs.
+ */
+export function refreshSession(api) {
+  pending ??= (async () => {
+    const request = () =>
+      baseQuery({ url: "/api/auth/refresh", method: "POST" }, { ...api, endpoint: "refresh" }, {});
+    const { data, error } = await (navigator.locks
+      ? navigator.locks.request("somclass_refresh", request)
+      : request());
+    if (data) {
+      api.dispatch(startSession(data));
+      return "ok";
+    }
+    if (error.status === 401) {
+      api.dispatch(logOut());
+      return "ended";
+    }
+    return "offline";
+  })().finally(() => {
+    pending = null;
+  });
+  return pending;
 }
 
 const baseQueryWithReauth = async (args, api, extraOptions) => {
-  let result = await baseQuery(args, api, extraOptions);
+  const tokenUsed = api.getState().auth.token;
+  const result = await baseQuery(args, api, extraOptions);
+  if (result.error?.status !== 401 || !tokenUsed) return result;
 
-  if (result?.error?.status === 403) {
-    const refreshResult = await refreshAccessToken();
-    if (refreshResult?.accessToken && refreshResult?.user) {
-      api.dispatch(
-        setCredentials({
-          user: refreshResult.user,
-          accessToken: refreshResult.accessToken,
-        })
-      );
-      if (refreshResult?.branding && !refreshResult.branding.error) {
-        api.dispatch(setBranding(refreshResult.branding));
-      }
-      result = await baseQuery(args, api, extraOptions);
-    } else {
-      api.dispatch(logOut());
-    }
-  }
-
-  return result;
+  // Another request may have renewed the session while this one was waiting.
+  const { token } = api.getState().auth;
+  const renewed = token && token !== tokenUsed ? "ok" : await refreshSession(api);
+  return renewed === "ok" ? baseQuery(args, api, extraOptions) : result;
 };
 
 export const apiSlice = createApi({

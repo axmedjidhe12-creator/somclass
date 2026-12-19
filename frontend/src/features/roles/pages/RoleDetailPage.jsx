@@ -1,58 +1,92 @@
-import { useNavigate } from "react-router-dom";
-import { useSelector } from "react-redux";
-import { ArrowLeftIcon, PencilIcon } from "lucide-react";
-import DetailRole from "../components/DetailRole";
-import { Button } from "@/components/ui/button";
+import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { PencilIcon } from "lucide-react";
+import { permissionGroupLabel, permissionLabel, roleLabel } from "@/i18n";
+import { ErrorAlert } from "@/components/error-alert";
+import { AsyncContent } from "@/components/common/AsyncContent";
 import { ContentPanel } from "@/components/common/ContentPanel";
-import { usePermissions } from "@/hooks/usePermissions";
 import { PageContainer } from "@/components/common/PageContainer";
-import { selectEditId } from "@/app/slices/commonSlice";
+import { PageHeader } from "@/components/common/PageHeader";
+import { UserAvatar } from "@/components/common/UserAvatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useGetRolesQuery } from "@/features/roles/api/rolesApiSlice";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function RoleDetailPage() {
-  const navigate = useNavigate();
-  const id = useSelector(selectEditId("role"));
+  const { t } = useTranslation();
+  const { id } = useParams();
   const { canAccess } = usePermissions();
-  const canEdit = canAccess(["Edit Role"]);
-
-  if (!id) {
-    return (
-      <PageContainer variant="narrow">
-        <div className="flex flex-col items-center justify-center py-12 text-center">
-          <p className="text-muted-foreground">No role selected.</p>
-          <Button variant="link" onClick={() => navigate("/roles")}>
-            Back to roles
-          </Button>
-        </div>
-      </PageContainer>
-    );
-  }
+  const query = useGetRolesQuery();
+  const role = query.data?.find((item) => String(item.id) === id);
 
   return (
-    <PageContainer variant="narrow">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Role Details</h1>
-          <p className="text-muted-foreground">
-            Members and assigned permissions for this role.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => navigate("/roles")}>
-            <ArrowLeftIcon />
-            Back to roles
+    <PageContainer>
+      <PageHeader
+        title={role ? roleLabel(role.key, role.role) : t("roles.detailTitle")}
+        description={role?.system ? t("roles.builtInHint") : undefined}
+        backTo="/roles"
+      >
+        {role && !role.system && canAccess(["Edit Role"]) ? (
+          <Button nativeButton={false} render={<Link to={`/roles/${id}/edit`} />}>
+            <PencilIcon />
+            {t("common.edit")}
           </Button>
-          {canEdit ? (
-            <Button onClick={() => navigate(`/roles/edit`)}>
-              <PencilIcon />
-              Edit role
-            </Button>
-          ) : null}
-        </div>
-      </div>
-
-      <ContentPanel title="Role Overview">
-        <DetailRole roleId={id} />
-      </ContentPanel>
+        ) : null}
+      </PageHeader>
+      <AsyncContent query={query}>
+        {() =>
+          role ? (
+            <>
+              <ContentPanel title={t("roles.members", { count: role.users.length })}>
+                {role.users.length ? (
+                  <div className="flex flex-wrap gap-2">
+                    {role.users.map((user) => (
+                      <span key={user.id} className="flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-sm">
+                        <UserAvatar
+                          name={user.name}
+                          src={user.img_url}
+                          className="size-6"
+                          fallbackClassName="text-[10px]"
+                        />
+                        {user.name}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">{t("roles.noMembers")}</p>
+                )}
+              </ContentPanel>
+              <ContentPanel
+                title={t("roles.permissions", {
+                  count: role.permissions.reduce((sum, group) => sum + group.permissions.length, 0),
+                })}
+              >
+                {role.permissions.length ? (
+                  <div className="flex flex-col gap-4">
+                    {role.permissions.map((group) => (
+                      <div key={group.id}>
+                        <h4 className="mb-2 text-sm font-medium">{permissionGroupLabel(group.category)}</h4>
+                        <div className="flex flex-wrap gap-1.5">
+                          {group.permissions.map(({ id: permissionId, permission }) => (
+                            <Badge key={permissionId} variant="outline">
+                              {permissionLabel(permission)}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">{t("roles.noPermissions")}</p>
+                )}
+              </ContentPanel>
+            </>
+          ) : (
+            <ErrorAlert title={t("errors.NOT_FOUND")} />
+          )
+        }
+      </AsyncContent>
     </PageContainer>
   );
 }

@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
+import "@/i18n";
 import AppProviders from "./app/AppProviders";
 import { DEFAULT_BRANDING } from "@/features/settings/utils/brandingDefaults";
 import { applyBranding } from "@/features/settings/utils/branding";

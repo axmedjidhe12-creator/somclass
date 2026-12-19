@@ -1,15 +1,17 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { GraduationCap } from "lucide-react";
 import { useAppName } from "@/hooks/useBranding";
 
 const FOOTER_LINKS = [
-  { label: "About Us", to: "/about" },
-  { label: "Contact", to: "/contact" },
-  { label: "Privacy Policy", to: "/privacy" },
-  { label: "Terms of Service", to: "/terms" },
+  { label: "about", to: "/about" },
+  { label: "contact", to: "/contact" },
+  { label: "privacy", to: "/privacy" },
+  { label: "terms", to: "/terms" },
 ];
 
 export default function Footer() {
+  const { t } = useTranslation();
   const year = new Date().getFullYear();
   const appName = useAppName();
 
@@ -28,7 +30,7 @@ export default function Footer() {
               to={link.to}
               className="text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
-              {link.label}
+              {t(`landing.nav.${link.label}`)}
             </Link>
           ))}
         </nav>
@@ -36,7 +38,7 @@ export default function Footer() {
 
       <div className="border-t py-4">
         <p className="mx-auto max-w-6xl px-4 text-center text-xs text-muted-foreground sm:px-6">
-          © {year} {appName}. All rights reserved.
+          © {year} {appName}. {t("landing.rights")}
         </p>
       </div>
     </footer>

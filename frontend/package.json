@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-translations.js",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -23,15 +23,16 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
-    "crypto-js": "^4.2.0",
     "date-fns": "^4.4.0",
     "embla-carousel-react": "^8.6.0",
+    "i18next": "^27.2.15",
     "input-otp": "^1.4.2",
     "lucide-react": "^1.23.0",
     "next-themes": "^0.4.6",
     "react": "^19.2.7",
     "react-day-picker": "^10.0.1",
     "react-dom": "^19.2.7",
+    "react-i18next": "^18.0.3",
     "react-redux": "^9.3.0",
     "react-resizable-panels": "^4.12.1",
     "react-router-dom": "^7.18.1",

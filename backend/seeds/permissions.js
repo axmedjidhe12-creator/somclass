@@ -13,7 +13,7 @@ const CATEGORIES = [
       [1, 'Preferences', ''],
       [2, 'Add Users', 'Manage Users'],
       [3, 'Edit Users', 'Manage Users'],
-      [4, 'Delete Users', 'Manage Users'],
+      [4, 'Deactivate Users', 'Manage Users'],
       [5, 'View Users', 'Manage Users'],
       [6, 'View Detail', 'Manage Users'],
       [7, 'Add Role', 'Manage Roles'],
@@ -28,8 +28,9 @@ const CATEGORIES = [
     id: 2,
     name: 'Platform',
     permissions: [
-      [16, 'Manage Companies', ''],
-      [17, 'Manage Clients', ''],
+      [16, 'platform.schools.view', ''],
+      [17, 'platform.schools.manage', ''],
+      [18, 'platform.audit.view', ''],
     ],
   },
   {

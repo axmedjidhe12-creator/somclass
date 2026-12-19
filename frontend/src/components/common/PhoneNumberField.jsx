@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useTranslation } from "react-i18next";
 import {
   DIAL_CODE_OPTIONS,
   getCountryFlag,
@@ -23,9 +24,10 @@ export function PhoneNumberField({
   value,
   onChange,
   disabled = false,
-  placeholder = "Phone number",
+  placeholder,
   className,
 }) {
+  const { t } = useTranslation();
   const parsed = React.useMemo(() => parsePhoneNumber(value), [value]);
   const [dialCode, setDialCode] = React.useState(parsed.dialCode);
   const [number, setNumber] = React.useState(parsed.number);
@@ -51,7 +53,7 @@ export function PhoneNumberField({
         }}
         disabled={disabled}
       >
-        <SelectTrigger className="w-[140px] shrink-0">
+        <SelectTrigger className="w-28 shrink-0">
           <SelectValue>
             <span className="flex items-center gap-2">
               <span aria-hidden>{getCountryFlag(dialCountry?.code)}</span>
@@ -79,7 +81,7 @@ export function PhoneNumberField({
         type="tel"
         inputMode="numeric"
         value={number}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t("form.phone")}
         disabled={disabled}
         onChange={(event) => {
           const nextNumber = event.target.value.replace(/\D/g, "");

@@ -1,0 +1,85 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { SchemaForm, buildInitialFormData } from "@/components/common/SchemaForm";
+
+const PROFILE = ["full_name", "motto", "phone", "email", "address"];
+const PLATFORM = ["code", "currency"];
+const ADMIN = ["first_name", "last_name", "username", "admin_phone", "admin_email"];
+const CURRENCIES = ["ETB", "USD"];
+
+/**
+ * School details. `mode`: "create" also asks for the first administrator,
+ * "edit" is the platform's, and "own" is the school's own profile.
+ */
+export function SchoolForm({ mode, school, submitting, submitLabel, onSubmit }) {
+  const { t } = useTranslation();
+  const schoolFields = mode === "own" ? PROFILE : [...PLATFORM, ...PROFILE];
+  const fields = mode === "create" ? [...schoolFields, ...ADMIN] : schoolFields;
+  const [formData, setFormData] = useState(() =>
+    buildInitialFormData(
+      Object.fromEntries(fields.map((name) => [name, {}])),
+      school ? Object.fromEntries(fields.map((name) => [name, school[name] ?? ""])) : { currency: "ETB" }
+    )
+  );
+
+  const all = {
+    full_name: { type: "text", label: t("schools.name"), group: "school", required: true },
+    code: {
+      type: "text",
+      label: t("schools.code"),
+      helperText: t("schools.codeHint"),
+      group: "school",
+      required: true,
+    },
+    phone: { type: "phone", label: t("form.phone"), group: "school" },
+    email: { type: "email", label: t("form.email"), group: "school" },
+    address: { type: "text", label: t("form.address"), group: "school" },
+    motto: { type: "text", label: t("schools.motto"), group: "school" },
+    currency: {
+      type: "select",
+      label: t("schools.currency"),
+      group: "school",
+      required: true,
+      options: CURRENCIES.map((value) => ({ value, label: value })),
+    },
+    first_name: { type: "text", label: t("form.firstName"), group: "admin", required: true },
+    last_name: { type: "text", label: t("form.lastName"), group: "admin", required: true },
+    username: {
+      type: "text",
+      label: t("form.username"),
+      helperText: t("form.usernameHint"),
+      group: "admin",
+      required: true,
+    },
+    admin_phone: { type: "phone", label: t("form.phone"), group: "admin" },
+    admin_email: { type: "email", label: t("form.email"), group: "admin" },
+  };
+  const schema = Object.fromEntries(Object.entries(all).filter(([name]) => fields.includes(name)));
+
+  const groups = [
+    { id: "school", name: t("schools.details") },
+    { id: "admin", name: t("schools.firstAdmin"), description: t("schools.firstAdminHint") },
+  ];
+
+  const handleSubmit = () => {
+    const pick = (names) => Object.fromEntries(names.map((name) => [name, formData[name].value]));
+    const body = pick(schoolFields);
+    if (mode === "create") {
+      const { admin_phone: phone, admin_email: email, ...admin } = pick(ADMIN);
+      body.admin = { ...admin, phone, email };
+    }
+    onSubmit(body);
+  };
+
+  return (
+    <SchemaForm
+      schema={schema}
+      groups={groups}
+      formData={formData}
+      setFormData={setFormData}
+      onSubmit={handleSubmit}
+      submitLabel={submitLabel}
+      loading={submitting}
+    />
+  );
+}

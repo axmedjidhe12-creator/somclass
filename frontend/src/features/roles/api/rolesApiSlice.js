@@ -1,50 +1,23 @@
 import { apiSlice } from "@/app/api/apiSlice";
 
+const mutation = (method) => ({
+  query: (body) => ({ url: "/api/roles", method, body }),
+  invalidatesTags: ["Roles", "Users", "Audit"],
+});
+
 export const rolesApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
-    getRoles: builder.query({
-      query: () => "/api/roles",
-      providesTags: ["Roles"],
-    }),
-    getUserRoles: builder.query({
-      query: () => "/api/roles/user",
-      providesTags: ["Roles", "Users"],
-    }),
-    getMyRole: builder.query({
-      query: () => "/api/roles/mine",
-      providesTags: ["Roles"],
-    }),
-    createRole: builder.mutation({
-      query: (data) => ({
-        url: "/api/roles",
-        method: "POST",
-        body: data,
-      }),
-      invalidatesTags: ["Roles", "Users", "Activities"],
-    }),
-    updateRole: builder.mutation({
-      query: (data) => ({
-        url: "/api/roles",
-        method: "PUT",
-        body: data,
-      }),
-      invalidatesTags: ["Roles", "Users", "Activities"],
-    }),
-    deleteRole: builder.mutation({
-      query: (data) => ({
-        url: "/api/roles",
-        method: "DELETE",
-        body: data,
-      }),
-      invalidatesTags: ["Roles", "Users", "Activities"],
-    }),
+    getRoles: builder.query({ query: () => "/api/roles", providesTags: ["Roles"] }),
+    getPermissions: builder.query({ query: () => "/api/roles/permissions", providesTags: ["Permissions"] }),
+    createRole: builder.mutation(mutation("POST")),
+    updateRole: builder.mutation(mutation("PUT")),
+    deleteRole: builder.mutation(mutation("DELETE")),
   }),
 });
 
 export const {
   useGetRolesQuery,
-  useGetUserRolesQuery,
-  useGetMyRoleQuery,
+  useGetPermissionsQuery,
   useCreateRoleMutation,
   useUpdateRoleMutation,
   useDeleteRoleMutation,

@@ -1,7 +1,9 @@
+import { useTranslation } from "react-i18next";
 import { useAppName } from "@/hooks/useBranding";
 import ContentPage from "../components/ContentPage";
 
 export default function TermsPage() {
+  const { t } = useTranslation();
   const appName = useAppName();
 
   return (
@@ -9,6 +11,9 @@ export default function TermsPage() {
       title="Terms of Service"
       subtitle="The rules for using our platform."
     >
+      {t("landing.legalEnglishOnly") ? (
+        <p className="rounded-lg border p-3 text-sm">{t("landing.legalEnglishOnly")}</p>
+      ) : null}
       <p>
         These Terms of Service govern your use of {appName}. By accessing or
         using the platform, you agree to be bound by these terms.

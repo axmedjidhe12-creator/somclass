@@ -1,83 +1,62 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
-import {
-  selectCurrentToken,
-  selectCurrentUser,
-} from "@/features/auth/store/authSlice";
+import { useTranslation } from "react-i18next";
+import { GraduationCap, MenuIcon, XIcon } from "lucide-react";
+import { LanguageSwitch } from "@/components/language-switch";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Button } from "@/components/ui/button";
+import { selectCurrentUser } from "@/features/auth/store/authSlice";
 import { useAppName } from "@/hooks/useBranding";
-import { GraduationCap, MenuIcon, XIcon } from "lucide-react";
 
+// Plain links, so the browser scrolls to the section
 const NAV_LINKS = [
-  { label: "Home", href: "/#home" },
-  { label: "Features", href: "/#features" },
-  { label: "FAQ", href: "/#faq" },
-  { label: "Contact", href: "/contact", route: true },
+  { key: "home", href: "/#home" },
+  { key: "features", href: "/#features" },
+  { key: "faq", href: "/#faq" },
+  { key: "contact", href: "/contact" },
 ];
 
 export default function Navbar() {
-  const token = useSelector(selectCurrentToken);
+  const { t } = useTranslation();
   const user = useSelector(selectCurrentUser);
-  const isAuthenticated = Boolean(token && user);
   const appName = useAppName();
   const [open, setOpen] = useState(false);
 
+  const links = NAV_LINKS.map(({ key, href }) => (
+    <a
+      key={key}
+      href={href}
+      onClick={() => setOpen(false)}
+      className="py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+    >
+      {t(`landing.nav.${key}`)}
+    </a>
+  ));
+
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link
-          to="/"
-          className="flex items-center gap-2 font-semibold text-foreground"
-        >
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+        <Link to="/" className="flex items-center gap-2 font-semibold text-foreground">
           <GraduationCap className="size-5 text-primary" />
-          <span>{appName}</span>
+          <span className="hidden sm:inline">{appName}</span>
         </Link>
 
-        <nav className="hidden items-center gap-6 md:flex">
-          {NAV_LINKS.map((link) =>
-            link.route ? (
-              <Link
-                key={link.label}
-                to={link.href}
-                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-              >
-                {link.label}
-              </Link>
-            ) : (
-              <a
-                key={link.label}
-                href={link.href}
-                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-              >
-                {link.label}
-              </a>
-            )
-          )}
-        </nav>
+        <nav className="hidden items-center gap-6 md:flex">{links}</nav>
 
         <div className="flex items-center gap-2">
+          <LanguageSwitch />
           <ModeToggle />
-          {isAuthenticated ? (
-            <Button nativeButton={false} render={<Link to="/dashboard" />}>
-              Dashboard
-            </Button>
-          ) : (
-            <Button
-                            nativeButton={false}
-              render={<Link to="/auth/login" />}
-              className="hidden sm:inline-flex"
-            >
-              Log in
-            </Button>
-          )}
+          <Button nativeButton={false} render={<Link to={user ? "/dashboard" : "/auth/login"} />}>
+            {t(user ? "nav.dashboard" : "auth.signIn")}
+          </Button>
           <Button
             variant="ghost"
             size="icon"
             className="md:hidden"
-            onClick={() => setOpen((prev) => !prev)}
-            aria-label="Toggle menu"
+            onClick={() => setOpen((previous) => !previous)}
+            aria-label={t("common.toggleMenu")}
+            aria-expanded={open}
           >
             {open ? <XIcon /> : <MenuIcon />}
           </Button>
@@ -85,43 +64,7 @@ export default function Navbar() {
       </div>
 
       {open ? (
-        <div className="border-t bg-background md:hidden">
-          <nav className="mx-auto flex max-w-6xl flex-col px-4 py-3 sm:px-6">
-            {NAV_LINKS.map((link) =>
-              link.route ? (
-                <Link
-                  key={link.label}
-                  to={link.href}
-                  onClick={() => setOpen(false)}
-                  className="py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-                >
-                  {link.label}
-                </Link>
-              ) : (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  onClick={() => setOpen(false)}
-                  className="py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-                >
-                  {link.label}
-                </a>
-              )
-            )}
-            {!isAuthenticated ? (
-              <div className="mt-2 flex flex-col gap-2">
-                <Button
-                  variant="outline"
-                  nativeButton={false}
-                  render={<Link to="/auth/login" />}
-                  onClick={() => setOpen(false)}
-                >
-                  Log in
-                </Button>
-              </div>
-            ) : null}
-          </nav>
-        </div>
+        <nav className="flex flex-col border-t bg-background px-4 py-3 sm:px-6 md:hidden">{links}</nav>
       ) : null}
     </header>
   );

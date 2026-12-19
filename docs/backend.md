@@ -18,18 +18,19 @@ backend/
 ├── package.json
 ├── .env                   # Secrets (use .env.example as template)
 ├── controllers/           # Route handlers
-│   ├── auth/              # Login, refresh, logout
+│   ├── auth/              # Login, refresh, logout, change password
+│   ├── SchoolController.js # All schools (platform) and the own school
 │   ├── UserController.js
 │   ├── RoleController.js
-│   ├── CompanyController.js
-│   ├── ClientController.js
+│   ├── AuditController.js
+│   ├── DashboardController.js
 │   ├── BrandingController.js
 │   └── NotificationController.js
 ├── models/                # Sequelize models; associations.js links them
 ├── middlewares/
-│   ├── verifyJWT.js       # Bearer token validation
+│   ├── verifyJWT.js       # Token, user and school → req.user, req.tenant
 │   ├── verifyRoles.js     # Permission string checks
-│   ├── tenantScope.js     # req.tenant from JWT
+│   ├── authLimits.js      # Failed logins per address
 │   ├── requirePasswordChange.js # Blocks temporary passwords
 │   ├── requestId.js       # X-Request-Id and request log
 │   ├── credentials.js     # CORS
@@ -43,8 +44,11 @@ backend/
 ├── tests/                 # npm test
 └── utils/
     ├── tenantScope.js     # scoped(Model, schoolId)
-    ├── accessHelpers.js   # Who may touch which user, role, school
-    └── sessionHelpers.js  # Login and refresh payload
+    ├── validate.js        # zod fields and parse()
+    ├── errors.js          # fail(CODE): error codes the app translates
+    ├── audit.js           # audit(req, ...)
+    ├── accessHelpers.js   # Who may touch which user and role
+    └── sessionHelpers.js  # Session answer and refresh tokens
 ```
 
 ---
@@ -79,21 +83,22 @@ Routes are registered in layers in `app.js`:
 |--------|------|---------|
 | GET | `/uploads/common/:filename` | Static files |
 | GET | `/uploads/users/profile/:filename` | Profile images |
-| POST | `/api/auth/*` | Login, password reset |
-| POST | `/api/user/token/reqtoken` | Refresh access token |
-| GET | `/api/branding/public` | Public branding (login/landing) |
+| POST | `/api/auth/login`, `/api/auth/platform/login` | Sign in to a school, or to the platform |
+| POST | `/api/auth/refresh`, `/api/auth/logout` | By refresh cookie |
+| GET | `/api/branding/public` | SOMclass's own look |
 
-### Protected (JWT + tenant scope)
+### Protected
 
-Applied after `verifyJWT`, `requirePasswordChange` and `tenantScope`:
+Applied after `verifyJWT` and `requirePasswordChange`:
 
 | Prefix | Controller | Notes |
 |--------|------------|-------|
-| `DELETE /api/user/logout` | LogoutController | Clears refresh token |
-| `/api/users` | UserController | CRUD + profile |
+| `/api/auth/me`, `/api/auth/change-password` | AuthController | The caller |
+| `/api/users` | UserController | Create, edit, activate, deactivate, reset password; `/profile` for the caller |
 | `/api/roles` | RoleController | CRUD + grouped permissions |
-| `/api/companies` | CompanyController | Tenant-scoped companies |
-| `/api/clients` | ClientController | Super-admin client management |
+| `/api/platform/schools` | SchoolController | Super Admin: create, edit, suspend, reactivate |
+| `/api/school` | SchoolController | The caller's own school profile |
+| `/api/audit` | AuditController | Activity log, read only |
 | `/api/branding` | BrandingController | GET/PUT per-tenant branding |
 | `/api/notifications` | NotificationController | User notifications |
 | `/api/dashboard` | DashboardController | Role-aware overview |
@@ -108,62 +113,50 @@ Controllers export an Express `Router`:
 const express = require('express');
 const route = express.Router();
 const verifyRoles = require('../middlewares/verifyRoles');
+const { scoped } = require('../utils/tenantScope');
 
 route.get('/', verifyRoles(['View Users']), async (req, res) => {
-  // filter by req.tenant.clientId when not super admin
+  res.json(await scoped(User, req.tenant.clientId).findAll());
 });
 
 module.exports = route;
 ```
 
-Permission middleware reads `req.user.permissions` from the JWT payload.
+- Validate input with `parse(schema, req.body)`: unknown keys are dropped.
+- Refuse with `throw fail('CODE')`. The app shows `errors.CODE` from `i18n/`.
+- Record important actions with `audit(req, { action, entity, entityId, ... })`.
+- Every route must declare a permission, or `verifyRoles.anyUser` when it only
+  concerns the caller. A test fails otherwise.
 
 ---
 
 ## Multi-tenancy
 
-### Hierarchy
+Every school-owned row has `record_client_id`. `verifyJWT` sets
+`req.tenant = { clientId, school, isSuperAdmin }` from the database, never from
+the request. Query school-owned tables only through `scoped(Model, clientId)`,
+which adds the school to every read and write and cannot be overridden.
 
-```
-Client (record_client_id)
-  └── Company (record_company_id)
-        └── Users, Roles, Branding, …
-```
-
-### `tenantScope` middleware
-
-Sets on each authenticated request:
-
-```js
-req.tenant = {
-  clientId: req.user.client,
-  companyId: req.user.company,
-  isSuperAdmin: permissions.includes('Manage Clients'),
-};
-```
-
-- **Super admin** (`Manage Clients`): can see all clients/companies
-- **Regular users**: queries filtered by `record_client_id` / `record_company_id`
-
-JWT payload includes `client` and `company` IDs at login.
+The Super Admin belongs to client 1 (the platform) and reaches schools only
+through `/api/platform/schools`.
 
 ---
 
 ## Models & associations
 
-All associations are wired in `server.js` (User ↔ Role, Role ↔ Permission, Client ↔ Company, etc.).
+All associations are in `models/associations.js`.
 
 ### Key model fields
 
 **User**
 
-- `username`, `email`, `password` (bcrypt)
-- `role_id`, `record_client_id`, `record_company_id`
-- `confirmed`, `active`
+- `username`, `phone` (both unique per school), `email`, `password` (bcrypt)
+- `role_id`, `record_client_id`, `active`, `must_change_password`, `language`
+- Never deleted, only deactivated
 
 **Role**
 
-- `role`, `plural`, `color`, `parent` (hierarchy)
+- `role`, `key` (built-in roles), `plural`, `color`
 - `system`, `record_client_id`
 
 **BrandingSettings**
@@ -179,33 +172,8 @@ See [Database & migrations](database-and-migrations.md) for the full model table
 
 Detailed flow: [Authentication & permissions](authentication-and-permissions.md).
 
-- **Login:** `POST /api/auth/login` → access token (JSON) + refresh token (httpOnly cookie `rt`)
-- **Refresh:** `POST /api/user/token/reqtoken`
-- **Logout:** `DELETE /api/user/logout` (requires Bearer token)
-
-Access token payload:
-
-```json
-{
-  "id": 1,
-  "role": "Super Admin",
-  "permissions": ["View Users", "..."],
-  "client": 1,
-  "company": 1
-}
-```
-
----
-
-## Optional request encryption
-
-When `ENABLE_ENCRYPTION=true`:
-
-- Request body: `{ "data": "<aes-encrypted-json>" }`
-- Response body is encrypted the same way
-- Exempt routes: login, logout, token refresh, public branding
-
-Frontend must set `VITE_ENABLE_ENCRYPTION=true` and matching `VITE_SECRET_KEY`.
+An access token (15 minutes) is returned in the answer; a rotating refresh token
+(7 days) lives in an httpOnly cookie.
 
 ---
 

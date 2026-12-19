@@ -1,21 +1,15 @@
 import { useSelector } from "react-redux";
-import { Navigate, Outlet } from "react-router-dom";
-import {
-  selectCurrentToken,
-  selectCurrentUser,
-} from "@/features/auth/store/authSlice";
-import { useNavigation } from "@/config/navigation";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { selectAuthStatus, selectCurrentUser } from "@/features/auth/store/authSlice";
+import AuthStatus from "./AuthStatus";
 
 export default function RequireGuest() {
-  const token = useSelector(selectCurrentToken);
+  const status = useSelector(selectAuthStatus);
   const user = useSelector(selectCurrentUser);
-  const { initialPath } = useNavigation();
+  const location = useLocation();
 
-  if (token && user) {
-    const destination =
-      initialPath && initialPath !== "/" ? initialPath : "/dashboard";
-    return <Navigate to={destination} replace />;
-  }
-
+  if (status !== "ready") return <AuthStatus status={status} />;
+  // Back to the page that asked for the login; it checks its own permission.
+  if (user) return <Navigate to={location.state?.from ?? "/dashboard"} replace />;
   return <Outlet />;
 }

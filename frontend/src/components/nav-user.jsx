@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom"
+import { useTranslation } from "react-i18next"
 import {
   Avatar,
   AvatarFallback,
@@ -19,19 +20,14 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { initials as getInitials } from "@/lib/format"
 import { EllipsisVerticalIcon, CircleUserRoundIcon, LogOutIcon } from "lucide-react"
-
-function getInitials(name = "") {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (!parts.length) return "U"
-  const [first, second] = parts
-  return `${first[0] ?? ""}${second?.[0] ?? ""}`.toUpperCase()
-}
 
 export function NavUser({
   user,
   onLogout
 }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { isMobile } = useSidebar()
   const initials = getInitials(user?.name)
@@ -50,7 +46,7 @@ export function NavUser({
             <div className="grid flex-1 text-left text-sm leading-tight">
               <span className="truncate font-medium">{user?.name}</span>
               <span className="truncate text-xs text-foreground/70">
-                {user?.email}
+                {user?.detail}
               </span>
             </div>
             <EllipsisVerticalIcon className="ml-auto size-4" />
@@ -72,7 +68,7 @@ export function NavUser({
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-medium">{user?.name}</span>
                     <span className="truncate text-xs text-muted-foreground">
-                      {user?.email}
+                      {user?.detail}
                     </span>
                   </div>
                 </div>
@@ -82,13 +78,13 @@ export function NavUser({
             <DropdownMenuGroup>
               <DropdownMenuItem onClick={() => navigate("/profile")}>
                 <CircleUserRoundIcon />
-                Account
+                {t("nav.profile")}
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={onLogout}>
               <LogOutIcon />
-              Log out
+              {t("auth.logout")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

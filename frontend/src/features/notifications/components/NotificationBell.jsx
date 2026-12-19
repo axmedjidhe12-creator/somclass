@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { BellIcon, CheckCheckIcon } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -12,22 +12,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/format";
 import {
   useGetNotificationsQuery,
   useGetUnreadNotificationCountQuery,
   useMarkNotificationsSeenMutation,
 } from "@/features/notifications/api/notificationsApiSlice";
 
-function formatTime(value) {
-  if (!value) return "";
-  try {
-    return formatDistanceToNow(new Date(value), { addSuffix: true });
-  } catch {
-    return "";
-  }
-}
-
 export function NotificationBell() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { data: notifications = [], isLoading } = useGetNotificationsQuery(
     undefined,
@@ -76,11 +69,11 @@ export function NotificationBell() {
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         ) : null}
-        <span className="sr-only">Notifications</span>
+        <span className="sr-only">{t("common.notifications")}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80 p-0 sm:w-96">
         <div className="flex items-center justify-between gap-2 px-3 py-2">
-          <p className="text-sm font-semibold text-foreground">Notifications</p>
+          <p className="text-sm font-semibold text-foreground">{t("common.notifications")}</p>
           {unreadCount > 0 ? (
             <Button
               type="button"
@@ -94,7 +87,7 @@ export function NotificationBell() {
               }}
             >
               <CheckCheckIcon className="size-3.5" />
-              Mark all read
+              {t("common.markAllRead")}
             </Button>
           ) : null}
         </div>
@@ -102,11 +95,11 @@ export function NotificationBell() {
         <ScrollArea className="h-80">
           {isLoading ? (
             <p className="px-3 py-8 text-center text-sm text-muted-foreground">
-              Loading…
+              {t("common.loading")}
             </p>
           ) : items.length === 0 ? (
             <p className="px-3 py-8 text-center text-sm text-muted-foreground">
-              No notifications yet.
+              {t("common.noNotifications")}
             </p>
           ) : (
             <div className="py-1">
@@ -123,7 +116,7 @@ export function NotificationBell() {
                     {notification.message}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {formatTime(notification.createdAt)}
+                    {formatDateTime(notification.createdAt)}
                     {notification.from
                       ? ` · ${notification.from.first_name || ""} ${notification.from.last_name || ""}`.trim()
                       : ""}

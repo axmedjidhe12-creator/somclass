@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { MapPinIcon, MessageCircleIcon, PhoneIcon } from "lucide-react";
 import {
   SUPPORT_PHONE,
@@ -7,29 +8,31 @@ import {
 import { useAppName } from "@/hooks/useBranding";
 import ContentPage from "../components/ContentPage";
 
+// label: key in i18n, landing
 const CONTACTS = [
   {
     icon: MessageCircleIcon,
-    label: "WhatsApp",
+    label: "whatsapp",
     value: SUPPORT_PHONE_LABEL,
     href: supportWhatsAppUrl(),
   },
   {
     icon: PhoneIcon,
-    label: "Phone",
+    label: "phone",
     value: SUPPORT_PHONE_LABEL,
     href: `tel:${SUPPORT_PHONE}`,
   },
-  { icon: MapPinIcon, label: "Location", value: "Jigjiga, Ethiopia" },
+  { icon: MapPinIcon, label: "location" },
 ];
 
 export default function ContactPage() {
+  const { t } = useTranslation();
   const appName = useAppName();
 
   return (
     <ContentPage
-      title="Contact Us"
-      subtitle={`Have a question? The ${appName} team is here to help.`}
+      title={t("landing.contactTitle")}
+      subtitle={t("landing.contactSubtitle", { appName })}
     >
       <div className="grid gap-4 sm:grid-cols-3">
         {CONTACTS.map((contact) => (
@@ -37,7 +40,7 @@ export default function ContactPage() {
             <div className="mb-3 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <contact.icon className="size-5" />
             </div>
-            <h2 className="text-base">{contact.label}</h2>
+            <h2 className="text-base">{t(`landing.${contact.label}`)}</h2>
             {contact.href ? (
               <a
                 href={contact.href}
@@ -46,7 +49,7 @@ export default function ContactPage() {
                 {contact.value}
               </a>
             ) : (
-              <p className="mt-1 text-sm">{contact.value}</p>
+              <p className="mt-1 text-sm">{t("landing.city")}</p>
             )}
           </div>
         ))}

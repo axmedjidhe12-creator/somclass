@@ -1,48 +1,75 @@
 const { Op } = require('sequelize');
 const Role = require('../models/Role');
 const Permission = require('../models/Permission');
-const { forbidden, notFound } = require('./errors');
+const { fail, forbidden, notFound } = require('./errors');
 
 const SUPER_ADMIN = 'super_admin';
+const SCHOOL_ADMIN = 'school_admin';
 
 // Permissions that reach beyond one school. Only a Super Admin may hold or
 // grant them.
-const PLATFORM_PERMISSIONS = ['Manage Clients', 'Manage Companies'];
+const PLATFORM_PERMISSIONS = ['platform.schools.view', 'platform.schools.manage', 'platform.audit.view'];
 
-/** `where` for records the caller may touch: everything, or only their school. */
-const tenantWhere = (req, where = {}) =>
-  req.tenant.isSuperAdmin ? where : { ...where, record_client_id: req.tenant.clientId };
+/** Roles the caller can see: their own custom ones and the built-in ones. */
+const visibleRoleWhere = (req) => ({
+  [Op.or]: [
+    { record_client_id: req.tenant.clientId },
+    {
+      record_client_id: null,
+      system: 1,
+      key: req.tenant.isSuperAdmin ? SUPER_ADMIN : { [Op.ne]: SUPER_ADMIN },
+    },
+  ],
+});
 
-/** School a new record belongs to. Only a Super Admin may choose another one. */
-const writableClientId = (req, requested) =>
-  req.tenant.isSuperAdmin ? requested || req.tenant.clientId : req.tenant.clientId;
+const isAdmin = (req) => [SUPER_ADMIN, SCHOOL_ADMIN].includes(req.user.role_key);
+
+/**
+ * Staff who may edit users or roles but are not administrators cannot hand out,
+ * or take over an account with, anything they do not have themselves.
+ */
+function assertWithinOwnRights(req, permissionNames) {
+  if (isAdmin(req)) return;
+  if (permissionNames.some((name) => !name.startsWith('self.') && !req.user.permissions.includes(name))) {
+    throw forbidden();
+  }
+}
+
+/** Throws unless the caller may grant every one of these permission ids. */
+async function assertGrantablePermissions(req, permissionIds) {
+  if (!permissionIds.length) return;
+  const rows = await Permission.findAll({ where: { id: permissionIds }, attributes: ['permission'] });
+  const names = rows.map((row) => row.permission);
+  if (names.length !== permissionIds.length) throw notFound();
+  if (!req.tenant.isSuperAdmin && names.some((name) => PLATFORM_PERMISSIONS.includes(name))) throw forbidden();
+  assertWithinOwnRights(req, names);
+}
 
 /** The role, if the caller may give it to a user. Throws otherwise. */
 async function findAssignableRole(req, roleId) {
-  const role = roleId ? await Role.findOne({ where: { id: roleId } }) : null;
-  if (!role) throw notFound("Role doesn't exist");
-  if (req.tenant.isSuperAdmin) return role;
-
-  const ownRole = role.record_client_id === req.tenant.clientId;
-  const systemTemplate = role.record_client_id === null && Boolean(role.system);
-  if (role.key === SUPER_ADMIN || !(ownRole || systemTemplate)) throw notFound("Role doesn't exist");
+  const role = await Role.findOne({
+    where: { [Op.and]: [{ id: roleId }, visibleRoleWhere(req)] },
+    include: [{ model: Permission, attributes: ['permission'], through: { attributes: [] } }],
+  });
+  if (!role) throw notFound();
+  assertWithinOwnRights(
+    req,
+    role.Permissions.map((permission) => permission.permission)
+  );
   return role;
 }
 
-/** Throws when a school user tries to hand out a platform permission. */
-async function assertGrantablePermissions(req, permissionIds) {
-  if (req.tenant.isSuperAdmin || !permissionIds.length) return;
-  const blocked = await Permission.count({
-    where: { id: { [Op.in]: permissionIds }, permission: { [Op.in]: PLATFORM_PERMISSIONS } },
-  });
-  if (blocked > 0) throw forbidden('You cannot grant platform permissions.');
-}
+const assertNotSelf = (req, userId) => {
+  if (Number(userId) === req.user.id) throw fail('OWN_ACCOUNT');
+};
 
 module.exports = {
   SUPER_ADMIN,
+  SCHOOL_ADMIN,
   PLATFORM_PERMISSIONS,
-  tenantWhere,
-  writableClientId,
-  findAssignableRole,
+  visibleRoleWhere,
+  assertWithinOwnRights,
   assertGrantablePermissions,
+  findAssignableRole,
+  assertNotSelf,
 };

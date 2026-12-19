@@ -1,6 +1,5 @@
 const { env } = require('../config/env');
 const Client = require('../models/Client');
-const Company = require('../models/Company');
 const User = require('../models/User');
 const { assertStrongPassword, hashPassword } = require('../utils/passwordPolicy');
 const { ROLE_IDS } = require('./roles');
@@ -15,19 +14,6 @@ async function seedAdmin() {
       full_name: 'SOMclass Platform',
       ...CONTACT,
       address: 'Jigjiga, Ethiopia',
-      licenses: 1000000,
-      about_client: 'SOMclass team (not a school)',
-    },
-  });
-  await Company.findOrCreate({
-    where: { id: 1 },
-    defaults: {
-      name: 'SOMclass',
-      ...CONTACT,
-      city: 'Jigjiga',
-      country: 'Ethiopia',
-      record_client_id: 1,
-      is_system_record: true,
     },
   });
 
@@ -43,11 +29,9 @@ async function seedAdmin() {
     ...CONTACT,
     password: await hashPassword(env.DEFAULT_ADMIN_PASSWORD),
     must_change_password: true,
-    confirmed: true,
     active: true,
     role_id: ROLE_IDS.super_admin,
     record_client_id: 1,
-    record_company_id: 1,
   });
 }
 

@@ -1,21 +1,21 @@
-const verifyRoles = (roles) => {
-   return async (req, res, next) => {
-      try {
-         const userPermissions = req?.user?.permissions ?? [];
-         const allowed = Array.isArray(roles) ? roles : [];
-         const found = userPermissions.filter((permission) =>
-            allowed.includes(permission)
-         );
+const { fail } = require('../utils/errors');
 
-         if (found.length <= 0) {
-            return res.json({ error: true, message: "You are not authorized!" });
-         }
+/** Lets the request through if the user holds any of the permissions. */
+const verifyRoles = (permissions) => {
+  // Caught when the server starts, not when someone opens the page.
+  if (!Array.isArray(permissions) || !permissions.length) throw new Error('verifyRoles needs at least one permission');
 
-         next();
-      } catch (err) {
-         return res.json({ error: true, message: "You are not authorized!" });
-      }
-   };
+  const guard = (req, res, next) => {
+    if (!permissions.some((permission) => req.user?.permissions.includes(permission))) throw fail('FORBIDDEN');
+    next();
+  };
+  guard.permissions = permissions;
+  return guard;
 };
 
+/** Declares that any signed-in user may call the route, about their own data. */
+const anyUser = (req, res, next) => next();
+anyUser.permissions = [];
+
 module.exports = verifyRoles;
+module.exports.anyUser = anyUser;

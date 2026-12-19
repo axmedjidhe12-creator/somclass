@@ -1,12 +1,10 @@
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { HomeIcon, ArrowLeftIcon } from "lucide-react";
 
-export default function ErrorPage({ 
-  code = "404", 
-  title = "Page Not Found", 
-  message = "The page you are looking for might have been removed, had its name changed, or is temporarily unavailable." 
-}) {
+export default function ErrorPage({ code = "404", title, message }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   return (
@@ -22,10 +20,10 @@ export default function ErrorPage({
         <div className="z-10 flex flex-col items-center gap-8">
           <div className="space-y-4">
             <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-              {title}
+              {title ?? t("pages.notFound")}
             </h1>
             <p className="text-lg text-muted-foreground max-w-[400px] leading-relaxed">
-              {message}
+              {message ?? t("pages.notFoundHint")}
             </p>
           </div>
 
@@ -37,7 +35,7 @@ export default function ErrorPage({
               onClick={() => navigate(-1)}
             >
               <ArrowLeftIcon className="size-4" />
-              Go Back
+              {t("pages.goBack")}
             </Button>
             <Button 
               size="lg"
@@ -45,7 +43,7 @@ export default function ErrorPage({
               onClick={() => navigate("/")}
             >
               <HomeIcon className="size-4" />
-              Home
+              {t("pages.home")}
             </Button>
           </div>
         </div>

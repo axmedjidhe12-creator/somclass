@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useTranslation } from "react-i18next";
 import {
   flexRender,
   getCoreRowModel,
@@ -20,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -88,7 +90,7 @@ function escapeHtml(value) {
     .replace(/"/g, "&quot;");
 }
 
-function printDataTable({ title, columns, rows }) {
+function printDataTable({ title, printedOn, columns, rows }) {
   const headerCells = columns
     .map((column) => `<th>${escapeHtml(getColumnHeaderLabel(column))}</th>`)
     .join("");
@@ -120,7 +122,7 @@ function printDataTable({ title, columns, rows }) {
   </head>
   <body>
     <h1>${escapeHtml(title)}</h1>
-    <p>Printed on ${escapeHtml(new Date().toLocaleString())}</p>
+    <p>${escapeHtml(printedOn)}</p>
     <table>
       <thead><tr>${headerCells}</tr></thead>
       <tbody>${bodyRows}</tbody>
@@ -284,16 +286,17 @@ export function DataTable({
   data = [],
   loading = false,
   searchable = true,
-  searchPlaceholder = "Search...",
+  searchPlaceholder,
   toolbar = null,
-  emptyMessage = "No records found.",
+  emptyMessage,
   pageSize = 10,
   enableColumnSelection = true,
   enableViewToggle = true,
   enablePrint = true,
-  printTitle = "Report",
+  printTitle = "",
   defaultView = "table",
 }) {
+  const { t } = useTranslation();
   const [sorting, setSorting] = React.useState([]);
   const [globalFilter, setGlobalFilter] = React.useState("");
   const [columnVisibility, setColumnVisibility] = React.useState({});
@@ -324,6 +327,7 @@ export function DataTable({
 
     printDataTable({
       title: printTitle,
+      printedOn: t("table.printedOn", { date: formatDateTime(new Date()) }),
       columns: printableColumns,
       rows,
     });
@@ -339,14 +343,14 @@ export function DataTable({
               <Input
                 value={globalFilter ?? ""}
                 onChange={(event) => setGlobalFilter(event.target.value)}
-                placeholder={searchPlaceholder}
+                placeholder={searchPlaceholder ?? t("common.search")}
                 className="h-9 pl-8"
               />
             </div>
           ) : (
             <span />
           )}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {enableViewToggle ? (
               <ToggleGroup
                 multiple={false}
@@ -358,10 +362,10 @@ export function DataTable({
                 size="sm"
                 spacing={0}
               >
-                <ToggleGroupItem value="table" aria-label="Table view">
+                <ToggleGroupItem value="table" aria-label={t("table.tableView")}>
                   <LayoutListIcon />
                 </ToggleGroupItem>
-                <ToggleGroupItem value="grid" aria-label="Grid view">
+                <ToggleGroupItem value="grid" aria-label={t("table.gridView")}>
                   <LayoutGridIcon />
                 </ToggleGroupItem>
               </ToggleGroup>
@@ -372,7 +376,7 @@ export function DataTable({
                   render={
                     <Button variant="outline" size="sm">
                       <SlidersHorizontalIcon />
-                      Columns
+                      {t("table.columns")}
                     </Button>
                   }
                 />
@@ -404,7 +408,7 @@ export function DataTable({
                 disabled={loading || table.getFilteredRowModel().rows.length === 0}
               >
                 <PrinterIcon />
-                Print
+                {t("table.print")}
               </Button>
             ) : null}
             {toolbar}
@@ -421,11 +425,11 @@ export function DataTable({
           <DataTableGridView table={table} />
         ) : (
           <div className="flex h-32 items-center justify-center rounded-lg border text-muted-foreground">
-            {emptyMessage}
+            {emptyMessage ?? t("table.empty")}
           </div>
         )
       ) : (
-        <div className="overflow-hidden rounded-lg border">
+        <div className="overflow-x-auto rounded-lg border">
           <Table>
             <TableHeader className="bg-muted/50">
               {table.getHeaderGroups().map((headerGroup) => (
@@ -463,7 +467,7 @@ export function DataTable({
                     colSpan={columns.length}
                     className="h-32 text-center text-muted-foreground"
                   >
-                    {emptyMessage}
+                    {emptyMessage ?? t("table.empty")}
                   </TableCell>
                 </TableRow>
               )}
@@ -475,12 +479,12 @@ export function DataTable({
       {!loading && table.getFilteredRowModel().rows.length > 0 && (
         <div className="flex items-center justify-between">
           <div className="hidden flex-1 text-sm text-muted-foreground lg:flex">
-            {table.getFilteredRowModel().rows.length} row(s) total.
+            {t("table.total", { count: table.getFilteredRowModel().rows.length })}
           </div>
           <div className="flex w-full items-center gap-8 lg:w-fit">
             <div className="hidden items-center gap-2 lg:flex">
               <Label htmlFor="rows-per-page" className="text-sm font-medium">
-                Rows per page
+                {t("table.rowsPerPage")}
               </Label>
               <Select
                 value={`${table.getState().pagination.pageSize}`}
@@ -509,8 +513,10 @@ export function DataTable({
               </Select>
             </div>
             <div className="flex w-fit items-center justify-center text-sm font-medium">
-              Page {table.getState().pagination.pageIndex + 1} of{" "}
-              {table.getPageCount()}
+              {t("table.pageOf", {
+                page: table.getState().pagination.pageIndex + 1,
+                pages: table.getPageCount(),
+              })}
             </div>
             <div className="ml-auto flex items-center gap-2 lg:ml-0">
               <Button
@@ -520,7 +526,7 @@ export function DataTable({
                 onClick={() => table.setPageIndex(0)}
                 disabled={!table.getCanPreviousPage()}
               >
-                <span className="sr-only">Go to first page</span>
+                <span className="sr-only">{t("table.first")}</span>
                 <ChevronsLeftIcon />
               </Button>
               <Button
@@ -530,7 +536,7 @@ export function DataTable({
                 onClick={() => table.previousPage()}
                 disabled={!table.getCanPreviousPage()}
               >
-                <span className="sr-only">Go to previous page</span>
+                <span className="sr-only">{t("table.previous")}</span>
                 <ChevronLeftIcon />
               </Button>
               <Button
@@ -540,7 +546,7 @@ export function DataTable({
                 onClick={() => table.nextPage()}
                 disabled={!table.getCanNextPage()}
               >
-                <span className="sr-only">Go to next page</span>
+                <span className="sr-only">{t("table.next")}</span>
                 <ChevronRightIcon />
               </Button>
               <Button
@@ -550,7 +556,7 @@ export function DataTable({
                 onClick={() => table.setPageIndex(table.getPageCount() - 1)}
                 disabled={!table.getCanNextPage()}
               >
-                <span className="sr-only">Go to last page</span>
+                <span className="sr-only">{t("table.last")}</span>
                 <ChevronsRightIcon />
               </Button>
             </div>

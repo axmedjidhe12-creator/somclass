@@ -1,0 +1,215 @@
+const express = require('express');
+const { Op, fn, col } = require('sequelize');
+const db = require('../database');
+const Client = require('../models/Client');
+const Role = require('../models/Role');
+const User = require('../models/User');
+const verifyRoles = require('../middlewares/verifyRoles');
+const Roles = require('../roles');
+const { audit, changes } = require('../utils/audit');
+const { fail, notFound } = require('../utils/errors');
+const { hashPassword, temporaryPassword } = require('../utils/passwordPolicy');
+const { revokeUserSessions } = require('../utils/sessionHelpers');
+const { translateDuplicate, resetPassword } = require('../utils/userHelpers');
+const { SCHOOL_ADMIN } = require('../utils/accessHelpers');
+const { z, fields, parse, phoneInput } = require('../utils/validate');
+
+const { PLATFORM_ID } = Client;
+const ATTRIBUTES = [
+  'id', 'code', 'full_name', 'motto', 'email', 'phone', 'address',
+  'country_code', 'currency', 'status', 'suspended_reason', 'createdAt',
+];
+
+const profileFields = {
+  full_name: fields.text(150),
+  motto: fields.optionalText(),
+  phone: fields.phone,
+  email: fields.email,
+  address: fields.optionalText(),
+};
+const schoolFields = {
+  ...profileFields,
+  code: fields.schoolCode,
+  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/),
+  country_code: z.string().regex(/^\+[1-9]\d{0,3}$/),
+};
+const createSchema = z.object({
+  ...schoolFields,
+  currency: schoolFields.currency.default('ETB'),
+  country_code: schoolFields.country_code.default('+251'),
+  admin: z.object({
+    first_name: fields.text(100),
+    last_name: fields.text(100),
+    username: fields.username,
+    phone: fields.phone,
+    email: fields.email,
+  }),
+});
+
+const orDuplicate = (promise) =>
+  promise.catch((err) => {
+    throw translateDuplicate(err);
+  });
+
+async function saveSchool(req, school, input) {
+  input.phone = phoneInput(input.phone, input.country_code ?? school.country_code);
+  const difference = changes(school, input);
+  if (!difference) return;
+  await orDuplicate(school.update({ ...input, updated_by: req.user.id }));
+  await audit(req, { action: 'settings.change', entity: 'school', entityId: school.id, ...difference });
+}
+
+//#region platform: every school, for the Super Admin
+const platform = express.Router();
+
+async function findSchool(id) {
+  const school = await Client.findOne({
+    where: { [Op.and]: [{ id }, { id: { [Op.ne]: PLATFORM_ID } }] },
+    attributes: ATTRIBUTES,
+  });
+  if (!school) throw notFound();
+  return school;
+}
+
+/** School id to its head counts and latest sign-in. */
+async function usageOf(schoolIds) {
+  const rows = await User.findAll({
+    where: { record_client_id: schoolIds },
+    attributes: [
+      'record_client_id',
+      [fn('COUNT', col('id')), 'users'],
+      [fn('SUM', col('active')), 'active_users'],
+      [fn('MAX', col('last_login_at')), 'last_activity_at'],
+    ],
+    group: ['record_client_id'],
+    raw: true,
+  });
+  const usage = new Map(rows.map((row) => [row.record_client_id, row]));
+  return (id) => {
+    const { users = 0, active_users = 0, last_activity_at = null } = usage.get(id) ?? {};
+    return { users: Number(users), active_users: Number(active_users), last_activity_at };
+  };
+}
+
+platform.get('/', verifyRoles(Roles.school_findAllRoles), async (req, res) => {
+  const schools = await Client.findAll({
+    where: { id: { [Op.ne]: PLATFORM_ID } },
+    attributes: ATTRIBUTES,
+    order: [['id', 'DESC']],
+  });
+  const usage = await usageOf(schools.map((school) => school.id));
+  return res.json(schools.map((school) => ({ ...school.toJSON(), ...usage(school.id) })));
+});
+
+platform.get('/:id', verifyRoles(Roles.school_findAllRoles), async (req, res) => {
+  const school = await findSchool(req.params.id);
+  const [usage, admins] = await Promise.all([
+    usageOf([school.id]),
+    User.findAll({
+      where: { record_client_id: school.id },
+      attributes: ['id', 'first_name', 'last_name', 'username', 'phone', 'active', 'last_login_at'],
+      include: [{ model: Role, as: 'roles', attributes: [], where: { key: SCHOOL_ADMIN } }],
+      order: [['id', 'ASC']],
+    }),
+  ]);
+  return res.json({ ...school.toJSON(), ...usage(school.id), admins });
+});
+
+platform.post('/', verifyRoles(Roles.school_saveRoles), async (req, res) => {
+  const { admin, ...input } = parse(createSchema, req.body);
+  input.phone = phoneInput(input.phone, input.country_code);
+  admin.phone = phoneInput(admin.phone, input.country_code);
+  if (await Client.count({ where: { code: input.code } })) throw fail('SCHOOL_CODE_TAKEN');
+
+  const password = temporaryPassword();
+  const passwordHash = await hashPassword(password);
+  const role = await Role.findOne({ where: { key: SCHOOL_ADMIN, record_client_id: null }, rejectOnEmpty: true });
+  const by = { added_by: req.user.id, updated_by: req.user.id };
+
+  // A school without its administrator would be unusable: both or neither.
+  const school = await orDuplicate(
+    db.transaction(async (transaction) => {
+      const created = await Client.create({ ...input, ...by }, { transaction });
+      await User.create(
+        {
+          ...admin,
+          ...by,
+          role_id: role.id,
+          record_client_id: created.id,
+          password: passwordHash,
+          must_change_password: true,
+        },
+        { transaction }
+      );
+      await audit(
+        req,
+        {
+          action: 'school.create',
+          entity: 'school',
+          entityId: created.id,
+          newValue: { code: created.code, name: created.full_name, admin: admin.username },
+        },
+        { transaction }
+      );
+      return created;
+    })
+  );
+
+  return res.status(201).json({
+    id: school.id,
+    code: school.code,
+    username: admin.username,
+    temporaryPassword: password,
+  });
+});
+
+platform.patch('/:id', verifyRoles(Roles.school_saveRoles), async (req, res) => {
+  const input = parse(z.object(schoolFields).partial(), req.body);
+  await saveSchool(req, await findSchool(req.params.id), input);
+  return res.json({ message: 'Successfully Updated' });
+});
+
+platform.post('/:id/suspend', verifyRoles(Roles.school_saveRoles), async (req, res) => {
+  const { reason } = parse(z.object({ reason: fields.reason }), req.body);
+  const school = await findSchool(req.params.id);
+  await school.update({ status: 'suspended', suspended_reason: reason, updated_by: req.user.id });
+  const users = await User.findAll({ where: { record_client_id: school.id }, attributes: ['id'] });
+  await revokeUserSessions(users.map((user) => user.id));
+  await audit(req, { action: 'school.suspend', entity: 'school', entityId: school.id, newValue: { reason } });
+  return res.json({ message: 'Successfully Updated' });
+});
+
+platform.post('/:id/activate', verifyRoles(Roles.school_saveRoles), async (req, res) => {
+  const school = await findSchool(req.params.id);
+  await school.update({ status: 'active', suspended_reason: null, updated_by: req.user.id });
+  await audit(req, { action: 'school.activate', entity: 'school', entityId: school.id });
+  return res.json({ message: 'Successfully Updated' });
+});
+
+platform.post('/:id/reset-admin-password', verifyRoles(Roles.school_saveRoles), async (req, res) => {
+  const { userId } = parse(z.object({ userId: fields.id }), req.body);
+  const school = await findSchool(req.params.id);
+  const user = await User.findOne({
+    where: { id: userId, record_client_id: school.id },
+    include: [{ model: Role, as: 'roles', where: { key: SCHOOL_ADMIN } }],
+  });
+  if (!user) throw notFound();
+  return res.json({ code: school.code, username: user.username, temporaryPassword: await resetPassword(req, user) });
+});
+//#endregion
+
+//#region own school, for the School Admin
+const own = express.Router();
+
+own.get('/', verifyRoles(Roles.school_ownRoles), async (req, res) =>
+  res.json(await Client.findByPk(req.tenant.clientId, { attributes: ATTRIBUTES }))
+);
+
+// The code, currency and status stay with the platform.
+own.patch('/', verifyRoles(Roles.school_ownRoles), async (req, res) => {
+  await saveSchool(req, req.tenant.school, parse(z.object(profileFields).partial(), req.body));
+  return res.json({ message: 'Successfully Updated' });
+});
+//#endregion
+
+module.exports = { platform, own };

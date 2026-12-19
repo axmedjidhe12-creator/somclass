@@ -1,18 +1,18 @@
 import React from "react";
+import i18n from "@/i18n";
 import ErrorPage from "../pages/ErrorPage";
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, error: null };
+    this.state = { hasError: false };
   }
 
-  static getDerivedStateFromError(error) {
-    return { hasError: true, error };
+  static getDerivedStateFromError() {
+    return { hasError: true };
   }
 
   componentDidCatch(error, errorInfo) {
-    // You can also log the error to an error reporting service
     console.error("ErrorBoundary caught an error", error, errorInfo);
   }
 
@@ -21,8 +21,8 @@ class ErrorBoundary extends React.Component {
       return (
         <ErrorPage 
           code="500" 
-          title="Something went wrong" 
-          message={this.state.error?.message || "An unexpected error occurred. Please try again later."}
+          title={i18n.t("pages.crashed")} 
+          message={i18n.t("pages.crashedHint")}
         />
       );
     }

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   COUNTRIES,
   DEFAULT_COUNTRY_CODE,
@@ -24,9 +25,10 @@ export function CountrySelect({
   value,
   onChange,
   disabled = false,
-  placeholder = "Select country",
+  placeholder,
   className,
 }) {
+  const { t } = useTranslation();
   const selected = resolveCountry(value);
   const selectedCode = selected?.code;
 
@@ -40,7 +42,7 @@ export function CountrySelect({
       disabled={disabled}
     >
       <SelectTrigger id={id} className={cn("w-full", className)}>
-        <SelectValue placeholder={placeholder}>
+        <SelectValue placeholder={placeholder ?? t("common.select")}>
           {selected ? (
             <span className="flex items-center gap-2">
               <span aria-hidden>{getCountryFlag(selected.code)}</span>

@@ -1,69 +1,60 @@
 const express = require('express');
-const route = express.Router();
 const BrandingSettings = require('../models/BrandingSettings');
+const Client = require('../models/Client');
 const verifyRoles = require('../middlewares/verifyRoles');
 const Roles = require('../roles');
-const {
-  mergeWithDefaults,
-  resolveClientId,
-  getBrandingForClient,
-} = require('../utils/brandingHelpers');
+const { DEFAULT_BRANDING, mergeWithDefaults, getBrandingForClient } = require('../utils/brandingHelpers');
+const { audit, changes } = require('../utils/audit');
+const { z, fields, parse } = require('../utils/validate');
 
-route.get('/', async (req, res) => {
-  try {
-    const clientId = resolveClientId(req.query.client_id);
-    const branding = await getBrandingForClient(clientId);
-    return res.json(branding);
-  } catch (e) {
-    return res.json({ error: true, message: e?.message || 'Something went wrong' });
-  }
+const colors = z
+  .partialRecord(z.enum(Object.keys(DEFAULT_BRANDING.colors.light)), z.string().trim().min(1).max(60))
+  .optional();
+
+// The choices are the ones in the frontend's brandingDefaults.js.
+const brandingSchema = z.object({
+  appName: fields.text(60),
+  tagline: z.string().trim().max(120),
+  fontFamily: z.string().max(20),
+  fontSize: z.enum(['xs', 'sm', 'base', 'lg']),
+  controlSize: z.enum(['sm', 'default', 'lg']),
+  radius: z.number().min(0).max(2),
+  colors: z.object({ light: colors, dark: colors }).optional(),
 });
 
-const authenticatedRoute = express.Router();
+const publicRoute = express.Router();
 
-// Any authenticated user can READ branding for their client (UI theme).
-// Saving remains Preferences-only.
-authenticatedRoute.get('/', async (req, res) => {
-  try {
-    const clientId = resolveClientId(
-      req?.tenant?.clientId ?? req?.user?.client
-    );
-    const branding = await getBrandingForClient(clientId);
-    return res.json(branding);
-  } catch (e) {
-    return res.json({ error: true, message: e?.message || 'Something went wrong' });
-  }
-});
+// Visitors see SOMclass's own look; a school's comes with its session.
+publicRoute.get('/', async (_req, res) => res.json(await getBrandingForClient(Client.PLATFORM_ID)));
 
-authenticatedRoute.put('/', verifyRoles(Roles?.branding_saveRoles), async (req, res) => {
-  try {
-    const clientId = resolveClientId(
-      req?.tenant?.clientId ?? req?.user?.client
-    );
-    const branding = mergeWithDefaults(req.body);
+const route = express.Router();
 
-    const existing = await BrandingSettings.findOne({
-      where: { record_client_id: clientId },
+route.get('/', verifyRoles.anyUser, async (req, res) => res.json(await getBrandingForClient(req.tenant.clientId)));
+
+route.put('/', verifyRoles(Roles.branding_saveRoles), async (req, res) => {
+  const { clientId } = req.tenant;
+  const branding = mergeWithDefaults(parse(brandingSchema, req.body));
+  const before = await getBrandingForClient(clientId);
+
+  const [row] = await BrandingSettings.findOrBuild({
+    where: { record_client_id: clientId },
+    defaults: { added_by: req.user.id },
+  });
+  // save(), not update(): on a new row update() would leave out the school.
+  row.set({ settings_json: JSON.stringify(branding), updated_by: req.user.id });
+  await row.save();
+
+  // The colours are too long for the log; a change of them alone is noted.
+  const summary = ({ colors: palette, ...rest }) => ({ ...rest, colors: JSON.stringify(palette) });
+  const changed = changes(summary(before), summary(branding));
+  if (changed) {
+    [changed.oldValue, changed.newValue].forEach((value) => {
+      if (value.colors) value.colors = value === changed.newValue ? 'changed' : null;
     });
-
-    if (existing) {
-      existing.settings_json = JSON.stringify(branding);
-      existing.updated_by = req.user.id;
-      await existing.save();
-    } else {
-      await BrandingSettings.create({
-        settings_json: JSON.stringify(branding),
-        record_client_id: clientId,
-        added_by: req.user.id,
-        updated_by: req.user.id,
-      });
-    }
-
-    return res.json({ message: 'Successfully Updated', branding });
-  } catch (e) {
-    return res.json({ error: true, message: e?.message || 'Something went wrong' });
+    await audit(req, { action: 'settings.change', entity: 'branding', entityId: clientId, ...changed });
   }
+  return res.json({ message: 'Successfully Updated', branding });
 });
 
-module.exports = authenticatedRoute;
-module.exports.publicRoute = route;
+module.exports = route;
+module.exports.publicRoute = publicRoute;

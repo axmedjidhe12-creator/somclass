@@ -8,7 +8,7 @@ import BrandingBootstrap from "@/features/settings/components/BrandingBootstrap"
 import { store } from "./store";
 import AppRouter from "./AppRouter";
 import ErrorBoundary from "@/features/common/components/ErrorBoundary";
-import SessionRefresh from "@/features/auth/components/SessionRefresh";
+import SessionRestore from "@/features/auth/components/SessionRestore";
 
 export default function AppProviders() {
   return (
@@ -19,10 +19,10 @@ export default function AppProviders() {
             <ErrorBoundary>
               <TooltipProvider>
                 <BrandingBootstrap />
-                <SessionRefresh>
+                <SessionRestore>
                   <AppRouter />
-                </SessionRefresh>
-                <Toaster richColors closeButton position="top-right" />
+                </SessionRestore>
+                <Toaster richColors closeButton position="bottom-right" />
               </TooltipProvider>
             </ErrorBoundary>
           </BrowserRouter>

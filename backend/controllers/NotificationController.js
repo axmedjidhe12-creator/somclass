@@ -2,10 +2,10 @@ const Notification = require("../models/Notification");
 const User = require("../models/User");
 const express = require("express");
 const route = express.Router();
-const { notifyUser } = require("../utils/notificationHelpers");
+const { anyUser } = require("../middlewares/verifyRoles");
 
 /** Current user's notifications only — role-scoped by to_user. */
-route.get("/", async (req, res) => {
+route.get("/", anyUser, async (req, res) => {
   try {
     const notifications = await Notification.findAll({
       where: { to_user: req.user.id },
@@ -32,7 +32,7 @@ route.get("/", async (req, res) => {
   }
 });
 
-route.get("/unread-count", async (req, res) => {
+route.get("/unread-count", anyUser, async (req, res) => {
   try {
     const count = await Notification.count({
       where: { to_user: req.user.id, seen: false },
@@ -46,7 +46,7 @@ route.get("/unread-count", async (req, res) => {
   }
 });
 
-route.put("/seen", async (req, res) => {
+route.put("/seen", anyUser, async (req, res) => {
   try {
     const { id, all } = req.body || {};
 
@@ -72,38 +72,6 @@ route.put("/seen", async (req, res) => {
     notification.seen = true;
     await notification.save();
     return res.json({ message: "Marked as read", notification });
-  } catch (err) {
-    return res
-      .status(500)
-      .send({ error: true, message: "Something went wrong" });
-  }
-});
-
-/** Optional admin/system broadcast to a specific user. */
-route.post("/", async (req, res) => {
-  try {
-    const { message, to_user, type, link } = req.body || {};
-    if (!message || !to_user) {
-      return res.json({
-        error: true,
-        message: "message and to_user are required",
-      });
-    }
-
-    if (!req?.tenant?.isSuperAdmin && Number(to_user) !== Number(req.user.id)) {
-      return res.status(403).json({ error: true, message: "Forbidden" });
-    }
-
-    const notification = await notifyUser({
-      toUserId: to_user,
-      fromUserId: req.user.id,
-      type: type || "general",
-      message,
-      link: link || null,
-      io: req.app.locals.io,
-    });
-
-    res.status(201).json(notification);
   } catch (err) {
     return res
       .status(500)

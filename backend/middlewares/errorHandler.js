@@ -18,6 +18,7 @@ const errorHandler = (err, req, res, next) => {
     error: true,
     code: err.code || (expected ? 'BAD_REQUEST' : 'SERVER_ERROR'),
     message: showMessage ? err.message : 'Something went wrong',
+    details: err.details,
     requestId: req.id,
   });
 };

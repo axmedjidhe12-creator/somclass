@@ -6,12 +6,11 @@ const Role = require('./Role');
 const RolePermission = require('./RolePermission');
 const UserPermission = require('./UserPermission');
 const PermissionCategory = require('./PermissionCategory');
-const Device = require('./Device');
 const UserUpload = require('./UserUpload');
-const Activity = require('./Activity');
 const Notification = require('./Notification');
 const Client = require('./Client');
-const Company = require('./Company');
+const RefreshToken = require('./RefreshToken');
+const AuditLog = require('./AuditLog');
 const BrandingSettings = require('./BrandingSettings');
 
 //#region default relationships
@@ -33,17 +32,6 @@ UserUpload.hasOne(User, {
 User.belongsTo(UserUpload, {
     foreignKey: 'upload_id',
     as: 'url',
-});
-
-User.hasMany(Device, {
-    foreignKey: 'user_id',
-    as: 'devices',
-    onDelete: 'CASCADE',
-    onUpdate: 'CASCADE',
-});
-Device.belongsTo(User, {
-    foreignKey: 'user_id',
-    as: 'devices',
 });
 
 PermissionCategory.hasMany(Permission, {
@@ -83,13 +71,6 @@ User.hasMany(UserPermission, {
     foreignKey: 'added_by',
 });
 
-User.hasMany(Activity, {
-    foreignKey: 'added_by',
-});
-Activity.belongsTo(User, {
-    foreignKey: 'added_by',
-});
-
 Role.hasMany(Role, {
     foreignKey: {
         name: 'parent',
@@ -114,24 +95,6 @@ Notification.belongsTo(User, {
     as: 'to',
 });
 
-Client.hasMany(Company, {
-    foreignKey: 'record_client_id',
-    as: 'ClientCompany',
-});
-Company.belongsTo(Client, {
-    foreignKey: 'record_client_id',
-    as: 'ClientCompany',
-});
-
-Company.hasMany(User, {
-    foreignKey: 'record_company_id',
-    as: 'CompanyUser',
-});
-User.belongsTo(Company, {
-    foreignKey: 'record_company_id',
-    as: 'CompanyUser',
-});
-
 Client.hasMany(User, {
     foreignKey: 'record_client_id',
     as: 'ClientUser',
@@ -150,40 +113,26 @@ Role.belongsTo(Client, {
     as: 'ClientRole',
 });
 
-User.hasMany(Company, {
+User.hasMany(Client, {
     foreignKey: 'added_by',
-    as: 'AddedByCompany',
+    as: 'AddedByClient',
 });
-Company.belongsTo(User, {
+Client.belongsTo(User, {
     foreignKey: 'added_by',
-    as: 'AddedByCompany',
+    as: 'AddedByClient',
 });
-User.hasMany(Company, {
+User.hasMany(Client, {
     foreignKey: 'updated_by',
-    as: 'UpdatedByCompany',
+    as: 'UpdatedByClient',
 });
-Company.belongsTo(User, {
+Client.belongsTo(User, {
     foreignKey: 'updated_by',
-    as: 'UpdatedByCompany',
+    as: 'UpdatedByClient',
 });
 
-User.hasMany(Client, {
-    foreignKey: 'added_by',
-    as: 'AddedByClient',
-});
-Client.belongsTo(User, {
-    foreignKey: 'added_by',
-    as: 'AddedByClient',
-});
-User.hasMany(Client, {
-    foreignKey: 'updated_by',
-    as: 'UpdatedByClient',
-});
-Client.belongsTo(User, {
-    foreignKey: 'updated_by',
-    as: 'UpdatedByClient',
-});
+RefreshToken.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+AuditLog.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
 
 require('../modules').initializeAssociations();
 
-module.exports = { User, Permission, Role, RolePermission, UserPermission, PermissionCategory, Device, UserUpload, Activity, Notification, Client, Company, BrandingSettings };
+module.exports = { User, Permission, Role, RolePermission, UserPermission, PermissionCategory, UserUpload, Notification, Client, BrandingSettings, RefreshToken, AuditLog };

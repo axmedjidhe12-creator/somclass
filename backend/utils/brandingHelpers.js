@@ -74,15 +74,9 @@ function mergeWithDefaults(settings) {
   };
 }
 
-function resolveClientId(clientId) {
-  const parsed = Number(clientId);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
-}
-
 async function getBrandingForClient(clientId) {
-  const id = resolveClientId(clientId);
   const row = await BrandingSettings.findOne({
-    where: { record_client_id: id },
+    where: { record_client_id: clientId },
   });
 
   if (!row?.settings_json) {
@@ -99,6 +93,5 @@ async function getBrandingForClient(clientId) {
 module.exports = {
   DEFAULT_BRANDING,
   mergeWithDefaults,
-  resolveClientId,
   getBrandingForClient,
 };

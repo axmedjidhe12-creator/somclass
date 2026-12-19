@@ -1,269 +1,88 @@
 # Authentication & permissions
 
-How login, tokens, session refresh, and permission checks work across backend and frontend.
+## Signing in
 
----
+| Who | Page | Endpoint | Body |
+|-----|------|----------|------|
+| School users | `/auth/login` | `POST /api/auth/login` | `schoolCode`, `identifier`, `password` |
+| SOMclass team | `/platform/login` | `POST /api/auth/platform/login` | `identifier`, `password` |
 
-## Authentication flow
+`identifier` is the username or the phone number, written in any usual way. Both
+are unique within one school, so two schools can each have a user `ahmed`.
 
-```
-┌──────────┐     POST /api/auth/login      ┌──────────┐
-│ Frontend │ ────────────────────────────► │ Backend  │
-│          │ ◄── accessToken + user JSON   │          │
-│          │ ◄── Set-Cookie: rt (refresh)  │          │
-└──────────┘                               └──────────┘
-      │
-      │  Store user + accessToken in Redux + localStorage
-      ▼
-┌──────────┐     Authorization: Bearer     ┌──────────┐
-│ Frontend │ ────────────────────────────► │ Backend  │
-│          │     (protected routes)        │ verifyJWT│
-└──────────┘                               └──────────┘
-```
+The answer is `{ user, branding, accessToken }`, plus the refresh token in an
+httpOnly, SameSite=Strict cookie `somclass_rt` (Secure in production).
 
-### Login
+- A wrong code, username or password all give the same message.
+- 5 wrong passwords within 15 minutes lock the account for 15 minutes.
+- 10 failed logins a minute are allowed per address. Successful logins are not
+  counted, because a whole school often shares one address.
+- There is no reset by email. An administrator gives a temporary password, shown
+  once. Until it is replaced the API answers 403 `PASSWORD_CHANGE_REQUIRED` and
+  the app shows `/auth/change-password`.
 
-**Endpoint:** `POST /api/auth/login`
+## The session
 
-**Body:**
+| Token | Lives | Kept in |
+|-------|-------|---------|
+| Access token (JWT) | 15 minutes | Memory only, never `localStorage` |
+| Refresh token (random, stored as a hash) | 7 days | httpOnly cookie |
 
-```json
-{
-  "userOrEmail": "admin",
-  "password": "your password",
-  "device": "Mozilla/5.0 ..."
-}
-```
+- `POST /api/auth/refresh` replaces the refresh token on every use. The app calls
+  it after a page reload and on a 401.
+- Using a token that was already replaced ends the whole session and is written
+  to the activity log: it may have been stolen. Within 10 seconds it counts as a
+  retry instead, because a weak network can lose the answer.
+- `refresh` and `logout` need the header `X-Requested-With: XMLHttpRequest`,
+  which other sites cannot send.
+- The access token only says who the caller is. `verifyJWT` reads role,
+  permissions and status from the database on every request, so deactivating a
+  user, suspending a school or changing a role applies at once.
+- Changing the password signs out the user's other devices. A reset signs out
+  all of them.
 
-**Response (success):**
+## Permissions
 
-```json
-{
-  "accessToken": "<jwt>",
-  "user": {
-    "id": 1,
-    "username": "admin",
-    "first_name": "Admin",
-    "permissions": ["View Users", "Add Users", "..."],
-    ...
-  }
-}
-```
+A user has the permissions of the role, plus extra ones granted to that person.
+They are strings such as `View Users` or `fees.payments.create`, listed in
+`backend/seeds/permissions.js` with the default role mapping.
 
-**Refresh token:** httpOnly, SameSite=Strict cookie `rt` (Secure in production).
+Rules the API enforces (`utils/accessHelpers.js`):
 
-**Temporary passwords:** an account created by an admin, and the first Super
-Admin, has `must_change_password`. Until it is changed the API answers 403
-`PASSWORD_CHANGE_REQUIRED` and the app shows `/auth/change-password`.
+- Nobody changes their own role, permissions or active state.
+- Staff can grant only what they hold; a school admin can grant any school
+  permission, and never a `platform.*` one.
+- Built-in roles cannot be changed. Schools create their own roles instead.
+- Users are never deleted, only deactivated.
 
-**Frontend:** `login-form.jsx` → `setCredentials` → navigate to `initialPath`.
+A permission does not check ownership: a teacher, parent or student with
+`students.view` may only see their own records, so the feature must check that
+too (specification 5.3, "own").
 
-Optional: login body encrypted when `ENABLE_ENCRYPTION=true` / `VITE_ENABLE_ENCRYPTION=true`.
-
-### Session refresh
-
-On every app load, if a token exists in storage:
-
-**Endpoint:** `POST /api/user/token/reqtoken`  
-**Cookie:** `rt` sent automatically (`credentials: "include"`)
-
-Returns fresh `accessToken` and updated `user` (including permissions). Implemented in `SessionRefresh.jsx`.
-
-This ensures role/permission changes apply after a page refresh without re-login.
-
-### Token refresh on 403
-
-`apiSlice.js` base query: on 403, attempts refresh; on failure dispatches `logOut()`.
-
-### Logout
-
-**Endpoint:** `DELETE /api/user/logout`  
-**Header:** `Authorization: Bearer <token>`
-
-Clears refresh token server-side; frontend calls `logOut()` and clears `localStorage`.
-
----
-
-## Route guards (frontend)
-
-| Guard | File | When |
-|-------|------|------|
-| `RequireAuth` | `RequireAuth.jsx` | Protected app routes — no session → `/auth/login` |
-| `RequireGuest` | `RequireGuest.jsx` | Login page — has session → `initialPath` |
-| `PermissionGuard` | `PermissionGuard.jsx` | Per-route permission check |
-
-### Landing vs login behavior
-
-| URL | Logged out | Logged in |
-|-----|------------|-----------|
-| `/` | Show landing | Show landing (no redirect) |
-| `/auth/login` | Show login form | Redirect to `initialPath` |
-
----
-
-## JWT payload
-
-Access token (decoded by `verifyJWT`):
+### Backend
 
 ```js
-{
-  id: userId,
-  role: "Super Admin",
-  role_key: "super_admin", // stable: use this in code, not `role`
-  must_change_password: false,
-  permissions: ["View Users", "Preferences", ...],
-  client: 1,    // record_client_id
-  company: 1,   // record_company_id
-}
+route.get('/', verifyRoles(Roles.user_viewRoles), handler); // roles/*.js
+route.get('/mine', verifyRoles.anyUser, handler);            // only the caller's own data
 ```
 
-Available as `req.user` on the backend after `verifyJWT`.
+### Frontend
 
----
+- Pages: the permission is the third value of the route in `AppRouter.jsx`.
+- Menu: `permissions` in `config/navigation.js`.
+- Buttons: `const { canAccess } = usePermissions()`.
 
-## Permission model
+These only hide things. The API decides.
 
-### Storage
+### Adding one
 
-| Layer | Where |
-|-------|--------|
-| Database | `permissions`, `role_permissions`, `user_permissions` |
-| JWT | `permissions` array on access token |
-| Frontend Redux | `auth.user.permissions` |
+1. Add it with a new id in `seeds/permissions.js`, and to the roles that get it.
+2. Run `npm run db:seed`.
+3. Use it in the route, the page and the menu.
+4. Add its name to `permissions` in `frontend/src/i18n/so.js` and `en.js`.
 
-### How permissions are resolved at login
+## Activity log
 
-1. Permissions from user's **role** (`RolePermission`)
-2. Plus **direct** user grants (`UserPermission`)
-3. Merged into a deduplicated string array on the JWT
-
-### Special permission: `Public Access`
-
-A normal permission held by every role. It opens the dashboard and nothing else.
-
-### Super admin
-
-`req.tenant.isSuperAdmin` is true only for the `super_admin` role. A school admin
-cannot assign that role or grant `Manage Clients` / `Manage Companies`.
-
----
-
-## Permission strings (default seed)
-
-Defined in `seeds/permissions.js`. New SOMclass features use the specification's
-keys (`students.view`, `fees.payments.create`, ...). The template screens keep
-their original names:
-
-### Users
-
-| Permission | Typical use |
-|------------|-------------|
-| `View Users` | List and detail |
-| `View Detail` | Extended user detail |
-| `Add Users` | Create user |
-| `Edit Users` | Update user |
-| `Delete Users` | Delete user |
-
-### Roles
-
-| Permission | Typical use |
-|------------|-------------|
-| `View Role` | List roles, permissions page |
-| `Add Role` | Create role |
-| `Edit Role` | Update role + assign permissions |
-| `Delete Role` | Delete role |
-
-### Settings & tenancy
-
-| Permission | Typical use |
-|------------|-------------|
-| `Preferences` | Companies, branding save |
-| `Manage Companies` | Company CRUD |
-| `Manage Clients` | Client CRUD, super admin |
-| `Public Access` | Broad read access |
-
----
-
-## Backend enforcement
-
-```js
-const verifyRoles = require('../middlewares/verifyRoles');
-
-route.get('/', verifyRoles(['View Users']), handler);
-route.post('/', verifyRoles(['Add Users']), handler);
-```
-
-`verifyRoles` checks `req.user.permissions`. It does not check ownership:
-a teacher, parent or student with `students.view` may only see their own records,
-so the feature must check that too (specification 5.3, "own").
-
----
-
-## Frontend enforcement
-
-### Route level
-
-```jsx
-<Route
-  path="/users"
-  element={
-    <PermissionGuard permissions={["View Users"]}>
-      <UsersPage />
-    </PermissionGuard>
-  }
-/>
-```
-
-Options:
-
-- `requireAll` — user must have **all** listed permissions
-- `silent` — no error toast on deny
-- `redirectTo` — custom redirect target
-
-### Component level
-
-```js
-const { canAccess } = usePermissions();
-
-if (canAccess(["Edit Users"])) {
-  // show edit button
-}
-```
-
-### Navigation
-
-`config/navigation.js` attaches `permissions` to each nav item. `filterNavByPermissions` hides items the user cannot access.
-
-`initialPath` = first visible nav item path (used after login and guest redirect).
-
----
-
-## Role configuration files
-
-### Backend reference
-
-`backend/roles/*.js` lists the permissions each route accepts.
-
-### Frontend maps
-
-`frontend/src/app/slices/role/` — same structure, used by `commonSlice.permissions` for feature-level checks in pages.
-
----
-
-## Adding a new permission
-
-1. **Seed** — add it with a new id in `seeds/permissions.js`
-2. **Link to roles** — `ROLE_PERMISSIONS` in the same file, then `npm run db:seed`
-3. **Backend route** — `verifyRoles(['Your Permission'])`
-4. **Frontend route** — `PermissionGuard permissions={["Your Permission"]}`
-5. **Navigation** — add to `navigation.js` item
-6. **Re-login or refresh** — permissions are embedded in JWT until refresh
-
----
-
-## Security checklist
-
-- [ ] Use strong `ACCESS_TOKEN_SECRET` and `REFRESH_TOKEN_SECRET`
-- [ ] Enable HTTPS in production (required for secure cookies)
-- [ ] Align `ENABLE_ENCRYPTION` on frontend and backend if used
-- [ ] Set `CORS_ORIGIN` to the exact production address
+`audit(req, { action, entity, entityId, oldValue, newValue })` writes one row to
+`AuditLogs`. Rows cannot be changed or deleted through the app. Never pass
+passwords or tokens. New actions need a name under `audit` in both languages.

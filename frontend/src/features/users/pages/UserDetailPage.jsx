@@ -1,58 +1,70 @@
-import { useNavigate } from "react-router-dom";
-import { useSelector } from "react-redux";
-import { ArrowLeftIcon, PencilIcon } from "lucide-react";
-import DetailUser from "../components/DetailUser";
-import { Button } from "@/components/ui/button";
+import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { PencilIcon } from "lucide-react";
+import { permissionLabel } from "@/i18n";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { AsyncContent } from "@/components/common/AsyncContent";
 import { ContentPanel } from "@/components/common/ContentPanel";
-import { usePermissions } from "@/hooks/usePermissions";
+import { DetailRow } from "@/components/common/DetailRow";
 import { PageContainer } from "@/components/common/PageContainer";
-import { selectEditId } from "@/app/slices/commonSlice";
+import { PageHeader } from "@/components/common/PageHeader";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useGetUserQuery } from "@/features/users/api/usersApiSlice";
+import { UserSummary } from "@/features/users/components/UserSummary";
+import { useUserActions } from "@/features/users/components/useUserActions";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function UserDetailPage() {
-  const navigate = useNavigate();
-  const id = useSelector(selectEditId("user"));
+  const { t } = useTranslation();
+  const { id } = useParams();
+  const query = useGetUserQuery(id);
   const { canAccess } = usePermissions();
-  const canEdit = canAccess(["Edit Users"]);
-
-  if (!id) {
-    return (
-      <PageContainer variant="narrow">
-        <div className="flex flex-col items-center justify-center py-12 text-center">
-          <p className="text-muted-foreground">No user selected.</p>
-          <Button variant="link" onClick={() => navigate("/users")}>
-            Back to users
-          </Button>
-        </div>
-      </PageContainer>
-    );
-  }
+  const { actionsFor, dialogs } = useUserActions();
 
   return (
-    <PageContainer variant="narrow">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">User Details</h1>
-          <p className="text-muted-foreground">
-            Full information and assigned permissions for this user.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => navigate("/users")}>
-            <ArrowLeftIcon />
-            Back to users
+    <PageContainer>
+      <PageHeader title={t("users.detailTitle")} backTo="/users">
+        {query.data
+          ? actionsFor(query.data).map(({ label, icon: Icon, onSelect, destructive }) => (
+              <Button key={label} variant={destructive ? "destructive" : "outline"} onClick={onSelect}>
+                <Icon />
+                {label}
+              </Button>
+            ))
+          : null}
+        {canAccess(["Edit Users"]) ? (
+          <Button nativeButton={false} render={<Link to={`/users/${id}/edit`} />}>
+            <PencilIcon />
+            {t("common.edit")}
           </Button>
-          {canEdit ? (
-            <Button onClick={() => navigate(`/users/edit`)}>
-              <PencilIcon />
-              Edit user
-            </Button>
-          ) : null}
-        </div>
-      </div>
-
-      <ContentPanel title="User Profile">
-        <DetailUser userId={id} />
-      </ContentPanel>
+        ) : null}
+      </PageHeader>
+      <AsyncContent query={query}>
+        {(user) => (
+          <>
+            <ContentPanel title={t("users.basics")}>
+              <UserSummary user={user}>
+                <DetailRow
+                  label={t("users.lastLogin")}
+                  value={formatDateTime(user.last_login_at) || t("users.never")}
+                />
+                <DetailRow label={t("schools.created")} value={formatDate(user.createdAt)} />
+              </UserSummary>
+            </ContentPanel>
+            <ContentPanel title={t("users.permissions", { count: user.permissions.length })}>
+              <div className="flex flex-wrap gap-1.5">
+                {user.permissions.map((permission) => (
+                  <Badge key={permission} variant="outline">
+                    {permissionLabel(permission)}
+                  </Badge>
+                ))}
+              </div>
+            </ContentPanel>
+          </>
+        )}
+      </AsyncContent>
+      {dialogs}
     </PageContainer>
   );
 }

@@ -1,98 +1,44 @@
-import { useSelector } from "react-redux";
-import {
-  LayoutDashboard,
-  Users,
-  Shield,
-  Building2,
-  Building,
-  UserCircle,
-  Settings,
-} from "lucide-react";
-import { filterNavByPermissions } from "@/utils/permissions";
-import { selectCurrentPermissions } from "@/features/auth/store/authSlice";
+import { useTranslation } from "react-i18next";
+import { History, LayoutDashboard, Palette, School, Shield, UserCircle, Users } from "lucide-react";
+import { usePermissions } from "@/hooks/usePermissions";
 
-export const useNavigation = () => {
-  const permissions = useSelector((state) => state.common.permissions);
-  const userPermissions = useSelector(selectCurrentPermissions);
+// title and section: keys in i18n, nav
+const NAVIGATION = [
+  {
+    section: "main",
+    items: [
+      { title: "dashboard", path: "/dashboard", icon: LayoutDashboard },
+      { title: "schools", path: "/platform/schools", icon: School, permissions: ["platform.schools.view"] },
+    ],
+  },
+  {
+    section: "administration",
+    items: [
+      { title: "users", path: "/users", icon: Users, permissions: ["View Users"] },
+      { title: "roles", path: "/roles", icon: Shield, permissions: ["View Role"] },
+      { title: "activity", path: "/activity", icon: History, permissions: ["audit.view", "platform.audit.view"] },
+    ],
+  },
+  {
+    section: "settings",
+    items: [
+      // The platform is not a school, so it has no school profile.
+      { title: "school", path: "/settings/school", icon: School, permissions: ["Preferences"], schoolOnly: true },
+      { title: "appearance", path: "/settings/appearance", icon: Palette, permissions: ["Preferences"] },
+      { title: "profile", path: "/profile", icon: UserCircle },
+    ],
+  },
+];
 
-  const navigation = [
-    {
-      section: "Main",
-      items: [
-        {
-          title: "Dashboard",
-          path: "/dashboard",
-          icon: LayoutDashboard,
-          permissions: ["Public Access"],
-        },
-      ],
-    },
-    {
-      section: "Administration",
-      items: [
-        {
-          title: "Users",
-          path: "/users",
-          icon: Users,
-          permissions: permissions.user.view,
-        },
-        {
-          title: "Roles",
-          path: "/roles",
-          icon: Shield,
-          permissions: permissions.role.view,
-        },
-      ],
-    },
-    {
-      section: "Account",
-      items: [
-        {
-          title: "Profile",
-          path: "/profile",
-          icon: UserCircle,
-          permissions: permissions.account.view,
-        },
-      ],
-    },
-    {
-      section: "Settings",
-      items: [
-        {
-          title: "Companies",
-          path: "/companies",
-          icon: Building2,
-          permissions: permissions.company.view,
-        },
-        {
-          title: "Clients",
-          path: "/clients",
-          icon: Building,
-          permissions: permissions.client.view,
-        },
-        {
-          title: "General",
-          path: "/settings/general",
-          icon: Settings,
-          permissions: permissions.settings.view,
-        },
-      ],
-    },
-  ];
+/** The menu: only what this user may open, with translated titles. */
+export function useNavigation(isSchool) {
+  const { t } = useTranslation();
+  const { canAccess } = usePermissions();
 
-  const visibleNav = navigation
-    .map((section) => ({
-      ...section,
-      items: filterNavByPermissions(section.items, userPermissions),
-    }))
-    .filter((section) => section.items.length > 0);
-
-  const firstItem = visibleNav[0]?.items[0];
-  const initialPath = firstItem?.path || "/";
-
-  return {
-    navigation,
-    visibleNav,
-    initialPath,
-  };
-};
+  return NAVIGATION.map(({ section, items }) => ({
+    section: t(`nav.${section}`),
+    items: items
+      .filter((item) => canAccess(item.permissions) && (isSchool || !item.schoolOnly))
+      .map((item) => ({ ...item, title: t(`nav.${item.title}`) })),
+  })).filter(({ items }) => items.length);
+}

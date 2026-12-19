@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useTranslation } from "react-i18next";
 import { CameraIcon, Trash2Icon } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ export function ProfileImageField({
   disabled = false,
   className,
 }) {
+  const { t } = useTranslation();
   const inputRef = React.useRef(null);
 
   const previewUrl = React.useMemo(() => {
@@ -29,7 +31,6 @@ export function ProfileImageField({
   }, [previewUrl]);
 
   const displaySrc = previewUrl || existingUrl || null;
-  const hasImage = Boolean(displaySrc);
 
   const handleSelect = (event) => {
     const selected = event.target.files?.[0] ?? null;
@@ -50,10 +51,10 @@ export function ProfileImageField({
         disabled={disabled}
         onClick={() => inputRef.current?.click()}
         className="group relative shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
-        aria-label={hasImage ? "Replace profile photo" : "Add profile photo"}
+        aria-label={t("users.choosePhoto")}
       >
         <Avatar className="size-20">
-          <AvatarImage src={displaySrc ?? undefined} alt="Profile" />
+          <AvatarImage src={displaySrc ?? undefined} alt="" />
           <AvatarFallback className="bg-muted text-lg">
             <CameraIcon className="size-6 text-muted-foreground" />
           </AvatarFallback>
@@ -65,13 +66,9 @@ export function ProfileImageField({
 
       <div className="flex min-w-0 flex-col gap-2">
         <div>
-          <p className="text-sm font-medium">Profile photo</p>
+          <p className="text-sm font-medium">{t("users.photo")}</p>
           <p className="text-xs text-muted-foreground">
-            {file
-              ? "New photo will replace the current one on save."
-              : existingUrl
-                ? "Click the photo to replace it."
-                : "PNG, JPG, or WEBP. Optional."}
+            {t("users.photoHint")}
           </p>
           {file ? (
             <p className="mt-1 truncate text-xs text-muted-foreground">
@@ -88,7 +85,7 @@ export function ProfileImageField({
             onClick={() => inputRef.current?.click()}
           >
             <CameraIcon />
-            {hasImage ? "Replace photo" : "Upload photo"}
+            {t("users.choosePhoto")}
           </Button>
           {file ? (
             <Button
@@ -99,7 +96,7 @@ export function ProfileImageField({
               onClick={clearSelection}
             >
               <Trash2Icon />
-              Clear
+              {t("users.clearPhoto")}
             </Button>
           ) : null}
         </div>
@@ -108,7 +105,7 @@ export function ProfileImageField({
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         className="hidden"
         disabled={disabled}
         onChange={handleSelect}

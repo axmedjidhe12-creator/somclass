@@ -1,52 +1,25 @@
-const db = require('../database')
-const Sequelize = require('sequelize')
-const User = require('./User')
-const Role = require('./Role')
+const Sequelize = require('sequelize');
+const db = require('../database');
+
+// A school (the specification's `schools`). Client 1 is the SOMclass platform.
+const PLATFORM_ID = 1;
 
 const Client = db.define('Client', {
-   id: {
-      type: Sequelize.INTEGER,
-      primaryKey: true,
-      allowNull: false,
-      autoIncrement: true,
-   },
-   full_name: {
-      type: Sequelize.STRING,
-      allowNull: true,
-   },
-   email: {
-      type: Sequelize.STRING,
-      allowNull: false,
-   },
-   phone: {
-      type: Sequelize.STRING,
-      allowNull: true,
-   },
-   address: {
-      type: Sequelize.STRING,
-      allowNull: true,
-   },
-   licenses: {
-      type: Sequelize.DOUBLE,
-      allowNull: true,
-   },
-   about_client: {
-      type: Sequelize.TEXT,
-      allowNull: true,
-   },
-   added_by: {
-      type: Sequelize.INTEGER,
-      allowNull: true,
-   },
-   updated_by: {
-      type: Sequelize.INTEGER,
-      allowNull: true,
-   },
-})
-
-Client.addHook('beforeDestroy', async (client) => {
-   await User.destroy({ where: { record_client_id: client.id } });
-   await Role.destroy({ where: { record_client_id: client.id } });
+  id: { type: Sequelize.INTEGER, primaryKey: true, autoIncrement: true },
+  // What users type at login. NULL for the platform.
+  code: Sequelize.STRING(20),
+  full_name: Sequelize.STRING,
+  motto: Sequelize.STRING,
+  email: Sequelize.STRING,
+  phone: Sequelize.STRING,
+  address: Sequelize.STRING,
+  country_code: { type: Sequelize.STRING(5), allowNull: false, defaultValue: '+251' },
+  currency: { type: Sequelize.CHAR(3), allowNull: false, defaultValue: 'ETB' },
+  status: { type: Sequelize.ENUM('active', 'suspended'), allowNull: false, defaultValue: 'active' },
+  suspended_reason: Sequelize.STRING,
+  added_by: Sequelize.INTEGER,
+  updated_by: Sequelize.INTEGER,
 });
 
-module.exports = Client
+module.exports = Client;
+module.exports.PLATFORM_ID = PLATFORM_ID;

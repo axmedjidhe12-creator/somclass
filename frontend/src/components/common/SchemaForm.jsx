@@ -1,4 +1,5 @@
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ContentPanel } from "@/components/common/ContentPanel";
@@ -41,7 +42,7 @@ export function buildInitialFormData(schema, overrides = {}) {
   return state;
 }
 
-function validateForm(schema, formData) {
+function validateForm(schema, formData, t) {
   let valid = true;
   const next = { ...formData };
   Object.entries(schema).forEach(([name, field]) => {
@@ -49,12 +50,12 @@ function validateForm(schema, formData) {
     if (field.disabled) return;
     const current = formData[name]?.value;
     if (field.required && (current === "" || current == null || current === false && field.type !== "checkbox" && field.type !== "switch")) {
-      next[name] = { ...current, value: current, error: `${field.label || name} is required` };
+      next[name] = { ...current, value: current, error: t("form.required", { field: field.label || name }) };
       valid = false;
     } else if (field.type === "confirm_password") {
       const reference = formData[field.referName]?.value;
       if (current !== reference) {
-        next[name] = { value: current, error: "Passwords do not match" };
+        next[name] = { value: current, error: t("form.passwordsDiffer") };
         valid = false;
       }
     }
@@ -97,7 +98,7 @@ function FieldControl({ name, field, formData, setFormData }) {
           disabled={field.disabled}
         >
           <SelectTrigger id={name} className="w-full">
-            <SelectValue placeholder={field.placeholder || "Select..."}>
+            <SelectValue placeholder={field.placeholder}>
               {selectedOption ? selectedOption.label : undefined}
             </SelectValue>
           </SelectTrigger>
@@ -202,6 +203,7 @@ function FieldControl({ name, field, formData, setFormData }) {
           value={value ?? ""}
           placeholder={field.placeholder}
           disabled={field.disabled}
+          autoComplete={field.autoComplete ?? "off"}
           onChange={(event) => setValue(event.target.value)}
           aria-invalid={Boolean(entry.error)}
         />
@@ -220,13 +222,15 @@ export function SchemaForm({
   formData,
   setFormData,
   onSubmit,
-  submitLabel = "Save",
+  submitLabel,
   loading = false,
   className,
 }) {
+  const { t } = useTranslation();
+
   const handleSubmit = (event) => {
     event.preventDefault();
-    const { valid, next } = validateForm(schema, formData);
+    const { valid, next } = validateForm(schema, formData, t);
     if (!valid) {
       setFormData(next);
       return;

@@ -10,7 +10,7 @@ module.exports = Object.freeze({
     user_findOneRoles: ["View Users"],
     user_createRoles: ["Add Users"],
     user_saveRoles: ["Edit Users"],
-    user_destroyRoles: ["Delete Users"],
+    user_statusRoles: ["Deactivate Users"],
 
     ...roles,
 });

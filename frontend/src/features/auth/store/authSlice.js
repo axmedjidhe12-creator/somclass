@@ -1,55 +1,55 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-const AUTH_STORAGE_KEY = "somclass_auth";
+// The access token lives only here, in memory. What survives a reload is an
+// httpOnly cookie that scripts cannot read, plus this hint that it may exist.
+const SESSION_KEY = "somclass_session";
+const LOGIN_PATH_KEY = "somclass_login_path";
 
-function loadAuthFromStorage() {
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : { user: null, token: null };
-  } catch {
-    return { user: null, token: null };
-  }
-}
+// Earlier versions kept the token here.
+localStorage.removeItem("somclass_auth");
 
-function saveAuthToStorage(user, token) {
-  if (user && token) {
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ user, token }));
-  } else {
-    localStorage.removeItem(AUTH_STORAGE_KEY);
-  }
-}
-
-const persisted = loadAuthFromStorage();
+export const hasSessionHint = () => localStorage.getItem(SESSION_KEY) === "1";
+/** The login page this device used last: the school's or the platform's. */
+export const lastLoginPath = () =>
+  localStorage.getItem(LOGIN_PATH_KEY) === "/platform/login" ? "/platform/login" : "/auth/login";
+export { SESSION_KEY };
 
 const authSlice = createSlice({
   name: "auth",
   initialState: {
-    user: persisted.user,
-    token: persisted.token,
+    user: null,
+    token: null,
+    // "restoring" until we know whether the cookie still holds a session
+    status: hasSessionHint() ? "restoring" : "ready",
   },
   reducers: {
-    setCredentials: (state, action) => {
-      const { user, accessToken } = action.payload;
-      state.user = user;
-      state.token = accessToken;
-      saveAuthToStorage(user, accessToken);
+    setCredentials: (state, { payload }) => {
+      state.user = payload.user;
+      state.token = payload.accessToken;
+      state.status = "ready";
+      localStorage.setItem(SESSION_KEY, "1");
+      localStorage.setItem(LOGIN_PATH_KEY, payload.user.school ? "/auth/login" : "/platform/login");
+    },
+    setUser: (state, { payload }) => {
+      state.user = payload;
+    },
+    setStatus: (state, { payload }) => {
+      state.status = payload;
     },
     logOut: (state) => {
       state.user = null;
       state.token = null;
-      saveAuthToStorage(null, null);
-    },
-    updateUser: (state, action) => {
-      state.user = { ...state.user, ...action.payload };
-      saveAuthToStorage(state.user, state.token);
+      state.status = "ready";
+      localStorage.removeItem(SESSION_KEY);
     },
   },
 });
 
-export const { setCredentials, logOut, updateUser } = authSlice.actions;
+export const { setCredentials, setUser, setStatus, logOut } = authSlice.actions;
 export default authSlice.reducer;
 
+const NO_PERMISSIONS = [];
 export const selectCurrentUser = (state) => state.auth.user;
 export const selectCurrentToken = (state) => state.auth.token;
-export const selectCurrentPermissions = (state) =>
-  state.auth.user?.permissions ?? [];
+export const selectAuthStatus = (state) => state.auth.status;
+export const selectCurrentPermissions = (state) => state.auth.user?.permissions ?? NO_PERMISSIONS;

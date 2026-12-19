@@ -6,6 +6,7 @@ const User = require('../models/User');
 const { parseEnv } = require('../config/env');
 const { scoped } = require('../utils/tenantScope');
 const { assertStrongPassword } = require('../utils/passwordPolicy');
+const { normalizePhone } = require('../utils/validate');
 const errorHandler = require('../middlewares/errorHandler');
 
 test.after(() => db.close());
@@ -16,17 +17,16 @@ const validEnv = {
   DB_USER: 'app',
   DB_PASSWORD: 'x',
   ACCESS_TOKEN_SECRET: 'a'.repeat(64),
-  REFRESH_TOKEN_SECRET: 'b'.repeat(64),
 };
 
 test('env: accepts a complete configuration', () => {
   assert.equal(parseEnv(validEnv).PORT, 4100);
 });
 
-test('env: rejects weak, example, equal or missing values without printing them', () => {
+test('env: rejects weak, malformed or missing values without printing them', () => {
   const cases = {
     ACCESS_TOKEN_SECRET: 'short-secret',
-    REFRESH_TOKEN_SECRET: validEnv.ACCESS_TOKEN_SECRET,
+    REFRESH_TOKEN_EXPIRES_IN: 'soon',
     DB_PASSWORD: '',
     DB_NAME: undefined,
     CORS_ORIGIN: '*',
@@ -44,9 +44,17 @@ test('scoped: requires a school', () => {
   assert.throws(() => scoped(User, null), /schoolId is required/);
 });
 
+test('phones: every local spelling becomes one international number', () => {
+  for (const phone of ['0915123456', '915 123 456', '+251-915-123456', '251915123456', '00251915123456']) {
+    assert.equal(normalizePhone(phone), '+251915123456', phone);
+  }
+  assert.equal(normalizePhone('0612345678', '+252'), '+252612345678');
+  for (const bad of ['', 'ahmed', '12', '+0915123456', '0915 12x', null]) assert.equal(normalizePhone(bad), null, String(bad));
+});
+
 test('password policy: length by role, common passwords', () => {
   assert.throws(() => assertStrongPassword('short', 'teacher'), /at least 8/);
-  assert.throws(() => assertStrongPassword('elevenchars', 'school_admin'), /at least 12/);
+  assert.throws(() => assertStrongPassword('elevenchars', 'school_admin'), { code: 'PASSWORD_TOO_SHORT' });
   assert.throws(() => assertStrongPassword('Password123', 'teacher'), /too common/);
   assert.throws(() => assertStrongPassword(undefined, 'teacher'), /at least 8/);
   assert.doesNotThrow(() => assertStrongPassword('galab-wanaagsan', 'school_admin'));

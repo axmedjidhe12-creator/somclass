@@ -14,32 +14,34 @@ export const FONT_SIZE_OPTIONS = {
 
 export const CONTROL_SIZE_OPTIONS = ["sm", "default", "lg"];
 
+// key: label in i18n, branding.size
 export const RADIUS_OPTIONS = [
-  { label: "None", value: 0 },
-  { label: "Small", value: 0.375 },
-  { label: "Medium", value: 0.5 },
-  { label: "Default", value: 0.625 },
-  { label: "Large", value: 0.75 },
-  { label: "Extra large", value: 1 },
+  { key: "none", value: 0 },
+  { key: "sm", value: 0.375 },
+  { key: "md", value: 0.5 },
+  { key: "default", value: 0.625 },
+  { key: "lg", value: 0.75 },
+  { key: "xl", value: 1 },
 ];
 
+// Labels in i18n, branding.color
 export const COLOR_FIELDS = [
-  { key: "primary", label: "Primary" },
-  { key: "primaryForeground", label: "Primary text" },
-  { key: "secondary", label: "Secondary" },
-  { key: "secondaryForeground", label: "Secondary text" },
-  { key: "accent", label: "Accent" },
-  { key: "accentForeground", label: "Accent text" },
-  { key: "background", label: "Background" },
-  { key: "foreground", label: "Foreground" },
-  { key: "muted", label: "Muted" },
-  { key: "mutedForeground", label: "Muted text" },
-  { key: "destructive", label: "Destructive" },
-  { key: "border", label: "Border" },
-  { key: "input", label: "Input" },
-  { key: "ring", label: "Focus ring" },
-  { key: "card", label: "Card" },
-  { key: "cardForeground", label: "Card text" },
+  "primary",
+  "primaryForeground",
+  "secondary",
+  "secondaryForeground",
+  "accent",
+  "accentForeground",
+  "background",
+  "foreground",
+  "muted",
+  "mutedForeground",
+  "destructive",
+  "border",
+  "input",
+  "ring",
+  "card",
+  "cardForeground",
 ];
 
 export const DEFAULT_BRANDING = {

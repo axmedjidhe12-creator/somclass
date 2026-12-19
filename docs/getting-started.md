@@ -24,8 +24,8 @@ npm install
 cp .env.example .env
 ```
 
-Fill in `.env`: the two token secrets (the file shows the command that makes
-them) and `DEFAULT_ADMIN_PASSWORD` (at least 12 characters). The server does not
+Fill in `.env`: the token secret (the file shows the command that makes
+it) and `DEFAULT_ADMIN_PASSWORD` (at least 12 characters). The server does not
 start with missing or weak values, and says which one is wrong.
 
 ```bash
@@ -45,8 +45,11 @@ npm run dev          # http://localhost:5180
 
 ## 4. Sign in
 
-Open http://localhost:5180/auth/login. The username is `admin` and the password is
-your `DEFAULT_ADMIN_PASSWORD`. You must choose a new password at first login.
+1. Open http://localhost:5180/platform/login. The username is `admin` and the
+   password is your `DEFAULT_ADMIN_PASSWORD`. Choose a new one when asked.
+2. Create a school. Its administrator's temporary password is shown once.
+3. Sign in as that administrator at http://localhost:5180/auth/login with the
+   school code.
 
 ## After pulling new code
 

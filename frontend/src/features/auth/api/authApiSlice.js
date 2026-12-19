@@ -1,56 +1,43 @@
-import { apiSlice } from "@/app/api/apiSlice";
-import { encryptLoginCredentials } from "@/utils/encryption";
+import { apiSlice, startSession } from "@/app/api/apiSlice";
+import { setUser } from "@/features/auth/store/authSlice";
 
 export const authApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     login: builder.mutation({
-      query: (credentials) => ({
-        url: "/api/auth/login",
-        method: "POST",
-        body: encryptLoginCredentials(credentials),
-      }),
-    }),
-    register: builder.mutation({
-      query: (body) => ({
-        url: "/api/auth/register",
+      query: ({ platform, ...body }) => ({
+        url: platform ? "/api/auth/platform/login" : "/api/auth/login",
         method: "POST",
         body,
       }),
+      onQueryStarted: async (_, { dispatch, queryFulfilled }) => {
+        const result = await queryFulfilled.catch(() => null);
+        if (result) dispatch(startSession(result.data));
+      },
     }),
     logout: builder.mutation({
-      query: () => ({
-        url: "/api/user/logout",
-        method: "DELETE",
-      }),
+      query: () => ({ url: "/api/auth/logout", method: "POST" }),
     }),
-    refreshToken: builder.mutation({
-      query: () => ({
-        url: "/api/user/token/reqtoken",
-        method: "POST",
-      }),
+    changePassword: builder.mutation({
+      query: (body) => ({ url: "/api/auth/change-password", method: "POST", body }),
+      onQueryStarted: async (_, { dispatch, queryFulfilled }) => {
+        const result = await queryFulfilled.catch(() => null);
+        if (result) dispatch(setUser(result.data.user));
+      },
     }),
-    resetPassword: builder.mutation({
-      query: (body) => ({
-        url: "/api/auth/reset_password",
-        method: "POST",
-        body,
-      }),
-    }),
-    setNewPassword: builder.mutation({
-      query: (body) => ({
-        url: "/api/auth/set_new_password",
-        method: "POST",
-        body,
-      }),
+    updateProfile: builder.mutation({
+      query: (body) => ({ url: "/api/users/profile", method: "PUT", body }),
+      onQueryStarted: async (_, { dispatch, queryFulfilled }) => {
+        const result = await queryFulfilled.catch(() => null);
+        if (result) dispatch(setUser(result.data.user));
+      },
+      invalidatesTags: ["Users"],
     }),
   }),
 });
 
 export const {
   useLoginMutation,
-  useRegisterMutation,
   useLogoutMutation,
-  useRefreshTokenMutation,
-  useResetPasswordMutation,
-  useSetNewPasswordMutation,
+  useChangePasswordMutation,
+  useUpdateProfileMutation,
 } = authApiSlice;

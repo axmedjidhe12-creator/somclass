@@ -17,7 +17,7 @@ backup before migrating or rolling back production.
 
 ## Adding a table
 
-1. Create the next numbered file, for example `migrations/0002-academics.js`:
+1. Create the next numbered file, for example `migrations/0003-academics.js`:
 
    ```js
    const { DataTypes } = require('sequelize');
@@ -44,6 +44,9 @@ backup before migrating or rolling back production.
 2. Add the matching model in `models/`.
 3. Add its associations and routes in `modules/school.js`.
 
+Transactions run at `READ COMMITTED` (see `database.js`): MySQL's default locks
+gaps between rows and made parallel inserts deadlock.
+
 Never edit a migration that has been applied anywhere. Write table names with the
 same capital letters everywhere: Linux servers treat `Users` and `users` as
 different tables, Windows does not.
@@ -67,6 +70,5 @@ The specification names tables for a new build. This code keeps the template's:
 |---------------|------|
 | `schools` | `Clients` |
 | `school_id` | `record_client_id` |
-| School profile (logo, address) | `Companies`, one per school |
 
 Client 1 is the SOMclass platform itself, not a school.

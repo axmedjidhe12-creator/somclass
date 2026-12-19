@@ -1,7 +1,9 @@
+import { useTranslation } from "react-i18next";
 import { useAppName } from "@/hooks/useBranding";
 import ContentPage from "../components/ContentPage";
 
 export default function PrivacyPage() {
+  const { t } = useTranslation();
   const appName = useAppName();
 
   return (
@@ -9,6 +11,9 @@ export default function PrivacyPage() {
       title="Privacy Policy"
       subtitle="How we collect, use, and protect your information."
     >
+      {t("landing.legalEnglishOnly") ? (
+        <p className="rounded-lg border p-3 text-sm">{t("landing.legalEnglishOnly")}</p>
+      ) : null}
       <p>
         This Privacy Policy explains how {appName} handles the personal
         information you provide when using our platform. By using {appName}, you

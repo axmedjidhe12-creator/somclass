@@ -2,10 +2,10 @@ export const tagTypes = [
   "Users",
   "Roles",
   "Permissions",
-  "Activities",
   "Notifications",
-  "Companies",
-  "Clients",
+  "Schools",
+  "School",
+  "Audit",
   "Branding",
   "Dashboard",
 ];

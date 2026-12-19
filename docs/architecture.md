@@ -26,7 +26,7 @@ High-level overview of SOMclass.
                              ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │                         MySQL                                   │
-│  clients · companies · users · roles · permissions · branding   │
+│  clients · users · roles · permissions · tokens · audit log     │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -37,16 +37,14 @@ High-level overview of SOMclass.
 ```
 Client (one school)
   │
-  ├── Company (school profile, one per school)
-  ├── Users
+  ├── Users (and their refresh tokens)
   ├── Roles (custom roles of this school)
-  └── BrandingSettings
+  ├── BrandingSettings
+  └── AuditLogs
 ```
 
-**Scoping columns** on tenant-owned records:
-
-- `record_client_id`
-- `record_company_id`
+**Scoping column** on school-owned records: `record_client_id`. Client 1 is the
+platform itself.
 
 **System records** (e.g. Super Admin role) may have `record_client_id: null` and `system: 1`.
 
@@ -56,12 +54,12 @@ Client (one school)
 
 ```
 1. Client sends Authorization: Bearer <accessToken>
-2. verifyJWT        → decode JWT → req.user
+2. verifyJWT        → token, then user, role and school from the database
+                      → req.user, req.tenant { clientId, school, isSuperAdmin }
 3. requirePasswordChange → blocks temporary passwords
-4. tenantScope      → req.tenant { clientId, companyId, isSuperAdmin }
-5. verifyRoles      → check permission strings (if on route)
-6. Controller       → query with tenant filters
-7. JSON response    → (optionally encrypted)
+4. verifyRoles      → check permission strings
+5. Controller       → zod validation, queries through scoped(Model, clientId)
+6. JSON response, or errorHandler → { error, code, message, details }
 ```
 
 ---
@@ -95,10 +93,10 @@ React re-render
 ## Branding data flow
 
 ```
-MySQL branding_settings.settings_json
+MySQL BrandingSettings.settings_json
       │
-      ▼ GET /api/branding (auth) or /api/branding/public (guest)
-BrandingBootstrap → dispatch(setBranding)
+      ▼ with the session (signed in) or GET /api/branding/public (visitor)
+dispatch(setBranding)
       │
       ▼
 brandingSlice (Redux)
@@ -110,7 +108,7 @@ BrandingProvider → applyBranding() → CSS variables on <html>
 All UI components use Tailwind tokens (bg-background, text-primary, …)
 ```
 
-User edits in General Settings → `PUT /api/branding` → same flow.
+User edits in Appearance → `PUT /api/branding` → same flow.
 
 ---
 
@@ -126,7 +124,7 @@ User edits in General Settings → `PUT /api/branding` → same flow.
 
 ## Feature module boundaries
 
-Each domain (users, roles, companies, clients, settings) is isolated under `frontend/src/features/<name>/`:
+Each domain (users, roles, schools, audit, settings) is isolated under `frontend/src/features/<name>/`:
 
 - Own API slice (RTK Query)
 - Own pages and forms
@@ -146,7 +144,7 @@ Backend mirrors with one controller per resource.
 | `frontend/src/features/` | New admin modules |
 | `frontend/src/config/navigation.js` | Sidebar entries |
 | `frontend/src/app/AppRouter.jsx` | New routes |
-| `app/slices/role/` | Permission map for new features |
+| `frontend/src/i18n/{so,en}.js` | Texts and permission names |
 
 ---
 
@@ -159,7 +157,7 @@ Backend mirrors with one controller per resource.
 | RTK Query | Cached server state, mutations, tag invalidation |
 | Permission strings | Flexible RBAC without hard-coded role IDs in UI |
 | Per-client branding JSON | White-label SaaS without redeploying frontend |
-| Static detail/edit paths + Redux editId | Simpler routes; IDs in sessionStorage for refresh |
+| Role and school read on every request | A deactivated user or suspended school is out at once |
 
 ---
 
