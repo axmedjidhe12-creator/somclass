@@ -61,6 +61,10 @@ too (specification 5.3, "own"). Use `visibleStudentWhere(req)`,
 `findVisibleStudent(req, id)` and `visibleClassWhere(req)` from
 `utils/academicHelpers.js`; what the caller may not see answers 404.
 
+Parents and students hold `fees.invoices.view` and `fees.payments.view` for their
+own statement and receipts only. The school-wide lists (outstanding, reports) are
+for the office. The accountant records payments; only the school admin cancels them.
+
 Logins of parents and students are created on their own pages. Parents sign in
 with their phone, students with their student number.
 

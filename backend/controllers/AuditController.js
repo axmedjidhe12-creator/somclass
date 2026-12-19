@@ -2,9 +2,12 @@ const express = require('express');
 const { Op } = require('sequelize');
 const AcademicYear = require('../models/AcademicYear');
 const AuditLog = require('../models/AuditLog');
+const BillingPeriod = require('../models/BillingPeriod');
 const Class = require('../models/Class');
 const Client = require('../models/Client');
+const FeeItem = require('../models/FeeItem');
 const Parent = require('../models/Parent');
+const Payment = require('../models/Payment');
 const Role = require('../models/Role');
 const Student = require('../models/Student');
 const Subject = require('../models/Subject');
@@ -37,6 +40,9 @@ const NAME_OF = {
   subject: [Subject, ({ name }) => name],
   student: [Student, ({ full_name }) => full_name],
   parent: [Parent, ({ full_name }) => full_name],
+  billing_period: [BillingPeriod, ({ name }) => name],
+  fee_item: [FeeItem, ({ name }) => name],
+  payment: [Payment, ({ receipt_no: receipt }) => receipt],
 };
 
 /** Adds `target`: the name of the user, class, student... the event is about. */

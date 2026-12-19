@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ArrowRightLeftIcon, PencilIcon, PlusIcon, StarIcon, Trash2Icon, UserCogIcon } from "lucide-react";
+import { ArrowRightLeftIcon, PencilIcon, PlusIcon, ReceiptTextIcon, StarIcon, Trash2Icon, UserCogIcon } from "lucide-react";
 import { formatDate } from "@/lib/format";
 import { AsyncContent } from "@/components/common/AsyncContent";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
@@ -197,6 +197,12 @@ export default function StudentDetailPage() {
   return (
     <PageContainer>
       <PageHeader title={query.data?.full_name ?? t("students.detailTitle")} backTo="/students">
+        {query.data && canAccess(["fees.invoices.view"]) ? (
+          <Button variant="outline" nativeButton={false} render={<Link to={`/students/${id}/fees`} />}>
+            <ReceiptTextIcon />
+            {t("fees.statementTitle")}
+          </Button>
+        ) : null}
         {query.data && canManage ? (
           <>
             {query.data.status === "active" ? (

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { GraduationCapIcon } from "lucide-react";
 
 import { NavUser } from "@/components/nav-user";
-import { useNavigation } from "@/config/navigation";
+import { findActiveItem, useNavigation } from "@/config/navigation";
 import { useApiAction } from "@/hooks/useApiAction";
 import { useAppName } from "@/hooks/useBranding";
 import { roleLabel } from "@/i18n";
@@ -47,6 +47,7 @@ export function AppSidebar({ ...props }) {
     .join(" ");
 
   const visibleNav = useNavigation(Boolean(user?.school));
+  const activePath = findActiveItem(visibleNav, location.pathname)?.path;
   const appName = useAppName();
 
   return (
@@ -72,12 +73,11 @@ export function AppSidebar({ ...props }) {
               <SidebarMenu>
                 {section.items.map((item) => {
                   const Icon = item.icon;
-                  const isActive = (location.pathname === item.path || location.pathname.startsWith(`${item.path}/`));
 
                   return (
                     <SidebarMenuItem key={item.path}>
                       <SidebarMenuButton
-                        isActive={isActive}
+                        isActive={item.path === activePath}
                         tooltip={item.title}
                         render={<Link to={item.path} />}
                       >

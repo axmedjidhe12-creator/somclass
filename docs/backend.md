@@ -108,6 +108,10 @@ Applied after `verifyJWT` and `requirePasswordChange`:
 | `/api/students` | StudentController | Students, class change, status, login, parents, export |
 | `/api/parents` | ParentController | Parents and their login |
 | `/api/imports`, `/api/promotions` | StudentBatchController | Excel import, yearly promotion |
+| `/api/fees/billing-periods`, `/items`, `/discounts` | FeeSetupController | What is charged, when, and who pays less |
+| `/api/fees/invoices` | InvoiceController | Preview, generate, undo, void, restore |
+| `/api/fees/payments` | PaymentController | Record, receipt, cancel |
+| `/api/fees/outstanding`, `/reports` | FeeReportController | Who owes, daily, by period, by class, Excel |
 
 ---
 
@@ -160,6 +164,31 @@ through `/api/platform/schools`.
 - An import is checked and shown first (`validate`), then checked again and stored
   in one transaction (`commit`): all rows or none. The rows are erased afterwards.
 - Promotion moves students from a class of an earlier year into the active year.
+
+---
+
+## Fees
+
+- Code counts in cents (`utils/money.js`); the database and the API use decimals
+  as text (`"1500.00"`). Never add amounts as floating-point numbers.
+- `InvoiceLines` hold what a student owes: one line per student, item and period
+  (unique key), with the price and discount of that day. Later changes to an item
+  or discount only affect new lines.
+- `Payments` are never changed or deleted. A cancelled one keeps its receipt
+  number, and its allocations are taken off the lines.
+- `PaymentAllocations` link the two. `spendCredit` (`utils/feeHelpers.js`) is the
+  only code that allocates: oldest period first, then the item's priority. What is
+  left stays in `Payments.unallocated` and is the student's credit; new invoices
+  use it up by themselves.
+- `amount = allocated + unallocated` holds for every valid payment; a test checks it.
+- Recording a payment requires an `Idempotency-Key` header. The same key answers
+  with the same payment, so a repeated request never counts twice.
+- Everything that moves money runs in `inEnrollmentLock` (one change at a time per
+  school), so receipt numbers have no gaps.
+- Percentage discounts are added up first, then fixed ones; never below zero.
+- A student admitted after `Clients.billing_cutoff_day` starts with the next period.
+- One-time items are billed once per student, in the first period generated.
+- Void, undo and cancel need `fees.payments.cancel` and a reason of 10 characters.
 
 ---
 

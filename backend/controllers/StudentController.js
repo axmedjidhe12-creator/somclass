@@ -1,10 +1,14 @@
 const express = require('express');
 const { Op, literal } = require('sequelize');
 const AcademicYear = require('../models/AcademicYear');
+const BillingPeriod = require('../models/BillingPeriod');
 const Class = require('../models/Class');
 const Enrollment = require('../models/Enrollment');
+const FeeItem = require('../models/FeeItem');
+const InvoiceLine = require('../models/InvoiceLine');
 const Parent = require('../models/Parent');
 const ParentStudent = require('../models/ParentStudent');
+const Payment = require('../models/Payment');
 const Student = require('../models/Student');
 const User = require('../models/User');
 const UserUpload = require('../models/UserUpload');
@@ -17,9 +21,12 @@ const {
   idsOf,
   visibleStudentWhere,
   findVisibleStudent,
+  viewerOf,
 } = require('../utils/academicHelpers');
 const { audit, changes } = require('../utils/audit');
 const { fail, notFound } = require('../utils/errors');
+const { balancesOf, mainParents } = require('../utils/feeHelpers');
+const { fromCents } = require('../utils/money');
 const { readPhoto, replacePhoto, discardTempFiles } = require('../utils/photoHelpers');
 const { resolveMediaUrl, deleteObject } = require('../utils/r2Storage');
 const { buildStudentWorkbook } = require('../utils/studentSheet');
@@ -212,6 +219,48 @@ route.get('/:id', verifyRoles(Roles.student_viewRoles), async (req, res) => {
         is_primary,
       })) ?? null,
     login,
+  });
+});
+
+/** Everything billed to and paid by one student. */
+route.get('/:id/statement', verifyRoles(Roles.fee_invoiceViewRoles), async (req, res) => {
+  const schoolId = req.tenant.clientId;
+  const student = await findVisibleStudent(req, req.params.id);
+  const about = { student_id: student.id };
+  const office = viewerOf(req) === 'office';
+  const year = await activeYear(schoolId);
+  const [lines, payments, balances, parents, classOf] = await Promise.all([
+    scoped(InvoiceLine, schoolId).findAll({
+      where: about,
+      attributes: ['id', 'gross', 'discount', 'net', 'paid', 'status', 'due_date', 'void_reason'],
+      include: [
+        { model: FeeItem, as: 'item', attributes: ['id', 'name'] },
+        { model: BillingPeriod, as: 'period', attributes: ['id', 'name'] },
+      ],
+      // The order in which they are paid
+      order: [
+        [{ model: BillingPeriod, as: 'period' }, 'start_date', 'ASC'],
+        [{ model: FeeItem, as: 'item' }, 'priority', 'ASC'],
+        ['id', 'ASC'],
+      ],
+    }),
+    scoped(Payment, schoolId).findAll({
+      where: about,
+      attributes: ['id', 'receipt_no', 'amount', 'method', 'reference', 'paid_on', 'status', 'cancel_reason'],
+      order: [['id', 'DESC']],
+    }),
+    balancesOf(schoolId, [student.id]),
+    office ? mainParents(schoolId, [student.id]) : new Map(),
+    currentClasses(schoolId, year, [student.id]),
+  ]);
+  return res.json({
+    student: { id: student.id, full_name: student.full_name, student_code: student.student_code, status: student.status },
+    class: classOf.get(student.id) ?? null,
+    parent: parents.get(student.id) ?? null,
+    // Below zero: paid in advance
+    balance: fromCents(balances.get(student.id)),
+    lines,
+    payments,
   });
 });
 //#endregion

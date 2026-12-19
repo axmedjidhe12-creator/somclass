@@ -70,5 +70,7 @@ The specification names tables for a new build. This code keeps the template's:
 |---------------|------|
 | `schools` | `Clients` |
 | `school_id` | `record_client_id` |
+| `students.credit_balance` | Sum of `Payments.unallocated` |
+| `billing_periods.sequence` | `BillingPeriods.start_date` gives the order |
 
 Client 1 is the SOMclass platform itself, not a school.

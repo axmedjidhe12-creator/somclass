@@ -24,7 +24,16 @@ const optionalText = (max = 255) => z.preprocess(blankToNull, z.string().trim().
 
 const isoDate = z.iso.date('REQUIRED').refine((value) => value >= '1900-01-01' && value <= '2100-12-31', 'INVALID_DATE');
 
+// As the database keeps it: "1500" becomes "1500.00"
+const money = z
+  .preprocess((value) => String(value ?? '').trim(), z.string().regex(/^\d{1,9}(\.\d{1,2})?$/, 'INVALID_AMOUNT'))
+  .refine((value) => Number(value) > 0, 'INVALID_AMOUNT')
+  .transform((value) => Number(value).toFixed(2));
+
+const reason = (min, code) => z.string(code).trim().min(min, code).max(255, code);
+
 const fields = {
+  money,
   date: isoDate,
   optionalDate: z.preprocess(blankToNull, isoDate.nullable()).optional(),
   optionalId: z.preprocess(blankToNull, z.coerce.number().int().positive().nullable()).optional(),
@@ -46,7 +55,9 @@ const fields = {
     .trim()
     .toUpperCase()
     .regex(/^[A-Z0-9]{2,20}$/, 'INVALID_SCHOOL_CODE'),
-  reason: z.string('REASON_REQUIRED').trim().min(5, 'REASON_REQUIRED').max(255, 'REASON_REQUIRED'),
+  reason: reason(5, 'REASON_REQUIRED'),
+  // For taking back money
+  longReason: reason(10, 'LONG_REASON_REQUIRED'),
 };
 
 /** Validated body without unknown keys. Throws a 400 listing the bad fields. */

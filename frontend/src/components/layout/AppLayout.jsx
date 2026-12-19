@@ -5,7 +5,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { SiteHeader } from "@/components/site-header";
 import { Spinner } from "@/components/ui/spinner";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { useNavigation } from "@/config/navigation";
+import { findActiveItem, useNavigation } from "@/config/navigation";
 import { selectCurrentUser } from "@/features/auth/store/authSlice";
 import { useAppName } from "@/hooks/useBranding";
 
@@ -13,10 +13,7 @@ function usePageTitle() {
   const { pathname } = useLocation();
   const navigation = useNavigation(Boolean(useSelector(selectCurrentUser)?.school));
   const appName = useAppName();
-  const match = navigation
-    .flatMap(({ items }) => items)
-    .find(({ path }) => pathname === path || pathname.startsWith(`${path}/`));
-  return match?.title ?? appName;
+  return findActiveItem(navigation, pathname)?.title ?? appName;
 }
 
 export default function AppLayout() {

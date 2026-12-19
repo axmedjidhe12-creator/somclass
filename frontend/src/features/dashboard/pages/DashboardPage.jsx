@@ -9,6 +9,8 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { useGetClassesQuery } from "@/features/academics/api/academicsApiSlice";
 import { NoActiveYear } from "@/features/academics/components/NoActiveYear";
 import { selectCurrentUser } from "@/features/auth/store/authSlice";
+import { FeeOverview } from "@/features/dashboard/components/FeeOverview";
+import { Balance } from "@/features/fees/components/Balance";
 import { useGetDashboardOverviewQuery } from "@/features/dashboard/api/dashboardApiSlice";
 import { useGetStudentsQuery } from "@/features/students/api/studentsApiSlice";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -24,7 +26,7 @@ const STATS = [
   { key: "active_users", icon: UserCheck },
 ];
 
-function InfoCard({ to, label, icon: Icon, children }) {
+function InfoCard({ to, label, icon: Icon, footer, children }) {
   const card = (
     <Card className={to ? "transition-all hover:ring-foreground/20" : null}>
       <CardHeader>
@@ -33,6 +35,7 @@ function InfoCard({ to, label, icon: Icon, children }) {
           {label}
         </CardDescription>
         <CardTitle className="text-3xl font-semibold tabular-nums">{children}</CardTitle>
+        {footer}
       </CardHeader>
     </Card>
   );
@@ -73,7 +76,7 @@ function MyClasses() {
 }
 
 /** For parents their children, for a student their own record. */
-function MyStudents({ view }) {
+function MyStudents({ view, balances }) {
   const { t } = useTranslation();
   const query = useGetStudentsQuery({ status: "all" });
   return (
@@ -87,6 +90,7 @@ function MyStudents({ view }) {
                 to={`/students/${student.id}`}
                 icon={GraduationCap}
                 label={student.class?.name ?? t("students.withoutClass")}
+                footer={balances?.[student.id] ? <Balance value={balances[student.id]} /> : null}
               >
                 <span className="text-xl">{student.full_name}</span>
               </InfoCard>
@@ -100,9 +104,9 @@ function MyStudents({ view }) {
   );
 }
 
-function OwnOverview() {
+function OwnOverview({ balances }) {
   const { canAccess } = usePermissions();
-  if (canAccess(["self.children.view"])) return <MyStudents view="children" />;
+  if (canAccess(["self.children.view"])) return <MyStudents view="children" balances={balances} />;
   if (canAccess(["self.records.view"])) return <MyStudents view="record" />;
   return canAccess(["academics.classes.view"]) ? <MyClasses /> : null;
 }
@@ -121,7 +125,7 @@ export default function DashboardPage() {
         description={scope ? t(`dashboard.${scope}`, { school: user.school?.name }) : null}
       />
       <AsyncContent query={query}>
-        {({ stats, year, term }) => (
+        {({ stats, year, term, fees, balances }) => (
           <>
             {year ? <p className="text-sm text-muted-foreground">{[year, term].filter(Boolean).join(" · ")}</p> : null}
             {user.school && !year && canAccess(["academics.years.manage"]) ? <NoActiveYear /> : null}
@@ -132,7 +136,8 @@ export default function DashboardPage() {
                 </InfoCard>
               ))}
             </Grid>
-            {scope === "user" ? <OwnOverview /> : null}
+            {fees ? <FeeOverview fees={fees} /> : null}
+            {scope === "user" ? <OwnOverview balances={balances} /> : null}
           </>
         )}
       </AsyncContent>

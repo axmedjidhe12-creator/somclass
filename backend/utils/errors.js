@@ -46,6 +46,15 @@ const FAILURES = {
   IMPORT_TOO_LARGE: [400, 'The file has too many rows. Import at most 2000 at a time.'],
   IMPORT_MISSING_COLUMNS: [400, 'The file is missing required columns. Use the template.'],
 
+  INVALID_AMOUNT: [400, 'Write an amount above zero, with at most two decimals.'],
+  INVALID_PERCENT: [400, 'A percentage cannot be more than 100.'],
+  INVALID_DUE_DATE: [400, 'The due date cannot be before the start date.'],
+  INVALID_PAYMENT_DATE: [400, 'The payment date cannot be in the future.'],
+  INVALID_RECEIPT_PREFIX: [400, 'Receipt prefix: 1 to 10 letters or numbers, no spaces.'],
+  LONG_REASON_REQUIRED: [400, 'Write a reason of at least 10 characters.'],
+  DISCOUNT_NEEDS_ITEM: [400, 'Choose the fee item this fixed discount is for.'],
+  IDEMPOTENCY_KEY_REQUIRED: [400, 'The request has no Idempotency-Key. Reload the page and try again.'],
+
   TERM_OUTSIDE_YEAR: [409, 'Terms must lie within the academic year.'],
   TERMS_OVERLAP: [409, 'Terms cannot overlap.'],
   YEAR_IS_ACTIVE: [409, 'The active academic year cannot be deleted.'],
@@ -66,6 +75,14 @@ const FAILURES = {
   IMPORT_ALREADY_DONE: [409, 'This file has already been imported.'],
   PROMOTION_SAME_YEAR: [409, 'Make the new academic year active first. Students move from an earlier year into it.'],
   PROMOTION_STUDENT_MOVED: [409, 'Some students were already moved. Open the class again.'],
+
+  PERIOD_OUTSIDE_YEAR: [409, 'The billing period must lie within the academic year.'],
+  PERIODS_OVERLAP: [409, 'This overlaps another billing period of the same type.'],
+  PERIOD_NOT_IN_ACTIVE_YEAR: [409, 'Choose a billing period of the active academic year.'],
+  INVOICE_VOID: [409, 'This invoice is already void.'],
+  INVOICE_NOT_VOID: [409, 'This invoice is not void.'],
+  PAYMENT_CANCELLED: [409, 'This payment is already cancelled.'],
+  IDEMPOTENCY_CONFLICT: [409, 'This form was already used for another payment. Open a new one.'],
 
   NAME_TAKEN: [409, 'This name is already used.'],
   CODE_TAKEN: [409, 'This code is already used.'],

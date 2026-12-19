@@ -47,6 +47,14 @@ const EditStudentPage = page(studentForm, "EditStudentPage");
 const ImportStudentsPage = page(() => import("@/features/students/pages/ImportStudentsPage"));
 const ParentsPage = page(() => import("@/features/students/pages/ParentsPage"));
 const ParentDetailPage = page(() => import("@/features/students/pages/ParentDetailPage"));
+const FeeSetupPage = page(() => import("@/features/fees/pages/FeeSetupPage"));
+const InvoicesPage = page(() => import("@/features/fees/pages/InvoicesPage"));
+const PaymentsPage = page(() => import("@/features/fees/pages/PaymentsPage"));
+const NewPaymentPage = page(() => import("@/features/fees/pages/NewPaymentPage"));
+const ReceiptPage = page(() => import("@/features/fees/pages/ReceiptPage"));
+const StatementPage = page(() => import("@/features/fees/pages/StatementPage"));
+const OutstandingPage = page(() => import("@/features/fees/pages/OutstandingPage"));
+const FeeReportsPage = page(() => import("@/features/fees/pages/FeeReportsPage"));
 const AuditPage = page(() => import("@/features/audit/pages/AuditPage"));
 const AppearancePage = page(() => import("@/features/settings/pages/AppearancePage"));
 const ProfilePage = page(() => import("@/features/profile/pages/ProfilePage"));
@@ -64,6 +72,7 @@ const APP_ROUTES = [
   ["/students/import", ImportStudentsPage, "students.import"],
   ["/students/:id", StudentDetailPage, "students.view"],
   ["/students/:id/edit", EditStudentPage, "students.manage"],
+  ["/students/:id/fees", StatementPage, "fees.invoices.view"],
   ["/parents", ParentsPage, "parents.view"],
   ["/parents/:id", ParentDetailPage, "parents.view"],
   ["/academics/years", YearsPage, "academics.years.manage"],
@@ -71,6 +80,12 @@ const APP_ROUTES = [
   ["/academics/classes/:id", ClassDetailPage, "academics.classes.view"],
   ["/academics/subjects", SubjectsPage, "academics.subjects.manage"],
   ["/academics/promotion", PromotionPage, "students.promote"],
+  ["/fees/payments/new", NewPaymentPage, "fees.payments.create"],
+  ["/fees/payments", PaymentsPage, "fees.payments.view"],
+  ["/fees/outstanding", OutstandingPage, "fees.invoices.view"],
+  ["/fees/invoices", InvoicesPage, "fees.invoices.view"],
+  ["/fees/reports", FeeReportsPage, "fees.reports.view"],
+  ["/fees/setup", FeeSetupPage, "fees.structure.view"],
   ["/users", UsersPage, "View Users"],
   ["/users/new", NewUserPage, "Add Users"],
   ["/users/:id", UserDetailPage, "View Users"],
@@ -102,6 +117,15 @@ export default function AppRouter() {
 
         <Route element={<RequireAuth />}>
           <Route path="/auth/change-password" element={<ChangePasswordPage />} />
+          {/* Outside the layout: this page is made to be printed */}
+          <Route
+            path="/fees/receipts/:id"
+            element={
+              <PermissionGuard permissions={["fees.payments.view"]}>
+                <ReceiptPage />
+              </PermissionGuard>
+            }
+          />
           <Route element={<AppLayout />}>
             {APP_ROUTES.map(([path, Page, ...permissions]) => (
               <Route

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { SchemaForm, buildInitialFormData } from "@/components/common/SchemaForm";
 
 const PROFILE = ["full_name", "motto", "phone", "email", "address"];
+const BILLING = ["receipt_prefix", "billing_cutoff_day"];
 const PLATFORM = ["code", "currency"];
 const ADMIN = ["first_name", "last_name", "username", "admin_phone", "admin_email"];
 const CURRENCIES = ["ETB", "USD"];
@@ -13,7 +14,7 @@ const CURRENCIES = ["ETB", "USD"];
  */
 export function SchoolForm({ mode, school, submitting, submitLabel, onSubmit }) {
   const { t } = useTranslation();
-  const schoolFields = mode === "own" ? PROFILE : [...PLATFORM, ...PROFILE];
+  const schoolFields = mode === "own" ? [...PROFILE, ...BILLING] : [...PLATFORM, ...PROFILE];
   const fields = mode === "create" ? [...schoolFields, ...ADMIN] : schoolFields;
   const [formData, setFormData] = useState(() =>
     buildInitialFormData(
@@ -35,6 +36,20 @@ export function SchoolForm({ mode, school, submitting, submitLabel, onSubmit }) 
     email: { type: "email", label: t("form.email"), group: "school" },
     address: { type: "text", label: t("form.address"), group: "school" },
     motto: { type: "text", label: t("schools.motto"), group: "school" },
+    receipt_prefix: {
+      type: "text",
+      label: t("schools.receiptPrefix"),
+      helperText: t("schools.receiptPrefixHint", { code: school?.code }),
+      group: "billing",
+    },
+    billing_cutoff_day: {
+      type: "text",
+      inputMode: "numeric",
+      label: t("schools.cutoffDay"),
+      helperText: t("schools.cutoffDayHint"),
+      group: "billing",
+      required: true,
+    },
     currency: {
       type: "select",
       label: t("schools.currency"),
@@ -58,6 +73,7 @@ export function SchoolForm({ mode, school, submitting, submitLabel, onSubmit }) 
 
   const groups = [
     { id: "school", name: t("schools.details") },
+    { id: "billing", name: t("nav.fees") },
     { id: "admin", name: t("schools.firstAdmin"), description: t("schools.firstAdminHint") },
   ];
 

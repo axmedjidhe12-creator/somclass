@@ -23,12 +23,13 @@ frontend/src/
 │   ├── common/              # Shared building blocks, see below
 │   └── layout/AppLayout.jsx
 ├── hooks/                   # usePermissions, useApiAction, useBranding
-└── lib/format.js            # Dates (DD/MM/YYYY) and initials
+└── lib/format.js            # Dates (DD/MM/YYYY), money and initials
 ```
 
 Features: `auth`, `schools`, `users`, `roles`, `audit`, `settings` (appearance),
 `academics` (years, classes, subjects), `students` (students, parents, import,
-promotion), `profile`, `dashboard`, `notifications`, `landing`, `common`.
+promotion), `fees` (setup, invoices, payments, receipts, outstanding, reports),
+`profile`, `dashboard`, `notifications`, `landing`, `common`.
 
 ## Languages
 
@@ -48,7 +49,8 @@ that come from the API are translated with `permissionLabel`, `roleLabel`,
 
 `APP_ROUTES` in `AppRouter.jsx`: path, page, permissions (any one is enough).
 Ids are in the address (`/users/12/edit`). Each page is loaded when it is first
-opened, which keeps the first download below 250 kB gzipped.
+opened, which keeps the first download below 250 kB gzipped. The receipt page is
+outside `AppLayout`, because it is made to be printed (A5 or an 80 mm roll).
 
 ## Data
 

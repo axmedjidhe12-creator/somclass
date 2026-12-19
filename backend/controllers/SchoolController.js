@@ -18,6 +18,7 @@ const { PLATFORM_ID } = Client;
 const ATTRIBUTES = [
   'id', 'code', 'full_name', 'motto', 'email', 'phone', 'address',
   'country_code', 'currency', 'status', 'suspended_reason', 'createdAt',
+  'receipt_prefix', 'billing_cutoff_day',
 ];
 
 const profileFields = {
@@ -26,6 +27,17 @@ const profileFields = {
   phone: fields.phone,
   email: fields.email,
   address: fields.optionalText(),
+};
+// Only the school itself decides how it bills.
+const ownFields = {
+  ...profileFields,
+  receipt_prefix: z
+    .preprocess(
+      (value) => (typeof value === 'string' && !value.trim() ? null : value),
+      z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,10}$/, 'INVALID_RECEIPT_PREFIX').nullable()
+    )
+    .optional(),
+  billing_cutoff_day: z.coerce.number('REQUIRED').int('REQUIRED').min(1, 'REQUIRED').max(31, 'REQUIRED'),
 };
 const schoolFields = {
   ...profileFields,
@@ -200,7 +212,7 @@ own.get('/', verifyRoles(Roles.school_ownRoles), async (req, res) =>
 
 // The code, currency and status stay with the platform.
 own.patch('/', verifyRoles(Roles.school_ownRoles), async (req, res) => {
-  await saveSchool(req, req.tenant.school, parse(z.object(profileFields).partial(), req.body));
+  await saveSchool(req, req.tenant.school, parse(z.object(ownFields).partial(), req.body));
   return res.json({ message: 'Successfully Updated' });
 });
 //#endregion

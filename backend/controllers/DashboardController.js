@@ -7,7 +7,10 @@ const Term = require('../models/Term');
 const User = require('../models/User');
 const verifyRoles = require('../middlewares/verifyRoles');
 const Roles = require('../roles');
-const { activeYear, viewerOf } = require('../utils/academicHelpers');
+const { activeYear, idsOf, viewerOf, visibleStudentWhere } = require('../utils/academicHelpers');
+const { balancesOf } = require('../utils/feeHelpers');
+const { feeOverview } = require('../utils/feeReports');
+const { fromCents } = require('../utils/money');
 const { scoped } = require('../utils/tenantScope');
 
 const route = express.Router();
@@ -46,18 +49,30 @@ route.get('/overview', verifyRoles(Roles.dashboard_viewRoles), async (req, res) 
   const period = { year: year?.name ?? null, term: term?.name ?? null };
 
   // Head counts are for the office, not for teachers, parents or students.
-  if (viewerOf(req) !== 'office') return res.json({ scope: 'user', stats: {}, ...period });
+  const viewer = viewerOf(req);
+  if (viewer !== 'office') {
+    // For parents: what each child owes
+    let balances;
+    if (viewer === 'parent' && may('fees.invoices.view')) {
+      const children = await scoped(Student, schoolId).findAll({ where: await visibleStudentWhere(req) });
+      const owed = await balancesOf(schoolId, idsOf(children, 'id'));
+      balances = Object.fromEntries([...owed].map(([id, cents]) => [id, fromCents(cents)]));
+    }
+    return res.json({ scope: 'user', stats: {}, balances, ...period });
+  }
 
   const count = (permission, Model, where) => (may(permission) ? scoped(Model, schoolId).count({ where }) : undefined);
-  const [students, withoutClass, classes, activeUsers] = await Promise.all([
+  const [students, withoutClass, classes, activeUsers, fees] = await Promise.all([
     count('students.view', Student, { status: 'active' }),
     may('students.view') && year ? countWithoutClass(schoolId, year) : undefined,
     count('academics.classes.view', Class, { academic_year_id: year?.id ?? null }),
     count('View Users', User, { active: true }),
+    may('fees.reports.view') ? feeOverview(schoolId, year) : undefined,
   ]);
   return res.json({
     scope: 'school',
     stats: { students, without_class: withoutClass, classes, active_users: activeUsers },
+    fees,
     ...period,
   });
 });

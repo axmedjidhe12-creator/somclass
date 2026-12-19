@@ -2,14 +2,20 @@ import { useTranslation } from "react-i18next";
 import {
   BookOpen,
   CalendarDays,
+  ChartColumn,
+  CircleAlert,
   Contact,
   DoorOpen,
+  FileText,
   GraduationCap,
+  HandCoins,
   History,
   LayoutDashboard,
   Palette,
+  ReceiptText,
   School,
   Shield,
+  Tags,
   TrendingUp,
   UserCircle,
   Users,
@@ -34,6 +40,20 @@ const NAVIGATION = [
         unless: ["self.children.view", "self.records.view"],
       },
       { title: "parents", path: "/parents", icon: Contact, permissions: ["parents.view"] },
+    ],
+  },
+  {
+    section: "fees",
+    items: [
+      { title: "newPayment", path: "/fees/payments/new", icon: HandCoins, permissions: ["fees.payments.create"] },
+      // A parent finds the fees of each child on the child's own page.
+      ...[
+        { title: "payments", path: "/fees/payments", icon: ReceiptText, permissions: ["fees.payments.view"] },
+        { title: "outstanding", path: "/fees/outstanding", icon: CircleAlert, permissions: ["fees.invoices.view"] },
+        { title: "invoices", path: "/fees/invoices", icon: FileText, permissions: ["fees.invoices.view"] },
+      ].map((item) => ({ ...item, unless: ["self.children.view"] })),
+      { title: "feeReports", path: "/fees/reports", icon: ChartColumn, permissions: ["fees.reports.view"] },
+      { title: "feeSetup", path: "/fees/setup", icon: Tags, permissions: ["fees.structure.view"] },
     ],
   },
   {
@@ -63,6 +83,13 @@ const NAVIGATION = [
     ],
   },
 ];
+
+/** The menu entry of an address: the most exact one, so one at most. */
+export const findActiveItem = (sections, pathname) =>
+  sections
+    .flatMap(({ items }) => items)
+    .filter(({ path }) => pathname === path || pathname.startsWith(`${path}/`))
+    .sort((a, b) => b.path.length - a.path.length)[0];
 
 /** The menu: only what this user may open, with translated titles. */
 export function useNavigation(isSchool) {

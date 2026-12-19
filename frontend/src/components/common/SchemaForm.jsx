@@ -150,6 +150,25 @@ function FieldControl({ name, field, formData, setFormData }) {
         </Label>
       );
 
+    case "checklist": {
+      const chosen = value || [];
+      return (
+        <div id={name} role="group" aria-label={field.label} className="flex flex-wrap gap-x-5 gap-y-3 rounded-lg border p-3">
+          {field.options.map((option) => (
+            <Label key={option.value} className="flex items-center gap-2 font-normal">
+              <Checkbox
+                checked={chosen.includes(option.value)}
+                onCheckedChange={(checked) =>
+                  setValue(checked ? [...chosen, option.value] : chosen.filter((item) => item !== option.value))
+                }
+              />
+              {option.label}
+            </Label>
+          ))}
+        </div>
+      );
+    }
+
     case "switch":
       return (
         <Label className="flex items-center gap-2 font-normal">
@@ -200,6 +219,7 @@ function FieldControl({ name, field, formData, setFormData }) {
         <Input
           id={name}
           type={field.type === "confirm_password" ? "password" : field.type}
+          inputMode={field.inputMode}
           value={value ?? ""}
           placeholder={field.placeholder}
           disabled={field.disabled}

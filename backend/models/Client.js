@@ -17,6 +17,10 @@ const Client = db.define('Client', {
   currency: { type: Sequelize.CHAR(3), allowNull: false, defaultValue: 'ETB' },
   status: { type: Sequelize.ENUM('active', 'suspended'), allowNull: false, defaultValue: 'active' },
   suspended_reason: Sequelize.STRING,
+  // Start of every receipt number; the school code when empty
+  receipt_prefix: Sequelize.STRING(10),
+  // A student admitted after this day of a billing period pays from the next one
+  billing_cutoff_day: { type: Sequelize.TINYINT, allowNull: false, defaultValue: 15 },
   added_by: Sequelize.INTEGER,
   updated_by: Sequelize.INTEGER,
 });

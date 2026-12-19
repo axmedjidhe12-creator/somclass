@@ -52,6 +52,10 @@ export default function AuditPage() {
           ["academic", "academics"],
           ["import", "imports"],
           ["promotion", "promotions"],
+          ["payment", "payments"],
+          ["invoice", "invoices"],
+          ["discount", "discounts"],
+          ["fee", "feeSetup"],
         ]
       : [["school", "schools"]]),
     ["settings", "settings"],

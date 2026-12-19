@@ -13,4 +13,5 @@ export const tagTypes = [
   "Subjects",
   "Students",
   "Parents",
+  "Fees",
 ];

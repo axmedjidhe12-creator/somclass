@@ -14,6 +14,14 @@ export function formatDateTime(value) {
   return `${day} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/** "1500.00" as "1,500 ETB"; cents only when there are any. */
+export function formatMoney(value, currency) {
+  const amount = Number(value ?? 0);
+  const digits = Number.isInteger(amount) ? 0 : 2;
+  const text = amount.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: 2 });
+  return currency ? `${text} ${currency}` : text;
+}
+
 export const initials = (name = "") =>
   name
     .trim()

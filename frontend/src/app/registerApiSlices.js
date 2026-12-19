@@ -8,3 +8,4 @@ import "@/features/notifications/api/notificationsApiSlice";
 import "@/features/dashboard/api/dashboardApiSlice";
 import "@/features/academics/api/academicsApiSlice";
 import "@/features/students/api/studentsApiSlice";
+import "@/features/fees/api/feesApiSlice";

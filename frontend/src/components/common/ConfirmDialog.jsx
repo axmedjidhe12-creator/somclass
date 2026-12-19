@@ -14,14 +14,12 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 
-const MIN_REASON = 5;
-
 /**
  * Asks before something important. Render it only while it is open. `onConfirm`
  * receives the typed reason when `needsReason`; the dialog closes itself unless
  * it resolves to null (the action failed).
  */
-export function ConfirmDialog({ title, description, confirmLabel, destructive, needsReason, onConfirm, onClose }) {
+export function ConfirmDialog({ title, description, confirmLabel, destructive, needsReason, minReason = 5, onConfirm, onClose }) {
   const { t } = useTranslation();
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,7 +50,7 @@ export function ConfirmDialog({ title, description, confirmLabel, destructive, n
                 maxLength={255}
                 rows={3}
               />
-              <p className="text-xs text-muted-foreground">{t("form.reasonHint")}</p>
+              <p className="text-xs text-muted-foreground">{t("form.reasonHint", { count: minReason })}</p>
             </div>
           ) : null}
           <AlertDialogFooter>
@@ -60,7 +58,7 @@ export function ConfirmDialog({ title, description, confirmLabel, destructive, n
             <Button
               type="submit"
               variant={destructive ? "destructive" : "default"}
-              disabled={busy || (needsReason && reason.trim().length < MIN_REASON)}
+              disabled={busy || (needsReason && reason.trim().length < minReason)}
             >
               {busy ? <Spinner /> : confirmLabel}
             </Button>
