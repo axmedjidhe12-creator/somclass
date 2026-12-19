@@ -1,14 +1,30 @@
 const express = require('express');
-const { Op } = require('sequelize');
+const { Op, literal } = require('sequelize');
+const Class = require('../models/Class');
 const Client = require('../models/Client');
+const Student = require('../models/Student');
+const Term = require('../models/Term');
 const User = require('../models/User');
 const verifyRoles = require('../middlewares/verifyRoles');
 const Roles = require('../roles');
+const { activeYear, viewerOf } = require('../utils/academicHelpers');
 const { scoped } = require('../utils/tenantScope');
 
 const route = express.Router();
 
-/** Role-aware numbers for the main dashboard. School figures come per phase. */
+const countWithoutClass = (schoolId, year) =>
+  scoped(Student, schoolId).count({
+    where: {
+      status: 'active',
+      id: {
+        [Op.notIn]: literal(
+          `(SELECT student_id FROM Enrollments WHERE status = 'active' AND academic_year_id = ${Number(year.id)})`
+        ),
+      },
+    },
+  });
+
+/** Role-aware numbers for the main dashboard. */
 route.get('/overview', verifyRoles(Roles.dashboard_viewRoles), async (req, res) => {
   if (req.tenant.isSuperAdmin) {
     const notPlatform = { [Op.ne]: Client.PLATFORM_ID };
@@ -23,15 +39,27 @@ route.get('/overview', verifyRoles(Roles.dashboard_viewRoles), async (req, res) 
     });
   }
 
-  // Head counts are for staff who manage users, not for parents or students.
-  if (!req.user.permissions.includes('View Users')) return res.json({ scope: 'user', stats: {} });
+  const schoolId = req.tenant.clientId;
+  const may = (permission) => req.user.permissions.includes(permission);
+  const year = await activeYear(schoolId);
+  const term = year && (await scoped(Term, schoolId).findOne({ where: { is_current: true } }));
+  const period = { year: year?.name ?? null, term: term?.name ?? null };
 
-  const schoolUsers = scoped(User, req.tenant.clientId);
-  const [users, activeUsers] = await Promise.all([
-    schoolUsers.count(),
-    schoolUsers.count({ where: { active: true } }),
+  // Head counts are for the office, not for teachers, parents or students.
+  if (viewerOf(req) !== 'office') return res.json({ scope: 'user', stats: {}, ...period });
+
+  const count = (permission, Model, where) => (may(permission) ? scoped(Model, schoolId).count({ where }) : undefined);
+  const [students, withoutClass, classes, activeUsers] = await Promise.all([
+    count('students.view', Student, { status: 'active' }),
+    may('students.view') && year ? countWithoutClass(schoolId, year) : undefined,
+    count('academics.classes.view', Class, { academic_year_id: year?.id ?? null }),
+    count('View Users', User, { active: true }),
   ]);
-  return res.json({ scope: 'school', stats: { users, active_users: activeUsers } });
+  return res.json({
+    scope: 'school',
+    stats: { students, without_class: withoutClass, classes, active_users: activeUsers },
+    ...period,
+  });
 });
 
 module.exports = route;

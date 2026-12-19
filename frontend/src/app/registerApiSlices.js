@@ -6,3 +6,5 @@ import "@/features/audit/api/auditApiSlice";
 import "@/features/settings/api/brandingApiSlice";
 import "@/features/notifications/api/notificationsApiSlice";
 import "@/features/dashboard/api/dashboardApiSlice";
+import "@/features/academics/api/academicsApiSlice";
+import "@/features/students/api/studentsApiSlice";

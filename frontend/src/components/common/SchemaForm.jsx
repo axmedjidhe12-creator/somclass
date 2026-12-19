@@ -93,7 +93,7 @@ function FieldControl({ name, field, formData, setFormData }) {
       );
       return (
         <Select
-          value={value === "" || value == null ? undefined : String(value)}
+          value={value === "" || value == null ? null : String(value)}
           onValueChange={(newValue) => setValue(newValue)}
           disabled={field.disabled}
         >
@@ -211,10 +211,13 @@ function FieldControl({ name, field, formData, setFormData }) {
   }
 }
 
+const PlainSection = ({ children }) => children;
+
 /**
  * Schema-driven form. Fields are grouped into sections defined by `groups`.
  * Each schema entry supports: type, label, placeholder, group, required,
  * options, disabled, rows, fullWidth, and (for type "custom") render().
+ * `plain` leaves out the borders around each section, for use in a dialog.
  */
 export function SchemaForm({
   schema,
@@ -224,8 +227,10 @@ export function SchemaForm({
   onSubmit,
   submitLabel,
   loading = false,
+  plain = false,
   className,
 }) {
+  const Section = plain ? PlainSection : ContentPanel;
   const { t } = useTranslation();
 
   const handleSubmit = (event) => {
@@ -254,13 +259,13 @@ export function SchemaForm({
         if (!groupFields.length) return null;
 
         return (
-          <ContentPanel
+          <Section
             key={group.id}
             title={group.name || undefined}
             description={group.description}
             bodyClassName="p-0"
           >
-            <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
+            <div className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2", !plain && "p-4")}>
               {groupFields.map(([name, field]) => {
                 const isFullWidth =
                   field.fullWidth ||
@@ -313,7 +318,7 @@ export function SchemaForm({
                 );
               })}
             </div>
-          </ContentPanel>
+          </Section>
         );
       })}
 

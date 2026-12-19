@@ -13,16 +13,6 @@ async function assertIdentityFree(schoolId, { username, phone }, exceptId = 0) {
   if (phone && (await taken({ phone }))) throw fail('PHONE_TAKEN');
 }
 
-/** Two requests can pass the check together; the unique keys then decide. */
-function translateDuplicate(err) {
-  if (err.name !== 'SequelizeUniqueConstraintError') return err;
-  const keys = `${JSON.stringify(err.fields ?? {})} ${err.parent?.sqlMessage ?? ''}`;
-  if (/_username_/.test(keys)) return fail('USERNAME_TAKEN');
-  if (/_phone_/.test(keys)) return fail('PHONE_TAKEN');
-  if (/_code_/.test(keys)) return fail('SCHOOL_CODE_TAKEN');
-  return err;
-}
-
 /** Gives the user a new temporary password, returned once and never stored. */
 async function resetPassword(req, user) {
   const password = temporaryPassword();
@@ -42,4 +32,4 @@ async function resetPassword(req, user) {
   return password;
 }
 
-module.exports = { assertIdentityFree, translateDuplicate, resetPassword };
+module.exports = { assertIdentityFree, resetPassword };

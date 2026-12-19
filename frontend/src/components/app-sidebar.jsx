@@ -56,7 +56,6 @@ export function AppSidebar({ ...props }) {
           <SidebarMenuItem>
             <SidebarMenuButton
               className="data-[slot=sidebar-menu-button]:p-1.5!"
-              nativeButton={false}
               render={<Link to="/dashboard" />}
             >
               <GraduationCapIcon className="size-5!" />
@@ -80,7 +79,6 @@ export function AppSidebar({ ...props }) {
                       <SidebarMenuButton
                         isActive={isActive}
                         tooltip={item.title}
-                        nativeButton={false}
                         render={<Link to={item.path} />}
                       >
                         {Icon ? <Icon /> : null}

@@ -102,6 +102,12 @@ Applied after `verifyJWT` and `requirePasswordChange`:
 | `/api/branding` | BrandingController | GET/PUT per-tenant branding |
 | `/api/notifications` | NotificationController | User notifications |
 | `/api/dashboard` | DashboardController | Role-aware overview |
+| `/api/academic-years`, `/api/terms` | AcademicYearController | Years, terms, activate, copy classes |
+| `/api/classes`, `/api/class-subjects` | ClassController | Classes, their subjects and teachers |
+| `/api/subjects` | SubjectController | Subjects of the school |
+| `/api/students` | StudentController | Students, class change, status, login, parents, export |
+| `/api/parents` | ParentController | Parents and their login |
+| `/api/imports`, `/api/promotions` | StudentBatchController | Excel import, yearly promotion |
 
 ---
 
@@ -142,9 +148,25 @@ through `/api/platform/schools`.
 
 ---
 
+## Academics and students
+
+- One academic year is active and one term current per school. One enrollment per
+  student and year is active. Unique keys on generated columns enforce all three.
+- A class change closes the old enrollment and opens a new one; nothing is
+  overwritten. Students are deleted only when entered by mistake.
+- Anything that places students runs in `inEnrollmentLock(schoolId, work)`
+  (`utils/studentHelpers.js`): one change at a time per school, so student
+  numbers stay unique and classes are never overfilled.
+- An import is checked and shown first (`validate`), then checked again and stored
+  in one transaction (`commit`): all rows or none. The rows are erased afterwards.
+- Promotion moves students from a class of an earlier year into the active year.
+
+---
+
 ## Models & associations
 
-All associations are in `models/associations.js`.
+Core associations are in `models/associations.js`, those of school features in
+`modules/school.js`.
 
 ### Key model fields
 

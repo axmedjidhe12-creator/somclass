@@ -23,6 +23,7 @@ Start with [Getting started](docs/getting-started.md), then see the
 
 ## Status
 
-Phase 0 (template hardening) and Phase 1 (schools, sign-in, users, roles, activity
-log, Somali and English) are complete. The original rental code is kept under
+Complete: Phase 0 (template hardening), Phase 1 (schools, sign-in, users, roles,
+activity log, Somali and English) and Phase 2 (academic years, classes, subjects,
+students, parents, Excel import, promotion). The original rental code is kept under
 the git tag `hoyrent-original`.

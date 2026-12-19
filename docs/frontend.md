@@ -27,7 +27,8 @@ frontend/src/
 ```
 
 Features: `auth`, `schools`, `users`, `roles`, `audit`, `settings` (appearance),
-`profile`, `dashboard`, `notifications`, `landing`, `common`.
+`academics` (years, classes, subjects), `students` (students, parents, import,
+promotion), `profile`, `dashboard`, `notifications`, `landing`, `common`.
 
 ## Languages
 
@@ -73,6 +74,8 @@ if (await run(createUser(form), t("common.saved"))) navigate("/users");
 | `AsyncContent` | Loading and error states of a query |
 | `DataTable`, `RowActions` | Lists with search, pages, print and a row menu |
 | `SchemaForm` | Forms from a schema, with groups and validation |
+| `Pager`, `SearchInput` | Lists that the API searches and cuts into pages |
+| `FormDialog` | A short form in a dialog |
 | `ContentPanel`, `DetailRow`, `UserAvatar` | Detail pages |
 | `ConfirmDialog` | Important actions, with an optional reason |
 | `TemporaryPasswordDialog` | A new password, shown once |

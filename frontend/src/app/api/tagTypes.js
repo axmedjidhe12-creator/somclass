@@ -8,4 +8,9 @@ export const tagTypes = [
   "Audit",
   "Branding",
   "Dashboard",
+  "Years",
+  "Classes",
+  "Subjects",
+  "Students",
+  "Parents",
 ];

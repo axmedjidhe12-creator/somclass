@@ -33,6 +33,7 @@ export const permissionLabel = lookup("permissions");
 export const permissionGroupLabel = lookup("permissionGroups");
 export const auditLabel = lookup("audit");
 export const auditFieldLabel = lookup("auditFields");
+export const auditValueLabel = lookup("auditValues");
 /** Built-in roles are translated; a school's own roles keep their name. */
 export const roleLabel = (key, name) => (key ? lookup("roleNames")(key, name) : name);
 

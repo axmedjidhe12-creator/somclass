@@ -1,5 +1,19 @@
 import { useTranslation } from "react-i18next";
-import { History, LayoutDashboard, Palette, School, Shield, UserCircle, Users } from "lucide-react";
+import {
+  BookOpen,
+  CalendarDays,
+  Contact,
+  DoorOpen,
+  GraduationCap,
+  History,
+  LayoutDashboard,
+  Palette,
+  School,
+  Shield,
+  TrendingUp,
+  UserCircle,
+  Users,
+} from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
 
 // title and section: keys in i18n, nav
@@ -9,6 +23,26 @@ const NAVIGATION = [
     items: [
       { title: "dashboard", path: "/dashboard", icon: LayoutDashboard },
       { title: "schools", path: "/platform/schools", icon: School, permissions: ["platform.schools.view"] },
+      // One page, named after what this user finds there.
+      { title: "myChildren", path: "/students", icon: GraduationCap, permissions: ["self.children.view"] },
+      { title: "myRecord", path: "/students", icon: GraduationCap, permissions: ["self.records.view"] },
+      {
+        title: "students",
+        path: "/students",
+        icon: GraduationCap,
+        permissions: ["students.view"],
+        unless: ["self.children.view", "self.records.view"],
+      },
+      { title: "parents", path: "/parents", icon: Contact, permissions: ["parents.view"] },
+    ],
+  },
+  {
+    section: "academics",
+    items: [
+      { title: "classes", path: "/academics/classes", icon: DoorOpen, permissions: ["academics.classes.view"] },
+      { title: "subjects", path: "/academics/subjects", icon: BookOpen, permissions: ["academics.subjects.manage"] },
+      { title: "years", path: "/academics/years", icon: CalendarDays, permissions: ["academics.years.manage"] },
+      { title: "promotion", path: "/academics/promotion", icon: TrendingUp, permissions: ["students.promote"] },
     ],
   },
   {
@@ -38,7 +72,7 @@ export function useNavigation(isSchool) {
   return NAVIGATION.map(({ section, items }) => ({
     section: t(`nav.${section}`),
     items: items
-      .filter((item) => canAccess(item.permissions) && (isSchool || !item.schoolOnly))
+      .filter((item) => canAccess(item.permissions) && !(item.unless && canAccess(item.unless)) && (isSchool || !item.schoolOnly))
       .map((item) => ({ ...item, title: t(`nav.${item.title}`) })),
   })).filter(({ items }) => items.length);
 }

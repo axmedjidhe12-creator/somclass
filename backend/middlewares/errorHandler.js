@@ -1,8 +1,10 @@
 const { env } = require('../config/env');
+const { translateDatabaseError } = require('../utils/errors');
 const logger = require('../utils/logger');
 
 // eslint-disable-next-line no-unused-vars -- Express recognises error handlers by their 4 arguments
-const errorHandler = (err, req, res, next) => {
+const errorHandler = (error, req, res, next) => {
+  const err = translateDatabaseError(error);
   const status = err.status || err.statusCode || 500;
   const expected = status < 500;
 

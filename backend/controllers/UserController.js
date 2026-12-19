@@ -1,4 +1,5 @@
 const express = require('express');
+const { Op, literal } = require('sequelize');
 const Role = require('../models/Role');
 const User = require('../models/User');
 const UserUpload = require('../models/UserUpload');
@@ -12,7 +13,7 @@ const { parsePermissionIds, replaceUserExtraPermissions } = require('../utils/pe
 const { hashPassword, temporaryPassword } = require('../utils/passwordPolicy');
 const { describeSession, findSessionUser, permissionsOf, revokeUserSessions } = require('../utils/sessionHelpers');
 const { scoped } = require('../utils/tenantScope');
-const { assertIdentityFree, translateDuplicate, resetPassword } = require('../utils/userHelpers');
+const { assertIdentityFree, resetPassword } = require('../utils/userHelpers');
 const { z, fields, parse, phoneInput } = require('../utils/validate');
 const {
   findAssignableRole,
@@ -55,11 +56,6 @@ async function findManagedUser(req, id) {
 
 const names = (permissions) => permissions.map((p) => p.permission).sort();
 
-const orDuplicate = (promise) =>
-  promise.catch((err) => {
-    throw translateDuplicate(err);
-  });
-
 const summary = (req, user) => ({
   id: user.id,
   first_name: user.first_name,
@@ -77,8 +73,14 @@ const summary = (req, user) => ({
   img_url: resolveMediaUrl(user.url?.filepath, req),
 });
 
+// Logins of students and parents are managed from their own pages.
+const LINKED_USERS = literal(
+  '(SELECT user_id FROM Students WHERE user_id IS NOT NULL UNION SELECT user_id FROM Parents WHERE user_id IS NOT NULL)'
+);
+
 route.get('/', verifyRoles(Roles.user_findAllRoles), async (req, res) => {
   const users = await schoolUsers(req).findAll({
+    where: { id: { [Op.notIn]: LINKED_USERS } },
     include: [
       { model: Role, as: 'roles', attributes: ['role', 'key'] },
       { model: UserUpload, as: 'url', attributes: ['filepath'] },
@@ -111,16 +113,14 @@ route.post('/', verifyRoles(Roles.user_createRoles), async (req, res) => {
   const photo = await readPhoto(req);
 
   const password = temporaryPassword();
-  const user = await orDuplicate(
-    schoolUsers(req).create({
-      ...input,
-      role_id: role.id,
-      password: await hashPassword(password),
-      must_change_password: true,
-      added_by: req.user.id,
-      updated_by: req.user.id,
-    })
-  );
+  const user = await schoolUsers(req).create({
+    ...input,
+    role_id: role.id,
+    password: await hashPassword(password),
+    must_change_password: true,
+    added_by: req.user.id,
+    updated_by: req.user.id,
+  });
   await replaceUserExtraPermissions({ userId: user.id, roleId: role.id, permissionIds, addedBy: req.user.id });
   if (photo) await replacePhoto(user, photo);
   await audit(req, {
@@ -140,7 +140,7 @@ route.put('/profile', verifyRoles.anyUser, async (req, res) => {
   await assertIdentityFree(req.tenant.clientId, input, user.id);
   const photo = await readPhoto(req);
 
-  await orDuplicate(user.update({ ...input, updated_by: user.id }));
+  await user.update({ ...input, updated_by: user.id });
   if (photo) await replacePhoto(user, photo);
   return res.json(await describeSession(req, await findSessionUser({ id: user.id })));
 });
@@ -160,7 +160,7 @@ route.put('/', verifyRoles(Roles.user_saveRoles), async (req, res) => {
 
   const difference = changes(user, input);
   const before = { role: user.roles?.role, extra: names(user.Permissions) };
-  await orDuplicate(user.update({ ...input, ...(newRole && { role_id: newRole.id }), updated_by: req.user.id }));
+  await user.update({ ...input, ...(newRole && { role_id: newRole.id }), updated_by: req.user.id });
   if (permissionIds) {
     await replaceUserExtraPermissions({ userId: user.id, roleId: user.role_id, permissionIds, addedBy: req.user.id });
   }

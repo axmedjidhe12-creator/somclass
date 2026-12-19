@@ -1,8 +1,14 @@
 const express = require('express');
 const { Op } = require('sequelize');
+const AcademicYear = require('../models/AcademicYear');
 const AuditLog = require('../models/AuditLog');
+const Class = require('../models/Class');
 const Client = require('../models/Client');
+const Parent = require('../models/Parent');
 const Role = require('../models/Role');
+const Student = require('../models/Student');
+const Subject = require('../models/Subject');
+const Term = require('../models/Term');
 const User = require('../models/User');
 const verifyRoles = require('../middlewares/verifyRoles');
 const Roles = require('../roles');
@@ -25,9 +31,15 @@ const NAME_OF = {
   user: [User, ({ first_name, last_name }) => `${first_name} ${last_name}`.trim()],
   role: [Role, ({ role }) => role],
   school: [Client, ({ full_name }) => full_name],
+  year: [AcademicYear, ({ name }) => name],
+  term: [Term, ({ name }) => name],
+  class: [Class, ({ name }) => name],
+  subject: [Subject, ({ name }) => name],
+  student: [Student, ({ full_name }) => full_name],
+  parent: [Parent, ({ full_name }) => full_name],
 };
 
-/** Adds `target`: the name of the user, role or school the event is about. */
+/** Adds `target`: the name of the user, class, student... the event is about. */
 async function withTargets(rows) {
   const names = {};
   for (const [entity, [model, nameOf]] of Object.entries(NAME_OF)) {

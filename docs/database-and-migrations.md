@@ -17,7 +17,7 @@ backup before migrating or rolling back production.
 
 ## Adding a table
 
-1. Create the next numbered file, for example `migrations/0003-academics.js`:
+1. Create the next numbered file, for example `migrations/0004-fees.js`:
 
    ```js
    const { DataTypes } = require('sequelize');

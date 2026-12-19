@@ -10,7 +10,7 @@ const { audit, changes } = require('../utils/audit');
 const { fail, notFound } = require('../utils/errors');
 const { hashPassword, temporaryPassword } = require('../utils/passwordPolicy');
 const { revokeUserSessions } = require('../utils/sessionHelpers');
-const { translateDuplicate, resetPassword } = require('../utils/userHelpers');
+const { resetPassword } = require('../utils/userHelpers');
 const { SCHOOL_ADMIN } = require('../utils/accessHelpers');
 const { z, fields, parse, phoneInput } = require('../utils/validate');
 
@@ -46,16 +46,11 @@ const createSchema = z.object({
   }),
 });
 
-const orDuplicate = (promise) =>
-  promise.catch((err) => {
-    throw translateDuplicate(err);
-  });
-
 async function saveSchool(req, school, input) {
   input.phone = phoneInput(input.phone, input.country_code ?? school.country_code);
   const difference = changes(school, input);
   if (!difference) return;
-  await orDuplicate(school.update({ ...input, updated_by: req.user.id }));
+  await school.update({ ...input, updated_by: req.user.id });
   await audit(req, { action: 'settings.change', entity: 'school', entityId: school.id, ...difference });
 }
 
@@ -127,33 +122,31 @@ platform.post('/', verifyRoles(Roles.school_saveRoles), async (req, res) => {
   const by = { added_by: req.user.id, updated_by: req.user.id };
 
   // A school without its administrator would be unusable: both or neither.
-  const school = await orDuplicate(
-    db.transaction(async (transaction) => {
-      const created = await Client.create({ ...input, ...by }, { transaction });
-      await User.create(
-        {
-          ...admin,
-          ...by,
-          role_id: role.id,
-          record_client_id: created.id,
-          password: passwordHash,
-          must_change_password: true,
-        },
-        { transaction }
-      );
-      await audit(
-        req,
-        {
-          action: 'school.create',
-          entity: 'school',
-          entityId: created.id,
-          newValue: { code: created.code, name: created.full_name, admin: admin.username },
-        },
-        { transaction }
-      );
-      return created;
-    })
-  );
+  const school = await db.transaction(async (transaction) => {
+    const created = await Client.create({ ...input, ...by }, { transaction });
+    await User.create(
+      {
+        ...admin,
+        ...by,
+        role_id: role.id,
+        record_client_id: created.id,
+        password: passwordHash,
+        must_change_password: true,
+      },
+      { transaction }
+    );
+    await audit(
+      req,
+      {
+        action: 'school.create',
+        entity: 'school',
+        entityId: created.id,
+        newValue: { code: created.code, name: created.full_name, admin: admin.username },
+      },
+      { transaction }
+    );
+    return created;
+  });
 
   return res.status(201).json({
     id: school.id,

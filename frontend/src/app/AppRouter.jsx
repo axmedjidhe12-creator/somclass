@@ -34,6 +34,19 @@ const RoleDetailPage = page(() => import("@/features/roles/pages/RoleDetailPage"
 const roleForm = () => import("@/features/roles/pages/RoleFormPage");
 const NewRolePage = page(roleForm, "NewRolePage");
 const EditRolePage = page(roleForm, "EditRolePage");
+const YearsPage = page(() => import("@/features/academics/pages/YearsPage"));
+const ClassesPage = page(() => import("@/features/academics/pages/ClassesPage"));
+const ClassDetailPage = page(() => import("@/features/academics/pages/ClassDetailPage"));
+const SubjectsPage = page(() => import("@/features/academics/pages/SubjectsPage"));
+const PromotionPage = page(() => import("@/features/students/pages/PromotionPage"));
+const StudentsPage = page(() => import("@/features/students/pages/StudentsPage"));
+const StudentDetailPage = page(() => import("@/features/students/pages/StudentDetailPage"));
+const studentForm = () => import("@/features/students/pages/StudentFormPage");
+const NewStudentPage = page(studentForm, "NewStudentPage");
+const EditStudentPage = page(studentForm, "EditStudentPage");
+const ImportStudentsPage = page(() => import("@/features/students/pages/ImportStudentsPage"));
+const ParentsPage = page(() => import("@/features/students/pages/ParentsPage"));
+const ParentDetailPage = page(() => import("@/features/students/pages/ParentDetailPage"));
 const AuditPage = page(() => import("@/features/audit/pages/AuditPage"));
 const AppearancePage = page(() => import("@/features/settings/pages/AppearancePage"));
 const ProfilePage = page(() => import("@/features/profile/pages/ProfilePage"));
@@ -46,6 +59,18 @@ const APP_ROUTES = [
   ["/platform/schools/new", NewSchoolPage, "platform.schools.manage"],
   ["/platform/schools/:id", SchoolDetailPage, "platform.schools.view"],
   ["/platform/schools/:id/edit", EditSchoolPage, "platform.schools.manage"],
+  ["/students", StudentsPage, "students.view"],
+  ["/students/new", NewStudentPage, "students.manage"],
+  ["/students/import", ImportStudentsPage, "students.import"],
+  ["/students/:id", StudentDetailPage, "students.view"],
+  ["/students/:id/edit", EditStudentPage, "students.manage"],
+  ["/parents", ParentsPage, "parents.view"],
+  ["/parents/:id", ParentDetailPage, "parents.view"],
+  ["/academics/years", YearsPage, "academics.years.manage"],
+  ["/academics/classes", ClassesPage, "academics.classes.view"],
+  ["/academics/classes/:id", ClassDetailPage, "academics.classes.view"],
+  ["/academics/subjects", SubjectsPage, "academics.subjects.manage"],
+  ["/academics/promotion", PromotionPage, "students.promote"],
   ["/users", UsersPage, "View Users"],
   ["/users/new", NewUserPage, "Add Users"],
   ["/users/:id", UserDetailPage, "View Users"],

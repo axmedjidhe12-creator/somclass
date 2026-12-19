@@ -22,7 +22,14 @@ function normalizePhone(value, countryCode = '+251') {
 const text = (max = 255) => z.string('REQUIRED').trim().min(1, 'REQUIRED').max(max, 'REQUIRED');
 const optionalText = (max = 255) => z.preprocess(blankToNull, z.string().trim().max(max).nullable()).optional();
 
+const isoDate = z.iso.date('REQUIRED').refine((value) => value >= '1900-01-01' && value <= '2100-12-31', 'INVALID_DATE');
+
 const fields = {
+  date: isoDate,
+  optionalDate: z.preprocess(blankToNull, isoDate.nullable()).optional(),
+  optionalId: z.preprocess(blankToNull, z.coerce.number().int().positive().nullable()).optional(),
+  optionalNumber: (min, max) =>
+    z.preprocess(blankToNull, z.coerce.number().int().min(min).max(max).nullable()).optional(),
   text,
   optionalText,
   id: z.coerce.number('REQUIRED').int('REQUIRED').positive('REQUIRED'),

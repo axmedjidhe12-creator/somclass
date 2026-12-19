@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
-import { auditFieldLabel, auditLabel, permissionLabel } from "@/i18n";
+import { auditFieldLabel, auditLabel, auditValueLabel, permissionLabel } from "@/i18n";
 import { formatDateTime } from "@/lib/format";
 import { AsyncContent } from "@/components/common/AsyncContent";
 import { PageContainer } from "@/components/common/PageContainer";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Pager } from "@/components/common/Pager";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -17,7 +17,7 @@ const PAGE_SIZE = 20;
 
 const show = (value) => {
   if (Array.isArray(value)) return value.map((item) => permissionLabel(item)).join(", ") || "—";
-  return value === null || value === "" ? "—" : String(value);
+  return value === null || value === "" ? "—" : auditValueLabel(String(value));
 };
 
 /** "phone: +2519… → +2519…" for each recorded value. */
@@ -45,7 +45,15 @@ export default function AuditPage() {
     ["auth", "signIns"],
     ["user", "users"],
     ["role", "roles"],
-    ...(isSchool ? [] : [["school", "schools"]]),
+    ...(isSchool
+      ? [
+          ["student", "students"],
+          ["parent", "parents"],
+          ["academic", "academics"],
+          ["import", "imports"],
+          ["promotion", "promotions"],
+        ]
+      : [["school", "schools"]]),
     ["settings", "settings"],
   ];
 
@@ -74,7 +82,6 @@ export default function AuditPage() {
 
       <AsyncContent query={query}>
         {({ data: rows, meta }) => {
-          const pages = Math.max(1, Math.ceil(meta.total / PAGE_SIZE));
           return (
             <>
               {rows.length ? (
@@ -90,7 +97,7 @@ export default function AuditPage() {
                             {row.user ? `${row.user.first_name} ${row.user.last_name}` : t("activity.unknownUser")}
                           </span>{" "}
                           · {auditLabel(row.action)}
-                          {row.target && row.entity_id !== row.user?.id ? <>: {row.target}</> : null}
+                          {row.target && !(row.entity === "user" && row.entity_id === row.user?.id) ? <>: {row.target}</> : null}
                         </p>
                         <Changes before={row.old_value} after={row.new_value} />
                       </div>
@@ -101,19 +108,7 @@ export default function AuditPage() {
               ) : (
                 <p className="rounded-lg border p-8 text-center text-muted-foreground">{t("activity.empty")}</p>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm text-muted-foreground">
-                  {t("table.total", { count: meta.total })} · {t("table.pageOf", { page: meta.page, pages })}
-                </span>
-                <div className="flex gap-2">
-                  <Button variant="outline" disabled={meta.page <= 1} onClick={() => goTo(meta.page - 1)}>
-                    {t("table.previous")}
-                  </Button>
-                  <Button variant="outline" disabled={meta.page >= pages} onClick={() => goTo(meta.page + 1)}>
-                    {t("table.next")}
-                  </Button>
-                </div>
-              </div>
+              <Pager meta={meta} onPage={goTo} />
             </>
           );
         }}

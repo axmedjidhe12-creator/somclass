@@ -280,6 +280,7 @@ function DataTableGridView({ table }) {
  * @param {boolean} enableViewToggle Whether to show the table/grid view toggle.
  * @param {boolean} enablePrint Whether to show the print button.
  * @param {string} printTitle Title used in the print view.
+ * @param {React.ReactNode} footer Replaces the paging, when the API pages the rows.
  */
 export function DataTable({
   columns,
@@ -295,6 +296,7 @@ export function DataTable({
   enablePrint = true,
   printTitle = "",
   defaultView = "table",
+  footer = null,
 }) {
   const { t } = useTranslation();
   const [sorting, setSorting] = React.useState([]);
@@ -476,7 +478,8 @@ export function DataTable({
         </div>
       )}
 
-      {!loading && table.getFilteredRowModel().rows.length > 0 && (
+      {footer}
+      {!footer && !loading && table.getFilteredRowModel().rows.length > 0 && (
         <div className="flex items-center justify-between">
           <div className="hidden flex-1 text-sm text-muted-foreground lg:flex">
             {t("table.total", { count: table.getFilteredRowModel().rows.length })}

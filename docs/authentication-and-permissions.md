@@ -57,7 +57,12 @@ Rules the API enforces (`utils/accessHelpers.js`):
 
 A permission does not check ownership: a teacher, parent or student with
 `students.view` may only see their own records, so the feature must check that
-too (specification 5.3, "own").
+too (specification 5.3, "own"). Use `visibleStudentWhere(req)`,
+`findVisibleStudent(req, id)` and `visibleClassWhere(req)` from
+`utils/academicHelpers.js`; what the caller may not see answers 404.
+
+Logins of parents and students are created on their own pages. Parents sign in
+with their phone, students with their student number.
 
 ### Backend
 
