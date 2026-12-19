@@ -4,7 +4,7 @@ process.env.DB_NAME = process.env.TEST_DB_NAME || 'somclass_test';
 process.env.ACCESS_TOKEN_SECRET = 'a'.repeat(64);
 process.env.REFRESH_TOKEN_SECRET = 'b'.repeat(64);
 process.env.DEFAULT_ADMIN_PASSWORD = 'First-Admin-Pass-1';
-process.env.CORS_ORIGIN = 'http://localhost:5173';
+process.env.CORS_ORIGIN = 'http://localhost:5180';
 process.env.ENABLE_ENCRYPTION = 'false';
 process.env.SMS_VERIFICATION = 'false';
 process.env.EMAIL_AUTH = 'true';
@@ -20,7 +20,7 @@ const db = require('../database');
 const { migrator } = require('../migrations/runner');
 const seedAll = require('../seeds');
 
-const ORIGIN = 'http://localhost:5173';
+const ORIGIN = 'http://localhost:5180';
 
 async function resetDatabase() {
   await migrator.down({ to: 0 });

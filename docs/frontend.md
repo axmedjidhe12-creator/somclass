@@ -3,7 +3,7 @@
 React 19 SPA built with Vite, Redux Toolkit, and shadcn/ui.
 
 **Entry:** `frontend/src/main.jsx`  
-**Dev URL:** http://localhost:5173
+**Dev URL:** http://localhost:5180
 
 ---
 
@@ -59,7 +59,7 @@ npm run dev
 
 | Variable | Description |
 |----------|-------------|
-| `VITE_API_URL` | Backend base URL (e.g. `http://localhost:4000`) |
+| `VITE_API_URL` | Backend base URL (e.g. `http://localhost:4100`) |
 | `VITE_ENABLE_ENCRYPTION` | `true` to encrypt login payload |
 | `VITE_SECRET_KEY` | AES key (must match backend if encryption on) |
 

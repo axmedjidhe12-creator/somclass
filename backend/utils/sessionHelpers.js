@@ -82,8 +82,8 @@ const refreshCookieOptions = {
 };
 
 const setRefreshCookie = (res, token) =>
-  res.cookie('rt', token, { ...refreshCookieOptions, maxAge: toMilliseconds(env.REFRESH_TOKEN_EXPIRES_IN) });
+  res.cookie('somclass_rt', token, { ...refreshCookieOptions, maxAge: toMilliseconds(env.REFRESH_TOKEN_EXPIRES_IN) });
 
-const clearRefreshCookie = (res) => res.clearCookie('rt', refreshCookieOptions);
+const clearRefreshCookie = (res) => res.clearCookie('somclass_rt', refreshCookieOptions);
 
 module.exports = { findSessionUser, buildSession, setRefreshCookie, clearRefreshCookie };

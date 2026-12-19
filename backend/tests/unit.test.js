@@ -20,7 +20,7 @@ const validEnv = {
 };
 
 test('env: accepts a complete configuration', () => {
-  assert.equal(parseEnv(validEnv).PORT, 4000);
+  assert.equal(parseEnv(validEnv).PORT, 4100);
 });
 
 test('env: rejects weak, example, equal or missing values without printing them', () => {

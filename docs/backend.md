@@ -3,7 +3,7 @@
 Node.js + Express 5 API with Sequelize ORM and MySQL.
 
 **Entry point:** `backend/server.js`  
-**Default port:** `4000` (from `.env`)
+**Default port:** `4100` (from `.env`)
 
 ---
 

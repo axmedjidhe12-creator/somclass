@@ -6,7 +6,7 @@ const { findSessionUser, buildSession } = require('../../utils/sessionHelpers');
 const route = express.Router();
 
 route.post('/reqtoken', async (req, res) => {
-    const refreshToken = req.cookies?.rt;
+    const refreshToken = req.cookies?.somclass_rt;
     if (!refreshToken) return res.status(401).json({ error: true, message: 'Unauthorized' });
 
     let decoded;

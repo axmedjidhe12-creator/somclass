@@ -31,7 +31,7 @@ start with missing or weak values, and says which one is wrong.
 ```bash
 npm run db:migrate   # create or update the tables
 npm run db:seed      # roles, permissions, first Super Admin
-npm run dev          # http://localhost:4000
+npm run dev          # http://localhost:4100
 ```
 
 ## 3. Frontend
@@ -40,12 +40,12 @@ npm run dev          # http://localhost:4000
 cd frontend
 npm install
 cp .env.example .env
-npm run dev          # http://localhost:5173
+npm run dev          # http://localhost:5180
 ```
 
 ## 4. Sign in
 
-Open http://localhost:5173/auth/login. The username is `admin` and the password is
+Open http://localhost:5180/auth/login. The username is `admin` and the password is
 your `DEFAULT_ADMIN_PASSWORD`. You must choose a new password at first login.
 
 ## After pulling new code

@@ -12,7 +12,7 @@ const secret = z
 const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-    PORT: z.coerce.number().int().positive().default(4000),
+    PORT: z.coerce.number().int().positive().default(4100),
 
     DB_HOST: z.string().min(1).default('localhost'),
     DB_PORT: z.coerce.number().int().positive().default(3306),
@@ -31,7 +31,7 @@ const schema = z
 
     CORS_ORIGIN: z
       .string()
-      .default('http://localhost:5173')
+      .default('http://localhost:5180')
       .transform((value) => value.split(',').map((origin) => origin.trim().replace(/\/$/, '')).filter(Boolean))
       .refine((origins) => origins.length > 0 && !origins.includes('*'), 'list exact origins, no wildcard'),
 

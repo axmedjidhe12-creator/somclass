@@ -7,11 +7,11 @@ React admin SPA for SOMclass.
 ```bash
 npm install
 cp .env.example .env
-# Set VITE_API_URL=http://localhost:4000
+# Set VITE_API_URL=http://localhost:4100
 npm run dev
 ```
 
-Open http://localhost:5173
+Open http://localhost:5180
 
 ## Scripts
 
