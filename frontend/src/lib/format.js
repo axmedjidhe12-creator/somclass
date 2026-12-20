@@ -1,9 +1,20 @@
 const pad = (value) => String(value).padStart(2, "0");
 
-/** DD/MM/YYYY, in every language. */
+// The school's choice. Dates are kept and typed in the Gregorian calendar.
+let calendar = "gregorian";
+export const setCalendar = (name = "gregorian") => {
+  calendar = name;
+};
+const ETHIOPIAN = new Intl.DateTimeFormat("en-u-ca-ethiopic", { day: "numeric", month: "long", year: "numeric" });
+
+/** DD/MM/YYYY, in every language; in the Ethiopian calendar "11 Tahsas 2019". */
 export function formatDate(value) {
   const date = value ? new Date(value) : null;
   if (!date || Number.isNaN(date.getTime())) return "";
+  if (calendar === "ethiopian") {
+    const parts = ETHIOPIAN.formatToParts(date);
+    return ["day", "month", "year"].map((type) => parts.find((part) => part.type === type).value).join(" ");
+  }
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
 

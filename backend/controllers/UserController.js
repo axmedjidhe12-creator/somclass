@@ -118,6 +118,7 @@ route.post('/', verifyRoles(Roles.user_createRoles), async (req, res) => {
     role_id: role.id,
     password: await hashPassword(password),
     must_change_password: true,
+    language: req.tenant.school.language,
     added_by: req.user.id,
     updated_by: req.user.id,
   });

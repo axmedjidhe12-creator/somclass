@@ -92,6 +92,29 @@ async function visibleStudentWhere(req) {
   return { id: idsOf(places, 'student_id') };
 }
 
+/** The class of a student in the active year, or null. */
+async function classOfStudent(schoolId, studentId) {
+  const place = await scoped(Enrollment, schoolId).findOne({
+    where: { student_id: studentId, status: 'active' },
+    include: [{ model: Class, as: 'class', attributes: ['id', 'name'] }],
+  });
+  return place?.class ?? null;
+}
+
+/** Classes whose announcements are for the caller: the own ones, or those of the children. */
+async function concernedClassIds(req) {
+  const viewer = viewerOf(req);
+  if (viewer === 'office') return [];
+  if (viewer === 'teacher') return ownClassIds(req);
+  const schoolId = req.tenant.clientId;
+  const students = await scoped(Student, schoolId).findAll({ where: await visibleStudentWhere(req), attributes: ['id'] });
+  const places = await scoped(Enrollment, schoolId).findAll({
+    where: { student_id: idsOf(students, 'id'), status: 'active' },
+    attributes: ['class_id'],
+  });
+  return idsOf(places, 'class_id');
+}
+
 /** A student the caller may see. Others do not exist, as far as they can tell. */
 async function findVisibleStudent(req, id, options = {}) {
   const student = await scoped(Student, req.tenant.clientId).findByPk(id, {
@@ -141,7 +164,10 @@ module.exports = {
   requireActiveYear,
   idsOf,
   nameOfUser,
+  TEACHER_ROLES,
   viewerOf,
+  classOfStudent,
+  concernedClassIds,
   visibleClassWhere,
   visibleStudentWhere,
   findVisibleStudent,

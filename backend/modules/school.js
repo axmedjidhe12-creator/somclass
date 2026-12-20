@@ -1,6 +1,7 @@
 // SOMclass school features. Each phase adds its models, associations and routes
 // here: academics, students, fees, attendance, grading, messaging.
 const AcademicYear = require('../models/AcademicYear');
+const Announcement = require('../models/Announcement');
 const AttendanceRecord = require('../models/AttendanceRecord');
 const BillingPeriod = require('../models/BillingPeriod');
 const Class = require('../models/Class');
@@ -13,6 +14,7 @@ const GradeSubmission = require('../models/GradeSubmission');
 const GradingComponent = require('../models/GradingComponent');
 const GradingTemplate = require('../models/GradingTemplate');
 const InvoiceLine = require('../models/InvoiceLine');
+const MessageLog = require('../models/MessageLog');
 const Parent = require('../models/Parent');
 const ParentStudent = require('../models/ParentStudent');
 const Payment = require('../models/Payment');
@@ -29,6 +31,7 @@ const { classes, classSubjects } = require('../controllers/ClassController');
 const { periods, items, discounts } = require('../controllers/FeeSetupController');
 const { reports, owing } = require('../controllers/FeeReportController');
 const { grades, publishTerm } = require('../controllers/GradeController');
+const { cards, comments, academicReports } = require('../controllers/ReportCardController');
 const { imports, promotions } = require('../controllers/StudentBatchController');
 
 const associate = () => {
@@ -71,6 +74,11 @@ const associate = () => {
   GradeSubmission.belongsTo(ClassSubject, { foreignKey: 'class_subject_id', as: 'class_subject' });
   GradeSubmission.belongsTo(Term, { foreignKey: 'term_id', as: 'term' });
   GradeEntry.belongsTo(Student, { foreignKey: 'student_id', as: 'student' });
+
+  MessageLog.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+  MessageLog.belongsTo(Student, { foreignKey: 'student_id', as: 'student' });
+  Announcement.belongsTo(Class, { foreignKey: 'class_id', as: 'class' });
+  Announcement.belongsTo(User, { foreignKey: 'added_by', as: 'author' });
 };
 
 const assignRoutes = (app) => {
@@ -96,6 +104,11 @@ const assignRoutes = (app) => {
   app.use('/api/holidays', holidays);
   app.use('/api/grading', require('../controllers/GradingController'));
   app.use('/api/grades', grades);
+  app.use('/api/report-cards', cards);
+  app.use('/api/report-comments', comments);
+  app.use('/api/reports', academicReports);
+  app.use('/api/messages', require('../controllers/MessageController'));
+  app.use('/api/announcements', require('../controllers/AnnouncementController'));
 };
 
 module.exports = { associate, assignRoutes };

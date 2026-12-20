@@ -11,6 +11,7 @@ import { RowActions } from "@/components/common/RowActions";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Phone } from "@/features/messages/components/MessageButton";
 import { useGetUsersQuery } from "@/features/users/api/usersApiSlice";
 import { useUserActions } from "@/features/users/components/useUserActions";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -34,7 +35,13 @@ export default function UsersPage() {
       ),
     },
     { accessorKey: "username", header: t("form.username") },
-    { accessorKey: "phone", header: t("form.phone"), cell: ({ getValue }) => getValue() || "—" },
+    {
+      accessorKey: "phone",
+      header: t("form.phone"),
+      cell: ({ row: { original: user } }) => (
+        <Phone phone={user.phone} message={{ title: user.full_name, user_id: user.id }} />
+      ),
+    },
     {
       id: "role",
       accessorFn: (user) => roleLabel(user.role_key, user.role),

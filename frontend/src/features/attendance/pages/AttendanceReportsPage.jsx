@@ -125,7 +125,7 @@ function Absentees({ days }) {
                   </div>
                   <div className="flex items-center gap-3">
                     <b className="font-semibold">{t("attendance.absentTimes", { count: row.absent })}</b>
-                    <TellParent kind="often" student={row} />
+                    <TellParent template="often_absent" student={row} {...days} />
                   </div>
                 </li>
               ))}

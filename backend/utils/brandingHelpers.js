@@ -1,4 +1,6 @@
 const BrandingSettings = require('../models/BrandingSettings');
+const UserUpload = require('../models/UserUpload');
+const { resolveMediaUrl } = require('./r2Storage');
 
 const DEFAULT_BRANDING = {
   appName: 'SOMclass',
@@ -90,8 +92,24 @@ async function getBrandingForClient(clientId) {
   }
 }
 
+/** Address of the school's logo, or null. */
+async function logoUrl(school, req) {
+  const logo = school.logo_id && (await UserUpload.findByPk(school.logo_id));
+  return resolveMediaUrl(logo?.filepath, req);
+}
+
+const LETTERHEAD = ['full_name', 'motto', 'phone', 'email', 'address', 'currency', 'language'];
+
+/** What stands at the top of everything a school prints. */
+const letterhead = async (school, req) => ({
+  ...Object.fromEntries(LETTERHEAD.map((field) => [field, school[field]])),
+  logo_url: await logoUrl(school, req),
+});
+
 module.exports = {
   DEFAULT_BRANDING,
   mergeWithDefaults,
   getBrandingForClient,
+  logoUrl,
+  letterhead,
 };

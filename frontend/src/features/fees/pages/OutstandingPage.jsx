@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { DownloadIcon, MessageCircleIcon } from "lucide-react";
@@ -12,58 +11,20 @@ import { Pager } from "@/components/common/Pager";
 import { SearchInput } from "@/components/common/SearchInput";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useGetClassesQuery } from "@/features/academics/api/academicsApiSlice";
-import { selectCurrentUser } from "@/features/auth/store/authSlice";
 import { useExportReportMutation, useGetOutstandingQuery } from "@/features/fees/api/feesApiSlice";
 import { Figures, Money, MoneyHeader } from "@/features/fees/components/feeUi";
-import { useMoney } from "@/features/fees/components/useMoney";
+import { MessageDialog } from "@/features/messages/components/MessageDialog";
 import { useApiAction } from "@/hooks/useApiAction";
 import { usePermissions } from "@/hooks/usePermissions";
-import { whatsappLink } from "@/lib/format";
 
-/** One parent after the other: WhatsApp opens with the text, the user sends it. */
-function ReminderSteps({ rows, onClose }) {
-  const { t } = useTranslation();
-  const money = useMoney();
-  const school = useSelector(selectCurrentUser).school.name;
-  const [step, setStep] = useState(0);
-  const row = rows[step];
-  const last = step === rows.length - 1;
-  const text = t("fees.reminderMessage", { school, parent: row.parent.name, name: row.full_name, amount: money(row.owed) });
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>
-            {rows.length > 1 ? `${step + 1} / ${rows.length}: ` : null}
-            {row.parent.name}
-          </DialogTitle>
-          <DialogDescription>{t("fees.reminderHint", { phone: row.parent.phone })}</DialogDescription>
-        </DialogHeader>
-        <p className="rounded-lg border bg-muted/50 p-4 text-sm whitespace-pre-line">{text}</p>
-        <DialogFooter className="flex-wrap">
-          <Button variant="ghost" onClick={last ? onClose : () => setStep(step + 1)}>
-            {t(last ? "common.close" : "fees.nextParent")}
-          </Button>
-          <Button
-            nativeButton={false}
-            render={<a href={whatsappLink(row.parent.phone, text)} target="_blank" rel="noreferrer" />}
-          >
-            <MessageCircleIcon />
-            {t("fees.openWhatsapp")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
+const reminderOf = (row) => ({ title: row.parent.name, template: "fee_reminder", student_id: row.id });
 
 export default function OutstandingPage() {
   const { t, i18n } = useTranslation();
   const run = useApiAction();
   const { canAccess } = usePermissions();
+  const canSend = canAccess(["messages.send"]);
   const classes = useGetClassesQuery({});
   const [exportReport, { isLoading: exporting }] = useExportReportMutation();
   const [filters, setFilters] = useState({ q: "", classId: "", months: "", sort: "amount", page: 1 });
@@ -106,7 +67,7 @@ export default function OutstandingPage() {
       id: "remind",
       header: () => <span className="sr-only">{t("fees.remind")}</span>,
       cell: ({ row: { original: row } }) =>
-        row.parent ? (
+        !canSend ? null : row.parent ? (
           <Button variant="outline" size="sm" onClick={() => setReminding([row])}>
             <MessageCircleIcon />
             {t("fees.remind")}
@@ -188,7 +149,7 @@ export default function OutstandingPage() {
                 enablePrint={false}
                 emptyMessage={t("fees.nobodyOwes")}
                 toolbar={
-                  reachable.length > 1 ? (
+                  canSend && reachable.length > 1 ? (
                     <Button variant="outline" onClick={() => setReminding(reachable)}>
                       <MessageCircleIcon />
                       {t("fees.remindAll", { count: reachable.length })}
@@ -201,7 +162,7 @@ export default function OutstandingPage() {
           );
         }}
       </AsyncContent>
-      {reminding ? <ReminderSteps rows={reminding} onClose={() => setReminding(null)} /> : null}
+      {reminding ? <MessageDialog messages={reminding.map(reminderOf)} onClose={() => setReminding(null)} /> : null}
     </PageContainer>
   );
 }

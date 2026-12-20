@@ -28,11 +28,15 @@ async function readPhoto(req) {
   return file;
 }
 
-async function replacePhoto(user, file) {
-  const previous = user.upload_id && (await UserUpload.findByPk(user.upload_id));
-  const { filename, mimetype, size, filepath, type } = await uploadFile(file, FOLDERS.USER_PROFILE);
-  const upload = await UserUpload.create({ filename, mimetype, size, filepath, type });
-  await user.update({ upload_id: upload.id });
+/** Gives a person a new photo, or a school a new logo; without a file it is removed. */
+async function replacePhoto(owner, file, column = 'upload_id') {
+  const previous = owner[column] && (await UserUpload.findByPk(owner[column]));
+  let upload = null;
+  if (file) {
+    const { filename, mimetype, size, filepath, type } = await uploadFile(file, FOLDERS.USER_PROFILE);
+    upload = await UserUpload.create({ filename, mimetype, size, filepath, type });
+  }
+  await owner.update({ [column]: upload?.id ?? null });
   if (previous) {
     await deleteObject(previous.filepath);
     await previous.destroy();

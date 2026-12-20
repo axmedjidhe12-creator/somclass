@@ -1,6 +1,7 @@
 const express = require('express');
 const { Op } = require('sequelize');
 const AcademicYear = require('../models/AcademicYear');
+const Announcement = require('../models/Announcement');
 const AuditLog = require('../models/AuditLog');
 const BillingPeriod = require('../models/BillingPeriod');
 const Class = require('../models/Class');
@@ -46,6 +47,7 @@ const NAME_OF = {
   billing_period: [BillingPeriod, ({ name }) => name],
   fee_item: [FeeItem, ({ name }) => name],
   payment: [Payment, ({ receipt_no: receipt }) => receipt],
+  announcement: [Announcement, ({ title }) => title],
   holiday: [Holiday, ({ name }) => name],
   grading_template: [GradingTemplate, ({ name }) => name],
   class_subject: [ClassSubject, ({ class: ofClass, subject }) => `${ofClass.name}, ${subject.name}`, ['class', 'subject']],

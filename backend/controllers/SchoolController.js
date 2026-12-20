@@ -1,17 +1,23 @@
 const express = require('express');
 const { Op, fn, col } = require('sequelize');
 const db = require('../database');
+const AcademicYear = require('../models/AcademicYear');
 const Client = require('../models/Client');
 const Role = require('../models/Role');
 const User = require('../models/User');
 const verifyRoles = require('../middlewares/verifyRoles');
 const Roles = require('../roles');
+const { today, activeYear } = require('../utils/academicHelpers');
 const { audit, changes } = require('../utils/audit');
+const { logoUrl } = require('../utils/brandingHelpers');
+const { DATASETS, exportData } = require('../utils/dataExport');
 const { fail, notFound } = require('../utils/errors');
 const { hashPassword, temporaryPassword } = require('../utils/passwordPolicy');
+const { readPhoto, replacePhoto, discardTempFiles } = require('../utils/photoHelpers');
 const { revokeUserSessions } = require('../utils/sessionHelpers');
 const { resetPassword } = require('../utils/userHelpers');
 const { SCHOOL_ADMIN } = require('../utils/accessHelpers');
+const { scoped } = require('../utils/tenantScope');
 const { z, fields, parse, phoneInput } = require('../utils/validate');
 
 const { PLATFORM_ID } = Client;
@@ -19,6 +25,7 @@ const ATTRIBUTES = [
   'id', 'code', 'full_name', 'motto', 'email', 'phone', 'address',
   'country_code', 'currency', 'status', 'suspended_reason', 'createdAt',
   'receipt_prefix', 'billing_cutoff_day', 'weekend_days', 'pass_mark',
+  'language', 'calendar', 'show_rank', 'logo_id',
 ];
 
 const profileFields = {
@@ -41,6 +48,9 @@ const ownFields = {
     .array(z.coerce.number().int().min(1).max(7))
     .max(6)
     .transform((days) => [...new Set(days)].sort()),
+  language: z.enum(['so', 'en']),
+  calendar: z.enum(['gregorian', 'ethiopian']),
+  show_rank: z.union([z.boolean(), z.stringbool()]),
   pass_mark: z.coerce.number('REQUIRED').int('REQUIRED').min(1, 'REQUIRED').max(100, 'REQUIRED'),
   billing_cutoff_day: z.coerce.number('REQUIRED').int('REQUIRED').min(1, 'REQUIRED').max(31, 'REQUIRED'),
 };
@@ -211,14 +221,43 @@ platform.post('/:id/reset-admin-password', verifyRoles(Roles.school_saveRoles), 
 //#region own school, for the School Admin
 const own = express.Router();
 
-own.get('/', verifyRoles(Roles.school_ownRoles), async (req, res) =>
-  res.json(await Client.findByPk(req.tenant.clientId, { attributes: ATTRIBUTES }))
-);
+own.get('/', verifyRoles(Roles.school_ownRoles), async (req, res) => {
+  const school = await Client.findByPk(req.tenant.clientId, { attributes: ATTRIBUTES });
+  return res.json({ ...school.toJSON(), logo_url: await logoUrl(school, req) });
+});
 
 // The code, currency and status stay with the platform.
 own.patch('/', verifyRoles(Roles.school_ownRoles), async (req, res) => {
   await saveSchool(req, req.tenant.school, parse(z.object(ownFields).partial(), req.body));
   return res.json({ message: 'Successfully Updated' });
+});
+
+/** Without a file the logo is removed. */
+own.put('/logo', verifyRoles(Roles.school_ownRoles), discardTempFiles, async (req, res) => {
+  const { school } = req.tenant;
+  const logo = await readPhoto(req);
+  await replacePhoto(school, logo, 'logo_id');
+  const newValue = { logo: logo ? 'changed' : null };
+  await audit(req, { action: 'settings.change', entity: 'school', entityId: school.id, newValue });
+  return res.json({ logo_url: await logoUrl(school, req) });
+});
+
+const exportSchema = z.object({
+  yearId: fields.optionalId,
+  lang: z.enum(['so', 'en']).default('so'),
+});
+
+/** Everything the school keeps here, so it never depends on us for its own data. */
+own.get('/export/:dataset', verifyRoles(Roles.school_ownRoles), verifyRoles(Roles.student_exportRoles), async (req, res) => {
+  const schoolId = req.tenant.clientId;
+  const { dataset } = parse(z.object({ dataset: z.enum(DATASETS) }), req.params);
+  const { yearId, lang } = parse(exportSchema, req.query);
+  const year = yearId ? await scoped(AcademicYear, schoolId).findByPk(yearId) : await activeYear(schoolId);
+  if (yearId && !year) throw notFound();
+  const file = await exportData(schoolId, dataset, year?.id, lang);
+  await audit(req, { action: 'data.export', entity: 'school', entityId: schoolId, newValue: { dataset, year: year?.name ?? null } });
+  res.attachment(`somclass-${dataset}-${today()}.xlsx`);
+  return res.send(file);
 });
 //#endregion
 

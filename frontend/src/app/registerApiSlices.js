@@ -11,3 +11,6 @@ import "@/features/students/api/studentsApiSlice";
 import "@/features/fees/api/feesApiSlice";
 import "@/features/attendance/api/attendanceApiSlice";
 import "@/features/grading/api/gradingApiSlice";
+import "@/features/reports/api/reportsApiSlice";
+import "@/features/messages/api/messagesApiSlice";
+import "@/features/announcements/api/announcementsApiSlice";

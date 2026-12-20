@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { useStore } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { refreshSession } from "@/app/api/apiSlice";
 import { AsyncContent } from "@/components/common/AsyncContent";
 import { PageContainer } from "@/components/common/PageContainer";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -12,6 +14,7 @@ import {
   useUpdateOwnSchoolMutation,
   useUpdateSchoolMutation,
 } from "@/features/schools/api/schoolsApiSlice";
+import { LogoPanel } from "@/features/schools/components/LogoPanel";
 import { SchoolForm } from "@/features/schools/components/SchoolForm";
 import { useApiAction } from "@/hooks/useApiAction";
 
@@ -73,6 +76,9 @@ export function OwnSchoolPage() {
   const { t } = useTranslation();
   const run = useApiAction();
   const query = useGetOwnSchoolQuery();
+  const store = useStore();
+  // The name, logo and calendar are part of the session
+  const refresh = () => refreshSession(store);
   const [updateSchool, { isLoading }] = useUpdateOwnSchoolMutation();
 
   return (
@@ -85,12 +91,15 @@ export function OwnSchoolPage() {
               {t("schools.code")}: <code className="font-semibold text-foreground">{school.code}</code> ·{" "}
               {t("schools.currency")}: {school.currency}. {t("schools.codeLocked")}
             </p>
+            <LogoPanel url={school.logo_url} onSaved={refresh} />
             <SchoolForm
               mode="own"
               school={school}
               submitting={isLoading}
               submitLabel={t("common.save")}
-              onSubmit={(body) => run(updateSchool(body), t("common.saved"))}
+              onSubmit={async (body) => {
+                if (await run(updateSchool(body), t("common.saved"))) refresh();
+              }}
             />
           </>
         )}

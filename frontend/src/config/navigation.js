@@ -9,11 +9,15 @@ import {
   ClipboardList,
   Contact,
   DoorOpen,
+  Download,
+  FileBadge,
   FileText,
   GraduationCap,
   HandCoins,
   History,
   LayoutDashboard,
+  Megaphone,
+  MessageCircle,
   Palette,
   ReceiptText,
   School,
@@ -49,10 +53,11 @@ const NAVIGATION = [
   {
     section: "teaching",
     items: [
-      // A family finds both on the page of the student.
+      // A family finds these on the page of the student.
       ...[
         { title: "attendance", path: "/attendance", icon: ClipboardCheck, permissions: ["attendance.take", "attendance.view"] },
         { title: "grades", path: "/grades", icon: ClipboardList, permissions: ["grades.enter", "grades.publish"] },
+        { title: "reportCards", path: "/report-cards", icon: FileBadge, permissions: ["reportcards.view"] },
       ].map((item) => ({ ...item, unless: ["self.children.view", "self.records.view"] })),
       {
         title: "attendanceReports",
@@ -61,6 +66,13 @@ const NAVIGATION = [
         permissions: ["attendance.reports.view"],
       },
       { title: "gradingSetup", path: "/grading", icon: SlidersHorizontal, permissions: ["grading.templates.manage"] },
+    ],
+  },
+  {
+    section: "communication",
+    items: [
+      { title: "announcements", path: "/announcements", icon: Megaphone, permissions: ["announcements.view"], schoolOnly: true },
+      { title: "messages", path: "/messages", icon: MessageCircle, permissions: ["messages.templates.manage"] },
     ],
   },
   {
@@ -99,6 +111,7 @@ const NAVIGATION = [
     items: [
       // The platform is not a school, so it has no school profile.
       { title: "school", path: "/settings/school", icon: School, permissions: ["Preferences"], schoolOnly: true },
+      { title: "export", path: "/settings/export", icon: Download, permissions: ["Preferences"], schoolOnly: true },
       { title: "appearance", path: "/settings/appearance", icon: Palette, permissions: ["Preferences"] },
       { title: "profile", path: "/profile", icon: UserCircle },
     ],

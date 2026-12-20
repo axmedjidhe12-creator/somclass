@@ -116,6 +116,10 @@ Applied after `verifyJWT` and `requirePasswordChange`:
 | `/api/grading` | GradingController | Templates and the names of results |
 | `/api/grades`, `/api/terms/:id/publish` | GradeController | State of all sheets, one sheet, submit, return, unlock, publish |
 | `/api/students/:id/attendance`, `/grades` | StudentController | One student, also for the family |
+| `/api/report-cards`, `/report-comments`, `/reports/class-analysis` | ReportCardController | Cards of a class or a student, comments, averages per subject |
+| `/api/messages` | MessageController | Message texts, one prepared message, the log |
+| `/api/announcements` | AnnouncementController | Notices for everyone, staff, parents or one class |
+| `/api/school/logo`, `/export/:dataset` | SchoolController | Logo; the school's own data as Excel |
 
 ---
 
@@ -224,6 +228,29 @@ through `/api/platform/schools`.
 - A missing score is not zero. The average counts only subjects with all scores.
 - `Clients.grade_bands` is null until a school names its own results; the app
   then shows the usual names in the user's language.
+
+---
+
+## Report cards
+
+- `utils/reportCards.js` builds a card from **published** grades only, also for
+  the office. The card is an A4 page in the browser; "Save as PDF" in the print
+  window makes the file.
+- Rank: the same average shares a rank and the next one is skipped (1, 2, 2, 4).
+  A student without an average has no rank; a card with missing scores is marked.
+  `Clients.show_rank` turns ranks off.
+- The class teacher writes one comment, the office the other.
+
+---
+
+## Messages
+
+- WhatsApp is opened on the user's own device with a prepared text; nothing is
+  sent by the server. `MessageLogs` keeps who opened it, for whom and when, not
+  the text, and cannot know whether "send" was pressed.
+- Default texts are in `utils/messageTexts.js`, in both languages. A school's own
+  text is a row in `MessageTemplates`; only the words listed for that message may
+  stand in braces.
 
 ---
 

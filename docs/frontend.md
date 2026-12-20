@@ -30,7 +30,9 @@ Features: `auth`, `schools`, `users`, `roles`, `audit`, `settings` (appearance),
 `academics` (years, classes, subjects), `students` (students, parents, import,
 promotion), `fees` (setup, invoices, payments, receipts, outstanding, reports),
 `attendance` (class sheet, reports, calendar of a student, holidays), `grading`
-(templates, sheets, publishing, grades of a student),
+(templates, sheets, publishing, grades of a student), `reports` (report cards,
+printing, class analysis), `messages` (WhatsApp dialog, texts, log),
+`announcements`,
 `profile`, `dashboard`, `notifications`, `landing`, `common`.
 
 ## Languages
@@ -73,6 +75,12 @@ if (await run(createUser(form), t("common.saved"))) navigate("/users");
 A grade sheet saves by itself (`features/grading/hooks/useScores.js`): 1.5 seconds
 after the last key, again every 10 seconds without internet, and once more when the
 page is left. What is typed stays on the screen until the API has it.
+
+Dates follow the school: `setCalendar` in `lib/format.js` switches `formatDate`
+between Gregorian and Ethiopian. Date inputs stay Gregorian.
+
+To write to a parent, use `MessageButton` from `features/messages`; do not build
+`wa.me` links in pages.
 
 ## Shared building blocks (`components/common/`)
 

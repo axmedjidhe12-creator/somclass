@@ -1,3 +1,4 @@
+const { Op } = require('sequelize');
 const db = require('../database');
 const User = require('../models/User');
 const { audit } = require('./audit');
@@ -10,7 +11,7 @@ const WINDOW_MS = 15 * 60_000;
 
 const isLocked = (user) => Boolean(user?.locked_until && user.locked_until > new Date());
 
-/** Counts a failure in one statement, so parallel guesses are all counted. */
+/** Counts a failure in one statement, so parallel guesses are all counted. True when this one locked the account. */
 async function recordFailure(user) {
   const now = new Date();
   await db.query(
@@ -22,8 +23,12 @@ async function recordFailure(user) {
   );
   await user.reload({ include: [] });
   if (user.failed_logins < MAX_FAILURES) return false;
-  await User.update({ failed_logins: 0, locked_until: new Date(Date.now() + WINDOW_MS) }, { where: { id: user.id } });
-  return true;
+  // Of parallel guesses that all reached the limit, only one locks the account
+  const [locked] = await User.update(
+    { failed_logins: 0, locked_until: new Date(Date.now() + WINDOW_MS) },
+    { where: { id: user.id, failed_logins: { [Op.gte]: MAX_FAILURES } } }
+  );
+  return locked === 1;
 }
 
 /**

@@ -59,7 +59,11 @@ export function AppSidebar({ ...props }) {
               className="data-[slot=sidebar-menu-button]:p-1.5!"
               render={<Link to="/dashboard" />}
             >
-              <GraduationCapIcon className="size-5!" />
+              {user?.school?.logo_url ? (
+                <img src={user.school.logo_url} alt="" className="size-6 shrink-0 rounded-sm bg-white object-contain" />
+              ) : (
+                <GraduationCapIcon className="size-5!" />
+              )}
               <span className="text-base font-semibold">{appName}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>

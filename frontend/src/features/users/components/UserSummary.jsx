@@ -6,7 +6,7 @@ import { UserAvatar } from "@/components/common/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 
 /** Photo, name, role and personal details; used for others and for oneself. */
-export function UserSummary({ user, children }) {
+export function UserSummary({ user, phone = user.phone, children }) {
   const { t } = useTranslation();
   const name = `${user.first_name} ${user.last_name}`.trim();
 
@@ -24,7 +24,7 @@ export function UserSummary({ user, children }) {
       </div>
       <div>
         <DetailRow label={t("form.username")} value={user.username} />
-        <DetailRow label={t("form.phone")} value={user.phone} />
+        <DetailRow label={t("form.phone")} value={phone} />
         <DetailRow label={t("form.email")} value={user.email} />
         <DetailRow label={t("form.gender")} value={t(user.gender === "Female" ? "common.female" : "common.male")} />
         <DetailRow label={t("form.dateOfBirth")} value={formatDate(user.date_of_birth)} />

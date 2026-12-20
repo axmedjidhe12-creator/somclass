@@ -2,7 +2,6 @@ const express = require('express');
 const { Op } = require('sequelize');
 const BillingPeriod = require('../models/BillingPeriod');
 const Class = require('../models/Class');
-const Client = require('../models/Client');
 const Enrollment = require('../models/Enrollment');
 const FeeItem = require('../models/FeeItem');
 const InvoiceLine = require('../models/InvoiceLine');
@@ -14,6 +13,7 @@ const verifyRoles = require('../middlewares/verifyRoles');
 const Roles = require('../roles');
 const { today, activeYear, nameOfUser, viewerOf, visibleStudentWhere } = require('../utils/academicHelpers');
 const { audit } = require('../utils/audit');
+const { letterhead } = require('../utils/brandingHelpers');
 const { fail, notFound } = require('../utils/errors');
 const {
   balancesOf,
@@ -176,15 +176,12 @@ route.get('/:id/receipt', verifyRoles(Roles.fee_paymentViewRoles), async (req, r
     order: [[{ model: PaymentAllocation, as: 'allocations' }, 'id', 'ASC']],
   });
   if (!payment) throw notFound();
-  const school = await Client.findByPk(schoolId, {
-    attributes: ['full_name', 'motto', 'phone', 'email', 'address', 'currency'],
-  });
   const office = viewerOf(req) === 'office';
   const parents = office ? await mainParents(schoolId, [payment.student_id]) : new Map();
   // On a cancelled receipt: what it had paid until then
   const counts = ({ reversed_at: reversed }) => reversed?.getTime() === payment.cancelled_at?.getTime();
   return res.json({
-    school,
+    school: await letterhead(req.tenant.school, req),
     id: payment.id,
     receipt_no: payment.receipt_no,
     status: payment.status,

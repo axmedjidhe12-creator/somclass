@@ -100,18 +100,23 @@ async function frequentAbsentees(school, { from, to, classIds, min }) {
   return rows.map(withRate);
 }
 
-/** The days of one student, oldest first. */
-async function studentDays(school, studentId, from, to) {
+/** The days of some students, oldest first: student id to [{ date, status, note }]. */
+async function daysOfStudents(school, studentIds, from, to) {
+  if (!studentIds.length) return new Map();
   const rows = await select(
     school,
-    `SELECT a.date, a.status, a.note FROM AttendanceRecords a
-     WHERE ${COUNTED} AND a.student_id = :studentId ORDER BY a.date, a.id`,
-    { from, to, studentId }
+    `SELECT a.student_id, a.date, a.status, a.note FROM AttendanceRecords a
+     WHERE ${COUNTED} AND a.student_id IN (:studentIds) ORDER BY a.date, a.id`,
+    { from, to, studentIds }
   );
   // After a move on the same day two classes have a record: the last one counts
-  const days = [...new Map(rows.map((row) => [row.date, row])).values()];
-  return days;
+  const days = new Map(studentIds.map((id) => [id, new Map()]));
+  for (const { student_id, ...day } of rows) days.get(student_id).set(day.date, day);
+  return new Map([...days].map(([id, own]) => [id, [...own.values()]]));
 }
+
+const studentDays = async (school, studentId, from, to) =>
+  (await daysOfStudents(school, [studentId], from, to)).get(studentId);
 //#endregion
 
-module.exports = { STATUSES, weekdayOf, closedOn, studentsOn, countDays, classRates, frequentAbsentees, studentDays };
+module.exports = { STATUSES, weekdayOf, closedOn, studentsOn, countDays, classRates, frequentAbsentees, daysOfStudents, studentDays };

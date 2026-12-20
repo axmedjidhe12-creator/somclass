@@ -1,4 +1,5 @@
 import { apiSlice } from "@/app/api/apiSlice";
+import { filled, saveAs } from "@/lib/download";
 
 const BASE = "/api/platform/schools";
 const CHANGED = ["Schools", "Audit", "Dashboard"];
@@ -35,6 +36,19 @@ export const schoolsApiSlice = apiSlice.injectEndpoints({
       query: (body) => ({ url: "/api/school", method: "PATCH", body }),
       invalidatesTags: ["School", "Attendance", "Grades", "Audit"],
     }),
+    // FormData with the file; without one the logo is removed
+    saveLogo: builder.mutation({
+      query: (body) => ({ url: "/api/school/logo", method: "PUT", body }),
+      invalidatesTags: ["School", "Audit"],
+    }),
+    exportData: builder.mutation({
+      query: ({ dataset, ...params }) => ({
+        url: `/api/school/export/${dataset}`,
+        params: filled(params),
+        responseHandler: saveAs(`somclass-${dataset}.xlsx`),
+      }),
+      invalidatesTags: ["Audit"],
+    }),
   }),
 });
 
@@ -48,4 +62,6 @@ export const {
   useResetAdminPasswordMutation,
   useGetOwnSchoolQuery,
   useUpdateOwnSchoolMutation,
+  useSaveLogoMutation,
+  useExportDataMutation,
 } = schoolsApiSlice;

@@ -10,7 +10,7 @@ const Client = require('../models/Client');
 const RefreshToken = require('../models/RefreshToken');
 const UserUpload = require('../models/UserUpload');
 const { audit } = require('./audit');
-const { getBrandingForClient } = require('./brandingHelpers');
+const { getBrandingForClient, logoUrl } = require('./brandingHelpers');
 const { resolveMediaUrl } = require('./r2Storage');
 
 const { PLATFORM_ID } = Client;
@@ -61,7 +61,15 @@ async function describeSession(req, user) {
       school:
         school.id === PLATFORM_ID
           ? null
-          : { id: school.id, code: school.code, name: school.full_name, currency: school.currency },
+          : {
+              id: school.id,
+              code: school.code,
+              name: school.full_name,
+              currency: school.currency,
+              language: school.language,
+              calendar: school.calendar,
+              logo_url: await logoUrl(school, req),
+            },
     },
     branding: await getBrandingForClient(school.id),
   };

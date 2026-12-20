@@ -10,6 +10,7 @@ import { FormDialog } from "@/components/common/FormDialog";
 import { PageContainer } from "@/components/common/PageContainer";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
+import { Phone } from "@/features/messages/components/MessageButton";
 import {
   useDeleteParentMutation,
   useGetParentQuery,
@@ -87,11 +88,7 @@ export default function ParentDetailPage() {
             <ContentPanel bodyClassName="py-2">
               <DetailRow
                 label={t("form.phone")}
-                value={
-                  <a href={`tel:${parent.phone}`} className="hover:underline">
-                    {parent.phone}
-                  </a>
-                }
+                value={<Phone phone={parent.phone} message={{ title: parent.full_name, parent_id: parent.id }} />}
               />
             </ContentPanel>
 

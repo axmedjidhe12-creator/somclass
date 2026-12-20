@@ -1,12 +1,8 @@
-import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
-import { MessageCircleIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { STATUSES, TONES } from "@/features/attendance/utils/statuses";
-import { selectCurrentUser } from "@/features/auth/store/authSlice";
-import { formatDate, whatsappLink } from "@/lib/format";
+import { MessageButton } from "@/features/messages/components/MessageButton";
 import { cn } from "@/lib/utils";
 
 export function AttendanceStatus({ status }) {
@@ -65,26 +61,13 @@ export function ClosedNotice({ closed }) {
   );
 }
 
-/** Opens WhatsApp with a message to the parent; the user sends it. kind: absent, late or often */
-export function TellParent({ kind, student, date }) {
+/** A message to the parent. about: { template, date } or, for often_absent, { template, from, to } */
+export function TellParent({ student, ...about }) {
   const { t } = useTranslation();
-  const school = useSelector(selectCurrentUser).school?.name;
   if (!student.parent) return null;
-  const text = t(`attendance.message.${kind}`, {
-    school,
-    parent: student.parent.name,
-    name: student.full_name,
-    date: formatDate(date),
-    count: student.absent,
-  });
   return (
-    <Button
-      variant="outline"
-      nativeButton={false}
-      render={<a href={whatsappLink(student.parent.phone, text)} target="_blank" rel="noreferrer" />}
-    >
-      <MessageCircleIcon />
+    <MessageButton message={{ title: student.parent.name, student_id: student.id, ...about }}>
       {t("attendance.tellParent")}
-    </Button>
+    </MessageButton>
   );
 }

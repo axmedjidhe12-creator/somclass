@@ -63,6 +63,11 @@ const GradesPage = page(() => import("@/features/grading/pages/GradesPage"));
 const GradeSheetPage = page(() => import("@/features/grading/pages/GradeSheetPage"));
 const GradingSetupPage = page(() => import("@/features/grading/pages/GradingSetupPage"));
 const StudentGradesPage = page(() => import("@/features/grading/pages/StudentGradesPage"));
+const ReportCardsPage = page(() => import("@/features/reports/pages/ReportCardsPage"));
+const PrintCardsPage = page(() => import("@/features/reports/pages/PrintCardsPage"));
+const MessagesPage = page(() => import("@/features/messages/pages/MessagesPage"));
+const AnnouncementsPage = page(() => import("@/features/announcements/pages/AnnouncementsPage"));
+const DataExportPage = page(() => import("@/features/schools/pages/DataExportPage"));
 const AuditPage = page(() => import("@/features/audit/pages/AuditPage"));
 const AppearancePage = page(() => import("@/features/settings/pages/AppearancePage"));
 const ProfilePage = page(() => import("@/features/profile/pages/ProfilePage"));
@@ -96,6 +101,9 @@ const APP_ROUTES = [
   ["/grades", GradesPage, "grades.enter", "grades.publish"],
   ["/grades/:classSubjectId", GradeSheetPage, "grades.enter", "grades.view"],
   ["/grading", GradingSetupPage, "grading.templates.manage"],
+  ["/report-cards", ReportCardsPage, "reportcards.view"],
+  ["/announcements", AnnouncementsPage, "announcements.view"],
+  ["/messages", MessagesPage, "messages.templates.manage"],
   ["/fees/payments/new", NewPaymentPage, "fees.payments.create"],
   ["/fees/payments", PaymentsPage, "fees.payments.view"],
   ["/fees/outstanding", OutstandingPage, "fees.invoices.view"],
@@ -112,6 +120,7 @@ const APP_ROUTES = [
   ["/roles/:id/edit", EditRolePage, "Edit Role"],
   ["/activity", AuditPage, "audit.view", "platform.audit.view"],
   ["/settings/school", OwnSchoolPage, "Preferences"],
+  ["/settings/export", DataExportPage, "Preferences"],
   ["/settings/appearance", AppearancePage, "Preferences"],
 ];
 
@@ -133,7 +142,15 @@ export default function AppRouter() {
 
         <Route element={<RequireAuth />}>
           <Route path="/auth/change-password" element={<ChangePasswordPage />} />
-          {/* Outside the layout: this page is made to be printed */}
+          {/* Outside the layout: these pages are made to be printed */}
+          <Route
+            path="/report-cards/print"
+            element={
+              <PermissionGuard permissions={["reportcards.view"]}>
+                <PrintCardsPage />
+              </PermissionGuard>
+            }
+          />
           <Route
             path="/fees/receipts/:id"
             element={

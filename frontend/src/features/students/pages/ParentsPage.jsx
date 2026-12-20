@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { Pager } from "@/components/common/Pager";
 import { SearchInput } from "@/components/common/SearchInput";
 import { Badge } from "@/components/ui/badge";
+import { Phone } from "@/features/messages/components/MessageButton";
 import { useGetParentsQuery } from "@/features/students/api/studentsApiSlice";
 
 const PAGE_SIZE = 20;
@@ -28,7 +29,13 @@ export default function ParentsPage() {
         </Link>
       ),
     },
-    { accessorKey: "phone", header: t("form.phone") },
+    {
+      accessorKey: "phone",
+      header: t("form.phone"),
+      cell: ({ row: { original: parent } }) => (
+        <Phone phone={parent.phone} message={{ title: parent.full_name, parent_id: parent.id }} />
+      ),
+    },
     {
       id: "children",
       header: t("parents.children"),

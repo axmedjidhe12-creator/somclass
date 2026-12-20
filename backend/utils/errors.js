@@ -58,6 +58,7 @@ const FAILURES = {
   INVALID_SCORE: [400, 'A score lies between 0 and the highest mark, in steps of 0.5.'],
   TEMPLATE_NOT_100: [400, 'The marks of a template must add up to exactly 100.'],
   INVALID_BANDS: [400, 'Give each grade its own lowest mark from 0 to 100. One of them must start at 0.'],
+  UNKNOWN_PLACEHOLDER: [400, 'The text has a {word} that this message cannot fill. Use only the ones listed.'],
   DATE_IN_FUTURE: [400, 'Attendance cannot be taken for a day to come.'],
 
   TERM_OUTSIDE_YEAR: [409, 'Terms must lie within the academic year.'],
@@ -100,6 +101,10 @@ const FAILURES = {
   GRADES_MISSING: [409, 'Enter grades first.'],
   GRADES_NOT_SUBMITTED: [409, 'These grades have not been submitted.'],
   GRADES_NOT_PUBLISHED: [409, 'These grades are not published.'],
+
+  NO_REPORT_CARD: [404, 'This student has no published grades yet, so there is no report card.'],
+  NO_PHONE: [409, 'There is no phone number to write to.'],
+  NOTHING_OWED: [409, 'This student owes nothing.'],
 
   NAME_TAKEN: [409, 'This name is already used.'],
   CODE_TAKEN: [409, 'This code is already used.'],

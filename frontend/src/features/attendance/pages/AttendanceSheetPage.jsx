@@ -131,7 +131,7 @@ function Sheet({ sheet }) {
                   )}
                   {/* A parent is only told what has been saved */}
                   {isAway(student.status) && mark.status === student.status ? (
-                    <TellParent kind={student.status} student={student} date={date} />
+                    <TellParent template={student.status} student={student} date={date} />
                   ) : null}
                 </div>
               )}

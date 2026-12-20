@@ -10,6 +10,7 @@ import { PageContainer } from "@/components/common/PageContainer";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Phone } from "@/features/messages/components/MessageButton";
 import { useGetUserQuery } from "@/features/users/api/usersApiSlice";
 import { UserSummary } from "@/features/users/components/UserSummary";
 import { useUserActions } from "@/features/users/components/useUserActions";
@@ -44,7 +45,10 @@ export default function UserDetailPage() {
         {(user) => (
           <>
             <ContentPanel title={t("users.basics")}>
-              <UserSummary user={user}>
+              <UserSummary
+                user={user}
+                phone={<Phone phone={user.phone} message={{ title: user.first_name, user_id: user.id }} />}
+              >
                 <DetailRow
                   label={t("users.lastLogin")}
                   value={formatDateTime(user.last_login_at) || t("users.never")}

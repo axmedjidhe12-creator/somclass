@@ -46,6 +46,14 @@ const Client = db.define('Client', {
       this.setDataValue('grade_bands', bands ? JSON.stringify(bands) : null);
     },
   },
+  // Of report cards, messages to parents and new accounts
+  language: { type: Sequelize.ENUM('en', 'so'), allowNull: false, defaultValue: 'so' },
+  // How dates are shown; they are stored in the Gregorian one (BR-20)
+  calendar: { type: Sequelize.ENUM('gregorian', 'ethiopian'), allowNull: false, defaultValue: 'gregorian' },
+  // On report cards
+  show_rank: { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: true },
+  // The logo, in UserUploads
+  logo_id: Sequelize.INTEGER,
   added_by: Sequelize.INTEGER,
   updated_by: Sequelize.INTEGER,
 });

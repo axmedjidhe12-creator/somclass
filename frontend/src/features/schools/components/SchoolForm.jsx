@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SchemaForm, buildInitialFormData } from "@/components/common/SchemaForm";
+import { LANGUAGES } from "@/i18n";
 
 const PROFILE = ["full_name", "motto", "phone", "email", "address"];
 const BILLING = ["receipt_prefix", "billing_cutoff_day"];
 const TEACHING = ["weekend_days", "pass_mark"];
+const DISPLAY = ["language", "calendar", "show_rank"];
 const PLATFORM = ["code", "currency"];
 const ADMIN = ["first_name", "last_name", "username", "admin_phone", "admin_email"];
 const CURRENCIES = ["ETB", "USD"];
@@ -15,7 +17,7 @@ const CURRENCIES = ["ETB", "USD"];
  */
 export function SchoolForm({ mode, school, submitting, submitLabel, onSubmit }) {
   const { t } = useTranslation();
-  const schoolFields = mode === "own" ? [...PROFILE, ...BILLING, ...TEACHING] : [...PLATFORM, ...PROFILE];
+  const schoolFields = mode === "own" ? [...PROFILE, ...BILLING, ...TEACHING, ...DISPLAY] : [...PLATFORM, ...PROFILE];
   const fields = mode === "create" ? [...schoolFields, ...ADMIN] : schoolFields;
   const [formData, setFormData] = useState(() =>
     buildInitialFormData(
@@ -67,6 +69,28 @@ export function SchoolForm({ mode, school, submitting, submitLabel, onSubmit }) 
       group: "teaching",
       required: true,
     },
+    language: {
+      type: "select",
+      label: t("schools.language"),
+      helperText: t("schools.languageHint"),
+      group: "display",
+      required: true,
+      options: LANGUAGES.map(({ code, label }) => ({ value: code, label })),
+    },
+    calendar: {
+      type: "select",
+      label: t("schools.calendar"),
+      helperText: t("schools.calendarHint"),
+      group: "display",
+      required: true,
+      options: ["gregorian", "ethiopian"].map((value) => ({ value, label: t(`schools.calendars.${value}`) })),
+    },
+    show_rank: {
+      type: "switch",
+      label: t("schools.showRank"),
+      helperText: t("schools.showRankHint"),
+      group: "display",
+    },
     currency: {
       type: "select",
       label: t("schools.currency"),
@@ -92,6 +116,7 @@ export function SchoolForm({ mode, school, submitting, submitLabel, onSubmit }) 
     { id: "school", name: t("schools.details") },
     { id: "billing", name: t("nav.fees") },
     { id: "teaching", name: t("nav.teaching") },
+    { id: "display", name: t("schools.display") },
     { id: "admin", name: t("schools.firstAdmin"), description: t("schools.firstAdminHint") },
   ];
 

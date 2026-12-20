@@ -183,6 +183,7 @@ async function issueLogin(req, kind, person) {
     role_id: ROLE_IDS[kind],
     password: await hashPassword(password),
     must_change_password: true,
+    language: req.tenant.school.language,
     added_by: req.user.id,
     updated_by: req.user.id,
   };

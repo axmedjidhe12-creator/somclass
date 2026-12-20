@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeftIcon, MessageCircleIcon, PrinterIcon } from "lucide-react";
+import { ArrowLeftIcon, PrinterIcon } from "lucide-react";
 import { AsyncContent } from "@/components/common/AsyncContent";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useGetReceiptQuery } from "@/features/fees/api/feesApiSlice";
-import { formatDate, formatMoney, whatsappLink } from "@/lib/format";
+import { MessageButton } from "@/features/messages/components/MessageButton";
+import { formatDate, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const SIZE_KEY = "somclass_receipt_size";
@@ -45,6 +46,7 @@ function Receipt({ receipt, size }) {
     >
       <style>{`@media print { @page { ${page} } html, body { background: #fff !important; } }`}</style>
       <header className="border-b border-dashed border-neutral-400 pb-3 text-center">
+        {receipt.school.logo_url ? <img src={receipt.school.logo_url} alt="" className="mx-auto mb-1 h-16 object-contain" /> : null}
         <h1 className="text-lg font-bold">{receipt.school.full_name}</h1>
         {receipt.school.motto ? <p className="italic">{receipt.school.motto}</p> : null}
         <p>{[receipt.school.address, receipt.school.phone].filter(Boolean).join(" · ")}</p>
@@ -112,19 +114,6 @@ export default function ReceiptPage() {
     setSize(value);
   };
 
-  const message = (receipt) => {
-    const money = (value) => formatMoney(value, receipt.school.currency);
-    const balance = Number(receipt.balance_after);
-    return t(balance > 0 ? "fees.receiptMessage" : "fees.receiptMessagePaid", {
-      school: receipt.school.full_name,
-      receipt: receipt.receipt_no,
-      name: receipt.student.full_name,
-      amount: money(receipt.amount),
-      date: formatDate(receipt.paid_on),
-      balance: money(Math.abs(balance)),
-    });
-  };
-
   return (
     <main className="min-h-svh bg-muted p-4 print:min-h-0 print:bg-white print:p-0">
       <AsyncContent query={query}>
@@ -141,14 +130,16 @@ export default function ReceiptPage() {
               </ToggleGroup>
               <div className="flex gap-2">
                 {receipt.parent && receipt.status === "valid" ? (
-                  <Button
-                    variant="outline"
-                    nativeButton={false}
-                    render={<a href={whatsappLink(receipt.parent.phone, message(receipt))} target="_blank" rel="noreferrer" />}
+                  <MessageButton
+                    message={{
+                      title: receipt.parent.name,
+                      template: "receipt",
+                      student_id: receipt.student.id,
+                      payment_id: receipt.id,
+                    }}
                   >
-                    <MessageCircleIcon />
                     WhatsApp
-                  </Button>
+                  </MessageButton>
                 ) : null}
                 <Button onClick={() => window.print()}>
                   <PrinterIcon />

@@ -1,4 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { setCalendar } from "@/lib/format";
 
 // The access token lives only here, in memory. What survives a reload is an
 // httpOnly cookie that scripts cannot read, plus this hint that it may exist.
@@ -27,6 +28,7 @@ const authSlice = createSlice({
       state.user = payload.user;
       state.token = payload.accessToken;
       state.status = "ready";
+      setCalendar(payload.user.school?.calendar);
       localStorage.setItem(SESSION_KEY, "1");
       localStorage.setItem(LOGIN_PATH_KEY, payload.user.school ? "/auth/login" : "/platform/login");
     },

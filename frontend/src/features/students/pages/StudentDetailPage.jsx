@@ -25,6 +25,7 @@ import {
   useTransferStudentMutation,
   useUpdateParentLinkMutation,
 } from "@/features/students/api/studentsApiSlice";
+import { Phone } from "@/features/messages/components/MessageButton";
 import { LoginPanel } from "@/features/students/components/LoginPanel";
 import { StudentStatus } from "@/features/students/components/StudentStatus";
 import { useLoginIssuer } from "@/features/students/components/useLoginIssuer";
@@ -38,13 +39,6 @@ const enrollmentsOf = ({ enrollments, class: current }) =>
     ...row,
     status: row.status === "active" && row.class.id !== current?.id ? "waiting" : row.status,
   }));
-
-/** Tapping the number on a phone calls it. */
-const PhoneLink = ({ phone }) => (
-  <a href={`tel:${phone}`} className="hover:underline">
-    {phone}
-  </a>
-);
 
 function StudentParents({ student, canManage, openForm }) {
   const { t } = useTranslation();
@@ -101,9 +95,13 @@ function StudentParents({ student, canManage, openForm }) {
                   </Link>
                   {parent.is_primary ? <Badge variant="secondary">{t("parents.primary")}</Badge> : null}
                 </p>
-                <p className="text-muted-foreground">
-                  {t(`parents.relation.${parent.relationship}`)} · <PhoneLink phone={parent.phone} />
-                </p>
+                <div className="flex flex-wrap items-center gap-x-1 text-muted-foreground">
+                  {t(`parents.relation.${parent.relationship}`)} ·{" "}
+                  <Phone
+                    phone={parent.phone}
+                    message={{ title: parent.full_name, student_id: student.id, parent_id: parent.id }}
+                  />
+                </div>
               </div>
               {canManage ? (
                 <RowActions

@@ -26,6 +26,7 @@ Start with [Getting started](docs/getting-started.md), then see the
 Complete: Phase 0 (template hardening), Phase 1 (schools, sign-in, users, roles,
 activity log, Somali and English), Phase 2 (academic years, classes, subjects,
 students, parents, Excel import, promotion), Phase 3 (fees, invoices, payments,
-receipts, outstanding list, reports) and Phase 4 (attendance, holidays, grading
-templates, grade entry, submission and publishing). The original rental code is
-kept under the git tag `hoyrent-original`.
+receipts, outstanding list, reports), Phase 4 (attendance, holidays, grading
+templates, grade entry, submission and publishing) and Phase 5 (report cards,
+dashboards, WhatsApp messages, announcements, logo and display settings, data
+export). The original rental code is kept under the git tag `hoyrent-original`.

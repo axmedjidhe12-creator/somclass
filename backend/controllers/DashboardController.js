@@ -7,10 +7,9 @@ const Term = require('../models/Term');
 const User = require('../models/User');
 const verifyRoles = require('../middlewares/verifyRoles');
 const Roles = require('../roles');
-const { activeYear, idsOf, viewerOf, visibleStudentWhere } = require('../utils/academicHelpers');
-const { balancesOf } = require('../utils/feeHelpers');
+const { activeYear, viewerOf } = require('../utils/academicHelpers');
+const { attendanceToday, countTeachers, familyCards, gradesMissing } = require('../utils/dashboardHelpers');
 const { feeOverview } = require('../utils/feeReports');
-const { fromCents } = require('../utils/money');
 const { scoped } = require('../utils/tenantScope');
 
 const route = express.Router();
@@ -50,29 +49,34 @@ route.get('/overview', verifyRoles(Roles.dashboard_viewRoles), async (req, res) 
 
   // Head counts are for the office, not for teachers, parents or students.
   const viewer = viewerOf(req);
-  if (viewer !== 'office') {
-    // For parents: what each child owes
-    let balances;
-    if (viewer === 'parent' && may('fees.invoices.view')) {
-      const children = await scoped(Student, schoolId).findAll({ where: await visibleStudentWhere(req) });
-      const owed = await balancesOf(schoolId, idsOf(children, 'id'));
-      balances = Object.fromEntries([...owed].map(([id, cents]) => [id, fromCents(cents)]));
-    }
-    return res.json({ scope: 'user', stats: {}, balances, ...period });
+  if (viewer === 'parent' || viewer === 'student') {
+    return res.json({ scope: 'user', stats: {}, students: await familyCards(req, term), ...period });
+  }
+  if (viewer === 'teacher') {
+    const [attendance, missing] = await Promise.all([
+      year && may('attendance.take') ? attendanceToday(req, year) : undefined,
+      term && may('grades.enter') ? gradesMissing(schoolId, term, req.user.id) : undefined,
+    ]);
+    return res.json({ scope: 'user', stats: {}, attendance, grades_missing: missing, ...period });
   }
 
   const count = (permission, Model, where) => (may(permission) ? scoped(Model, schoolId).count({ where }) : undefined);
-  const [students, withoutClass, classes, activeUsers, fees] = await Promise.all([
+  const [students, withoutClass, teachers, classes, activeUsers, fees, attendance, missing] = await Promise.all([
     count('students.view', Student, { status: 'active' }),
     may('students.view') && year ? countWithoutClass(schoolId, year) : undefined,
+    may('View Users') ? countTeachers(schoolId) : undefined,
     count('academics.classes.view', Class, { academic_year_id: year?.id ?? null }),
     count('View Users', User, { active: true }),
     may('fees.reports.view') ? feeOverview(schoolId, year) : undefined,
+    year && may('attendance.view') ? attendanceToday(req, year) : undefined,
+    term && may('grades.publish') ? gradesMissing(schoolId, term) : undefined,
   ]);
   return res.json({
     scope: 'school',
-    stats: { students, without_class: withoutClass, classes, active_users: activeUsers },
+    stats: { students, without_class: withoutClass, teachers, classes, active_users: activeUsers },
     fees,
+    attendance,
+    grades_missing: missing,
     ...period,
   });
 });

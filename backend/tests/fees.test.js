@@ -368,7 +368,8 @@ test('acceptance 14: a parent sees the fees of their own child and changes nothi
     expectFailure(await api('get', `/api/fees${path}`, parent), 403, 'FORBIDDEN');
   }
   const home = ok(await api('get', '/api/dashboard/overview', parent));
-  assert.deepEqual([home.balances, home.fees], [{ [students.Cali]: own.balance }, undefined]);
+  assert.deepEqual(home.students.map(({ id, balance }) => [id, balance]), [[students.Cali, own.balance]]);
+  assert.equal(home.fees, undefined);
 
   const teacher = await tokenFor('AAA', 'ahmed');
   expectFailure(await api('get', `/api/students/${students.Cali}/statement`, teacher), 403, 'FORBIDDEN');
