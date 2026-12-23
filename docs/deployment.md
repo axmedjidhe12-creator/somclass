@@ -37,7 +37,12 @@ echo 'somclass ALL=(root) NOPASSWD: /usr/bin/systemctl restart somclass' > /etc/
 Database: put two new passwords in `deploy/database-users.sql`, then
 `mysql < /srv/somclass/repo/deploy/database-users.sql`. The server works as
 `somclass_app`, which can only read and write rows; migrations and backups use
-`somclass_admin` (SEC-20).
+`somclass_admin` (SEC-20). Give the database enough memory, or many schools at
+once are slow:
+
+```bash
+cp /srv/somclass/repo/deploy/mysql/somclass.cnf /etc/mysql/mysql.conf.d/ && systemctl restart mysql
+```
 
 Settings, as the user `somclass`:
 
@@ -100,6 +105,11 @@ was), then prints the time of each page for an office user, a teacher and a
 parent, and for ten schools at once. It ends with `All fast enough` or names
 the pages that are not. It never touches `somclass_prod`. Afterwards:
 `DROP DATABASE somclass_prod_perf;`
+
+It also prints the database memory. If the data is larger, many schools at once
+are slow: see `deploy/mysql/somclass.cnf`. On a development PC with XAMPP
+(16 MB) one school is fast but ten at once are not; that says nothing about the
+server.
 
 ## A new version
 

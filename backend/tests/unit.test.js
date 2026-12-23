@@ -23,6 +23,9 @@ const validEnv = {
 
 test('env: accepts a complete configuration', () => {
   assert.equal(parseEnv(validEnv).PORT, 4100);
+  // An empty line in .env keeps the default
+  assert.equal(parseEnv({ ...validEnv, DB_POOL_MAX: '' }).DB_POOL_MAX, 5);
+  assert.equal(parseEnv({ ...validEnv, DB_POOL_MAX: '12' }).DB_POOL_MAX, 12);
 });
 
 test('env: rejects weak, malformed or missing values without printing them', () => {
@@ -32,6 +35,7 @@ test('env: rejects weak, malformed or missing values without printing them', () 
     DB_PASSWORD: '',
     DB_NAME: undefined,
     CORS_ORIGIN: '*',
+    DB_POOL_MAX: '0',
   };
   for (const [key, value] of Object.entries(cases)) {
     assert.throws(

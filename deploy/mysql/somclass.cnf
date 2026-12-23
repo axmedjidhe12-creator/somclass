@@ -1,0 +1,6 @@
+# /etc/mysql/mysql.conf.d/somclass.cnf, then: systemctl restart mysql
+[mysqld]
+# The data of all schools stays in memory instead of being read from the disk
+# again and again (100 schools of 1,000 students: about 1 GB in the first
+# months). On a server with 4 GB; with 8 GB use 4G.
+innodb_buffer_pool_size = 1536M

@@ -21,6 +21,8 @@ const schema = z
     DB_NAME: z.string().min(1),
     DB_USER: z.string().min(1),
     DB_PASSWORD: z.string().default(''),
+    // Connections the server keeps open; a dashboard asks several questions at once
+    DB_POOL_MAX: z.preprocess((value) => value || undefined, z.coerce.number().int().min(1).max(100).default(5)),
 
     ACCESS_TOKEN_SECRET: secret,
     ACCESS_TOKEN_EXPIRES_IN: duration.default('15m'),

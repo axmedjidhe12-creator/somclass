@@ -455,26 +455,45 @@ async function main() {
     );
   }
 
-  // Ten schools at the same time, each going through its office pages
-  const busy = [];
-  const others = Array.from({ length: Math.min(10, options.schools) }, (_, i) => codeOf(i + 1));
+  // Ten office users at the same time: first in one school, then in ten schools
   const general = (path) => path.replace(/[?&]yearId=\d+/, '');
   const pages = cases.filter(([who, , , method, path]) => who === 'office' && method === 'GET' && !/Id=|\/\d/.test(general(path)));
-  await Promise.all(
-    others.map(async (other) => {
-      const token = await login(other, 'maamule');
-      for (let round = 0; round < 3; round++) {
-        for (const [, name, , method, path, limit] of pages) busy.push([await timeOf(token, method, general(path)), limit, name]);
-      }
-    })
+  async function together(label, schools) {
+    const busy = [];
+    // Signed in first: checking a password is slow on purpose
+    const tokens = [];
+    for (const school of schools) tokens.push(await login(school, 'maamule'));
+    await Promise.all(
+      tokens.map(async (token) => {
+        for (let round = 0; round < 3; round++) {
+          for (const [, name, , method, path, limit] of pages) {
+            busy.push({ time: await timeOf(token, method, general(path)), limit, name, round });
+          }
+        }
+      })
+    );
+    const p95 = (rows) => Math.round(quantile(rows.map(({ time }) => time).sort((a, b) => a - b), 0.95));
+    const slow = busy.filter(({ time, limit }) => time > limit).length;
+    const slowest = [...busy].sort((a, b) => b.time - a.time).slice(0, 3).map(({ time, name }) => `${name} ${Math.round(time)} ms`);
+    console.log(
+      `\n${label}: ${busy.length} requests, p95 ${p95(busy)} ms (first round ${p95(busy.filter(({ round }) => !round))} ms, ` +
+        `later ${p95(busy.filter(({ round }) => round))} ms), ${slow} over their limit\nslowest: ${slowest.join(', ')}`
+    );
+    if (slow > busy.length * 0.05) failed++;
+  }
+  const crowd = Math.min(10, options.schools);
+  await together(`${crowd} users of ${code} at once`, Array(crowd).fill(code));
+  await together(`${crowd} schools at once`, Array.from({ length: crowd }, (_, i) => codeOf(i + 1)));
+  // Data larger than this is read from the disk again and again
+  const [[{ Value: memory }]] = await db.query("SHOW VARIABLES LIKE 'innodb_buffer_pool_size'");
+  const [[{ size }]] = await db.query(
+    'SELECT SUM(data_length + index_length) size FROM information_schema.tables WHERE table_schema = DATABASE()'
   );
-  const slow = busy.filter(([time, limit]) => time > limit).length;
-  const all = busy.map(([time]) => time).sort((a, b) => a - b);
-  const slowest = [...busy].sort((a, b) => b[0] - a[0]).slice(0, 3).map(([time, , name]) => `${name} ${Math.round(time)} ms`);
-  console.log(
-    `\n${others.length} schools at once: ${busy.length} requests, p50 ${Math.round(quantile(all, 0.5))} ms, p95 ${Math.round(quantile(all, 0.95))} ms, ${slow} over their limit\nslowest: ${slowest.join(', ')}`
-  );
-  if (slow > busy.length * 0.05) failed++;
+  const mb = (bytes) => `${Math.round(Number(bytes) / 1048576).toLocaleString('en')} MB`;
+  console.log(`\nDatabase memory (innodb_buffer_pool_size) ${mb(memory)}, data ${mb(size)}`);
+  if (Number(memory) < Number(size)) {
+    console.log('The data does not fit in the database memory: with many schools at once it is read from the disk again and again.');
+  }
 
   server.close();
   await db.close();
