@@ -1,20 +1,32 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
-import en from "./en";
-import so from "./so";
 
 export const LANGUAGES = [
   { code: "so", label: "Soomaali", short: "SO" },
   { code: "en", label: "English", short: "EN" },
 ];
 
+// Each language is its own file: a phone downloads the one it shows
+const FILES = { so: () => import("./so"), en: () => import("./en") };
+const NAMESPACES = ["translation", "roleNames", "permissionGroups", "permissions", "audit", "auditFields", "auditValues"];
+const files = {
+  type: "backend",
+  init() {},
+  read(language, namespace, done) {
+    FILES[language]().then(({ default: words }) => done(null, words[namespace]), (error) => done(error, true));
+  },
+};
+
 const STORAGE_KEY = "somclass_language";
 const stored = localStorage.getItem(STORAGE_KEY);
 
-i18n.use(initReactI18next).init({
-  resources: { en, so },
+/** Resolves when the first words are there. */
+export const ready = i18n.use(files).use(initReactI18next).init({
+  supportedLngs: LANGUAGES.map(({ code }) => code),
+  ns: NAMESPACES,
   lng: LANGUAGES.some(({ code }) => code === stored) ? stored : "so",
-  fallbackLng: "en",
+  // Both have the same keys (npm run lint checks it), so none falls back
+  fallbackLng: false,
   interpolation: { escapeValue: false }, // React already escapes
 });
 
@@ -22,7 +34,7 @@ const apply = (language) => {
   document.documentElement.lang = language;
   localStorage.setItem(STORAGE_KEY, language);
 };
-apply(i18n.language);
+apply(LANGUAGES.some(({ code }) => code === stored) ? stored : "so");
 i18n.on("languageChanged", apply);
 
 /** Names that come from the API as keys with dots in them. */

@@ -1160,8 +1160,16 @@ export default {
       home: "Home",
     },
 
+    guide: {
+      title: "{{appName}} guide",
+      subtitle: "Short steps for every task. Choose the part that is your work.",
+      contents: "Parts of the guide",
+      menu: "User guide",
+      ask: "Ask for help",
+    },
+
     landing: {
-      nav: { home: "Home", features: "Features", faq: "Questions", contact: "Contact", about: "About us", privacy: "Privacy", terms: "Terms" },
+      nav: { home: "Home", features: "Features", faq: "Questions", contact: "Contact", about: "About us", privacy: "Privacy", terms: "Terms", guide: "Guide" },
       tagline: "Run your whole school",
       taglineAccent: "from one place.",
       intro: "Students, fees, attendance, grades and report cards for schools in Jigjiga and the Somali Region.",
@@ -1175,6 +1183,14 @@ export default {
         grades: { title: "Grades and report cards", text: "Teachers enter marks, the school approves, parents see the results." },
         messages: { title: "WhatsApp messages", text: "Prepared reminders and notices to parents in Somali and English." },
         separate: { title: "Separate for every school", text: "Each school works in its own space and sees only its own data." },
+      },
+      screenshot: "The SOMclass dashboard of an example school",
+      stepsTitle: "How to start",
+      steps: {
+        contact: { title: "Contact us", text: "Write on WhatsApp. We show you an example school." },
+        lists: { title: "Your student lists", text: "Send them in Excel or on paper. We help you bring them in." },
+        train: { title: "Training", text: "We show the administrator, the accountant and the teachers their own part." },
+        daily: { title: "Begin", text: "Your school can record attendance and fees the same day." },
       },
       faqTitle: "Frequently asked questions",
       faq: {

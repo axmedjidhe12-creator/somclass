@@ -20,8 +20,9 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { supportWhatsAppUrl } from "@/config/contact"
 import { initials as getInitials } from "@/lib/format"
-import { EllipsisVerticalIcon, CircleUserRoundIcon, LogOutIcon } from "lucide-react"
+import { BookOpenIcon, CircleUserRoundIcon, EllipsisVerticalIcon, LogOutIcon, MessageCircleIcon } from "lucide-react"
 
 export function NavUser({
   user,
@@ -79,6 +80,15 @@ export function NavUser({
               <DropdownMenuItem onClick={() => navigate("/profile")}>
                 <CircleUserRoundIcon />
                 {t("nav.profile")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate("/guide")}>
+                <BookOpenIcon />
+                {t("guide.menu")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                render={<a href={supportWhatsAppUrl()} target="_blank" rel="noreferrer" />}>
+                <MessageCircleIcon />
+                {t("guide.ask")}
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

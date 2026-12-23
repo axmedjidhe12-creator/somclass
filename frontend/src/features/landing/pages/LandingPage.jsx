@@ -3,7 +3,6 @@ import {
   ArrowRight,
   CalendarCheck,
   FileText,
-  GraduationCap,
   MessageCircle,
   ReceiptText,
   ShieldCheck,
@@ -24,10 +23,11 @@ const FEATURES = [
   { key: "messages", icon: MessageCircle },
   { key: "separate", icon: ShieldCheck },
 ];
+const STEPS = ["contact", "lists", "train", "daily"];
 const FAQS = ["who", "account", "equipment"];
 
 export default function LandingPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const appName = useAppName();
   const demoUrl = supportWhatsAppUrl(t("landing.demoMessage", { appName }));
 
@@ -52,9 +52,13 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="hidden aspect-4/3 w-full items-center justify-center rounded-2xl bg-primary/10 lg:flex">
-            <GraduationCap className="size-24 text-primary/40" />
-          </div>
+          <img
+            src={`/guide/${i18n.language}/dashboard.webp`}
+            alt={t("landing.screenshot")}
+            width={1200}
+            height={750}
+            className="h-auto w-full rounded-2xl border shadow-lg"
+          />
         </div>
       </section>
 
@@ -70,6 +74,21 @@ export default function LandingPage() {
               <p className="mt-2 text-sm text-muted-foreground">{t(`landing.features.${key}.text`)}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section className="border-t">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+          <h2 className="mb-8 text-2xl font-semibold tracking-tight">{t("landing.stepsTitle")}</h2>
+          <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map((key, index) => (
+              <li key={key}>
+                <span className="text-3xl font-bold text-primary/30">{index + 1}</span>
+                <h3 className="mt-2 font-semibold">{t(`landing.steps.${key}.title`)}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{t(`landing.steps.${key}.text`)}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 

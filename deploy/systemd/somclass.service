@@ -1,0 +1,22 @@
+[Unit]
+Description=SOMclass API
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+User=somclass
+WorkingDirectory=/srv/somclass/current/backend
+ExecStart=/usr/bin/node server.js
+Environment=NODE_ENV=production
+Restart=always
+RestartSec=3
+TimeoutStopSec=15
+MemoryMax=1500M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/srv/somclass/shared/files
+
+[Install]
+WantedBy=multi-user.target

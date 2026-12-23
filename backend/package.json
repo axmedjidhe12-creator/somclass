@@ -10,7 +10,13 @@
     "db:status": "node scripts/migrate.js status",
     "db:seed": "node scripts/seed.js",
     "lint": "eslint .",
-    "test": "node --test --test-concurrency=1 \"tests/*.test.js\""
+    "test": "node --test --test-concurrency=1 \"tests/*.test.js\"",
+    "backup": "node scripts/backup.js create",
+    "backup:check": "node scripts/backup.js check",
+    "backup:restore": "node scripts/backup.js restore",
+    "alert:test": "node -e \"require('./utils/alert').alert('test message').then((sent) => console.log(sent ? 'sent' : 'NOT sent'))\"",
+    "db:demo": "node scripts/demo.js",
+    "perf": "node scripts/perf.js"
   },
   "keywords": [],
   "author": "",
@@ -31,6 +37,7 @@
     "mysql2": "^3.22.5",
     "read-excel-file": "^9.3.29",
     "sequelize": "^6.37.8",
+    "sharp": "^0.35.6",
     "umzug": "^3.8.3",
     "write-excel-file": "^4.1.20",
     "zod": "^4.6.7"

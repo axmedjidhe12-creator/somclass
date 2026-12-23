@@ -1,0 +1,10 @@
+[Unit]
+Description=SOMclass backup, every night
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 Africa/Addis_Ababa
+# The server was off at 02:00: do it when it is back
+Persistent=true
+
+[Install]
+WantedBy=timers.target

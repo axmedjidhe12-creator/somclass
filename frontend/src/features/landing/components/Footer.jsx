@@ -6,6 +6,7 @@ import { useAppName } from "@/hooks/useBranding";
 const FOOTER_LINKS = [
   { label: "about", to: "/about" },
   { label: "contact", to: "/contact" },
+  { label: "guide", to: "/guide" },
   { label: "privacy", to: "/privacy" },
   { label: "terms", to: "/terms" },
 ];
@@ -16,7 +17,7 @@ export default function Footer() {
   const appName = useAppName();
 
   return (
-    <footer className="border-t bg-muted/30">
+    <footer className="border-t bg-muted/30 print:hidden">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-2 font-semibold text-foreground">
           <GraduationCap className="size-5 text-primary" />

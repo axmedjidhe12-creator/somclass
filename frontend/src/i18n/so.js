@@ -1159,8 +1159,16 @@ export default {
       home: "Bogga hore",
     },
 
+    guide: {
+      title: "Hagaha {{appName}}",
+      subtitle: "Tallaabooyin gaagaaban oo shaqo kasta ah. Qaybta shaqadaada dooro.",
+      contents: "Qaybaha hagaha",
+      menu: "Hagaha isticmaalka",
+      ask: "Caawimo weydiiso",
+    },
+
     landing: {
-      nav: { home: "Bogga hore", features: "Adeegyada", faq: "Su'aalaha", contact: "Nala soo xidhiidh", about: "Nagu saabsan", privacy: "Asturnaanta", terms: "Shuruudaha" },
+      nav: { home: "Bogga hore", features: "Adeegyada", faq: "Su'aalaha", contact: "Nala soo xidhiidh", about: "Nagu saabsan", privacy: "Asturnaanta", terms: "Shuruudaha", guide: "Hagaha" },
       tagline: "Dugsigaaga oo dhan",
       taglineAccent: "hal meel ka maamul.",
       intro: "Ardayda, lacagta, xaadiriska, dhibcaha iyo natiijooyinka dugsiyada Jigjiga iyo Deegaanka Soomaalida.",
@@ -1174,6 +1182,14 @@ export default {
         grades: { title: "Dhibcaha iyo natiijooyinka", text: "Macallinku wuu geliyaa, dugsigu wuu ansixiyaa, waalidkuna wuu arkaa." },
         messages: { title: "Fariimaha WhatsApp", text: "Xusuusin iyo ogeysiis diyaarsan oo waalidka loo diro, Soomaali iyo Ingiriisi." },
         separate: { title: "Dugsi kasta gooni", text: "Dugsi kasta meeshiisa ayuu ka shaqeeyaa, xogtiisa oo keliyana wuu arkaa." },
+      },
+      screenshot: "Guudmarka SOMclass ee dugsi tusaale ah",
+      stepsTitle: "Sida loo bilaabo",
+      steps: {
+        contact: { title: "Nala soo xidhiidh", text: "WhatsApp ku soo dir. Waxaan ku tusaynaa dugsi tusaale ah." },
+        lists: { title: "Liiska ardayda", text: "Excel ama warqad noogu soo dir. Waan ku caawinaynaa gelinta." },
+        train: { title: "Tababarka shaqaalaha", text: "Maamulaha, xisaabiyaha iyo macallimiinta mid kasta shaqadiisa ayaan baraynaa." },
+        daily: { title: "Bilow", text: "Dugsigu isla maalintaas ayuu xaadiriska iyo lacagta ku qori karaa." },
       },
       faqTitle: "Su'aalaha badanaa la is weydiiyo",
       faq: {

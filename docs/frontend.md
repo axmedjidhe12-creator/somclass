@@ -82,6 +82,14 @@ between Gregorian and Ethiopian. Date inputs stay Gregorian.
 To write to a parent, use `MessageButton` from `features/messages`; do not build
 `wa.me` links in pages.
 
+Each language is its own file (`i18n/so.js`, `i18n/en.js`), loaded when it is
+shown. The user guide (`/guide`) lives in `features/guide/content/`; its pictures
+are in `public/guide/<language>/`.
+They are taken from the demo school (`npm run db:demo`) in the light theme: office
+pages at 1200×750, phone pages (login, attendance, payment, parent) at 360×640
+with double pixel density, saved as WebP at quality 82 under the same name in
+both languages. Retake them when a page they show changes.
+
 ## Shared building blocks (`components/common/`)
 
 | Component | Use |

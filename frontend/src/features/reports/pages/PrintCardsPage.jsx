@@ -10,12 +10,18 @@ import { ReportCards } from "@/features/reports/components/ReportCard";
 import { useBranding } from "@/hooks/useBranding";
 import { LANGUAGES } from "@/i18n";
 
+/** The cards can be in another language than the app. */
+function CardsIn({ language, ...props }) {
+  const { t } = useTranslation("translation", { lng: language });
+  return <ReportCards {...props} t={t} />;
+}
+
 /**
  * Report cards as they are printed, or saved as one PDF from the print window:
  * ?student=5&term=2 for one, ?class=1&term=2 for a whole class.
  */
 export default function PrintCardsPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const studentId = params.get("student");
   const classId = params.get("class");
@@ -66,7 +72,7 @@ export default function PrintCardsPage() {
               </div>
               <p className="mx-auto mb-4 max-w-[186mm] text-sm text-muted-foreground print:hidden">{t("reports.printHint")}</p>
               <div className="flex flex-col gap-6 print:block" lang={language}>
-                <ReportCards data={data} color={color} t={i18n.getFixedT(language)} />
+                <CardsIn language={language} data={data} color={color} />
               </div>
             </>
           );

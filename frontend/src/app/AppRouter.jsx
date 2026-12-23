@@ -15,6 +15,7 @@ const AboutPage = page(() => import("@/features/landing/pages/AboutPage"));
 const ContactPage = page(() => import("@/features/landing/pages/ContactPage"));
 const PrivacyPage = page(() => import("@/features/landing/pages/PrivacyPage"));
 const TermsPage = page(() => import("@/features/landing/pages/TermsPage"));
+const GuidePage = page(() => import("@/features/guide/pages/GuidePage"));
 const LoginPage = page(() => import("@/features/auth/pages/LoginPage"));
 const ChangePasswordPage = page(() => import("@/features/auth/pages/ChangePasswordPage"));
 const DashboardPage = page(() => import("@/features/dashboard/pages/DashboardPage"));
@@ -133,6 +134,7 @@ export default function AppRouter() {
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
+        <Route path="/guide" element={<GuidePage />} />
 
         <Route element={<RequireGuest />}>
           <Route path="/auth/login" element={<LoginPage key="school" />} />

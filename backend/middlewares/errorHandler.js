@@ -1,5 +1,6 @@
 const { env } = require('../config/env');
 const { translateDatabaseError } = require('../utils/errors');
+const { alert } = require('../utils/alert');
 const logger = require('../utils/logger');
 
 // eslint-disable-next-line no-unused-vars -- Express recognises error handlers by their 4 arguments
@@ -14,6 +15,12 @@ const errorHandler = (error, req, res, next) => {
     error: err.message,
     stack: expected ? undefined : err.stack,
   });
+
+  // The message itself can hold personal data, so only the place goes out
+  if (!expected) {
+    const place = req.originalUrl.split('?')[0].replace(/\d+/g, ':id');
+    alert(`error ${status} in ${req.method} ${place}. Search the log for "request failed".`);
+  }
 
   const showMessage = expected || env.NODE_ENV !== 'production';
   res.status(status).json({

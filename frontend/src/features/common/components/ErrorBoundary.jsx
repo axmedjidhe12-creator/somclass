@@ -1,5 +1,6 @@
 import React from "react";
 import i18n from "@/i18n";
+import { reportCrash } from "@/lib/reportCrash";
 import ErrorPage from "../pages/ErrorPage";
 
 class ErrorBoundary extends React.Component {
@@ -14,6 +15,7 @@ class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error("ErrorBoundary caught an error", error, errorInfo);
+    reportCrash(error);
   }
 
   render() {

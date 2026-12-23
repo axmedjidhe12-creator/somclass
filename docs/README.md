@@ -16,6 +16,10 @@ Technical documentation for SOMclass.
 
 6. **[Architecture](architecture.md)** — High-level diagrams, tenant model, and end-to-end request flows.
 
+7. **[Deployment & operations](deployment.md)** — The server, releases, backups and restores, monitoring, and the launch checklist.
+
+8. **[Qorshaha dugsiga ugu horreeya](pilot-plan.md)** — (Somali) Bringing the first school in: decisions, training and 30 days of daily use.
+
 ## Who this is for
 
 - Developers onboarding to the codebase

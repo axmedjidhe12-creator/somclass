@@ -14,6 +14,7 @@ const NAV_LINKS = [
   { key: "home", href: "/#home" },
   { key: "features", href: "/#features" },
   { key: "faq", href: "/#faq" },
+  { key: "guide", href: "/guide" },
   { key: "contact", href: "/contact" },
 ];
 
@@ -35,7 +36,7 @@ export default function Navbar() {
   ));
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur print:hidden">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
         <Link to="/" className="flex items-center gap-2 font-semibold text-foreground">
           <GraduationCap className="size-5 text-primary" />

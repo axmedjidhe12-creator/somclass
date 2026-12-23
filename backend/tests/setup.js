@@ -23,6 +23,11 @@ const { hashPassword } = require('../utils/passwordPolicy');
 
 const ORIGIN = 'http://localhost:5180';
 const PASSWORD = 'galab-wanaagsan';
+// A real picture, the smallest there is
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64'
+);
 
 async function resetDatabase() {
   await migrator.down({ to: 0 });
@@ -90,5 +95,5 @@ async function createSchools() {
 
 module.exports = {
   app, db, api, login, platformLogin, cookieOf, refresh, tokenFor,
-  resetDatabase, seedAll, createSchools, createUser, ORIGIN, PASSWORD,
+  resetDatabase, seedAll, createSchools, createUser, ORIGIN, PASSWORD, PNG,
 };

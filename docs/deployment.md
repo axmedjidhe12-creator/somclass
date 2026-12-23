@@ -1,0 +1,177 @@
+# Deployment and operations
+
+How SOMclass runs for real schools: one Linux server, nightly backups kept
+outside it, and alerts when something breaks. Everything here is free except
+the server, the domain and the backup storage (a few cents a month).
+
+Replace `somclass.com` with the real domain everywhere, also in
+`deploy/nginx/*.conf`.
+
+## What you need
+
+| What | Suggestion | Why |
+|------|------------|-----|
+| A server | Ubuntu 24.04, 2 vCPU, 4 GB RAM, always on (no sleeping tier) | API, database and web app (NFR-08) |
+| A domain | `somclass.com`, with A records for `@`, `www`, `app` and `api` pointing at the server | HTTPS |
+| Backup storage | A **private** bucket on Cloudflare R2 or any S3 service, not the public bucket of the photos | Backups outside the server (NFR-09) |
+| Alerts | A Telegram bot and a chat, or a Slack webhook | Errors, crashes and failed backups |
+| Uptime monitor | UptimeRobot (free), checking `https://api.somclass.com/api/health` every 5 minutes | Tells you when the site is down |
+| Backup monitor | healthchecks.io (free), one check, daily, 2 hours grace | Tells you when a backup did *not* happen |
+
+## Server setup (once)
+
+As root:
+
+```bash
+apt update && apt install -y nginx mysql-server git curl certbot python3-certbot-nginx
+curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt install -y nodejs
+timedatectl set-timezone Africa/Addis_Ababa
+
+adduser --disabled-password --gecos "" somclass
+mkdir -p /srv/somclass/{releases,shared/files/uploads/temp,shared/files/backups}
+git clone <repository-url> /srv/somclass/repo
+chown -R somclass: /srv/somclass
+echo 'somclass ALL=(root) NOPASSWD: /usr/bin/systemctl restart somclass' > /etc/sudoers.d/somclass
+```
+
+Database: put two new passwords in `deploy/database-users.sql`, then
+`mysql < /srv/somclass/repo/deploy/database-users.sql`. The server works as
+`somclass_app`, which can only read and write rows; migrations and backups use
+`somclass_admin` (SEC-20).
+
+Settings, as the user `somclass`:
+
+```bash
+cp /srv/somclass/repo/backend/.env.example /srv/somclass/shared/backend.env
+echo "VITE_API_URL=https://api.somclass.com" > /srv/somclass/shared/frontend.env
+chmod 600 /srv/somclass/shared/backend.env
+```
+
+In `backend.env`: `NODE_ENV=production`, `DB_NAME=somclass_prod`, the two
+database users, a new `ACCESS_TOKEN_SECRET`, `DEFAULT_ADMIN_PASSWORD`,
+`CORS_ORIGIN=https://somclass.com`, `RATE_LIMITING=true`, `BACKUP_KEY`, the
+`BACKUP_S3_*` values, `BACKUP_PING_URL` and `ALERT_WEBHOOK_URL`. The file
+explains each one. The server refuses to start with unsafe values and says
+which.
+
+**Keep a copy of `BACKUP_KEY` outside the server** (a password manager).
+Without it no backup can be read.
+
+Services, as root:
+
+```bash
+cp /srv/somclass/repo/deploy/systemd/* /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable somclass somclass-backup.timer somclass-backup-check.timer
+cp /srv/somclass/repo/deploy/release.sh /srv/somclass/release.sh
+sudo -u somclass /srv/somclass/release.sh        # first version
+systemctl start somclass-backup.timer somclass-backup-check.timer
+
+ln -s /srv/somclass/current/deploy/nginx/somclass.conf /etc/nginx/sites-enabled/somclass
+rm /etc/nginx/sites-enabled/default
+nginx -t && systemctl reload nginx
+certbot --nginx -d somclass.com -d www.somclass.com -d app.somclass.com -d api.somclass.com
+```
+
+Then, in this order:
+
+1. Sign in at `https://somclass.com/platform/login` as `admin` and change the password.
+2. `cd /srv/somclass/current/backend && npm run alert:test`: the message must arrive.
+3. `npm run backup` then `npm run backup:check`: both must end without an error.
+4. Add the uptime and backup monitors.
+5. For demonstrations: `npm run db:demo` makes the school `DEMO` with invented
+   people. It prints one password for all its accounts. Better on a separate
+   staging server than among real schools.
+6. The speed test below, before the first school starts.
+
+## Speed test
+
+The specification asks for 100 schools of 1,000 students on one server, lists
+under 500 ms and dashboards under 1 s (NFR-01, NFR-06). On the new server, as
+the `somclass` user:
+
+```bash
+cd /srv/somclass/current/backend && npm run perf
+```
+
+It makes the database `somclass_prod_perf` with the admin user, fills it with
+invented schools (an hour or more the first time; stopped, it goes on where it
+was), then prints the time of each page for an office user, a teacher and a
+parent, and for ten schools at once. It ends with `All fast enough` or names
+the pages that are not. It never touches `somclass_prod`. Afterwards:
+`DROP DATABASE somclass_prod_perf;`
+
+## A new version
+
+```bash
+sudo -u somclass /srv/somclass/release.sh          # newest main
+sudo -u somclass /srv/somclass/release.sh v1.3     # a tag
+```
+
+It builds the version next to the live one, takes a backup, runs the
+migrations, switches over and waits until `/api/health` answers with the new
+release. If it does not, it goes back to the previous version by itself.
+Afterwards: sign in, open the dashboard and record a payment in the demo school
+(spec 14.2, step 4).
+
+### Rollback
+
+`/srv/somclass/release.sh --back` starts the previous version again. The
+database keeps the newer tables; this is fine as long as migrations only add
+things, which is the rule here. When a migration changed data, restore the
+backup that the release took (it is the newest before the release time).
+
+## Backups
+
+| When | What | Kept |
+|------|------|------|
+| Every night 02:00 | Database (`mysqldump`), and the photos when they are on this server | 30 days in the bucket, 7 on the server |
+| Every release | The same, before the migrations | as above |
+| 1st of every month | `backup:check` restores the newest backup into a scratch database and counts its rows | — |
+
+Files are gzip-compressed and encrypted with AES-256-GCM (`utils/backup.js`).
+The nightly run opens `BACKUP_PING_URL` when it succeeded and sends an alert
+when it failed. `journalctl -u somclass-backup` shows the details.
+
+### Restore after losing the server (RTO 4 hours)
+
+1. Set up a new server as above, with the same `backend.env` (and `BACKUP_KEY`).
+2. Download the newest `somclass-database-*.enc` from the bucket into
+   `/srv/somclass/shared/files/backups/`.
+3. `npm run backup:restore -- /srv/somclass/shared/files/backups/<file> somclass_prod`
+   (it refuses a database that is not empty).
+4. Photos: `node scripts/backup.js photos <uploads file> /srv/somclass/shared/files/uploads`.
+5. `systemctl restart somclass`, sign in and check a school.
+
+At most one day of work is lost (RPO 24 hours). Tell the schools which day to
+enter again.
+
+## Monitoring
+
+- `GET /api/health`: 200 `{"status":"ok","release":"…"}` when the API and the
+  database answer, 503 otherwise. No login needed; it shows nothing else.
+- Alerts (`utils/alert.js`) for: errors 500, a crash of the server, a crash of
+  the web app in someone's browser, a failed backup or restore check. The same
+  message goes out at most once in 10 minutes and never carries names, phone
+  numbers or request bodies.
+- Logs: `journalctl -u somclass` (one JSON line per request, with `requestId`).
+  A user who sees an error can read its request id in the browser's network tab.
+
+## Checklist before the first school (spec 14.3)
+
+| Item | How it is met | Check |
+|------|---------------|-------|
+| Dev endpoints not mounted | Removed in Phase 0; tested | `npm test` (api.test.js) |
+| Default admin password changed | `must_change_password` on the first admin | Sign in once |
+| Strong unique JWT secret | Server refuses < 64 characters and the example | Starts |
+| CORS origin and cookie | `CORS_ORIGIN` must be `https://` in production; cookie `Secure`, `SameSite=Strict` | Starts |
+| HTTPS + HSTS | certbot; HSTS from helmet (API) and `security-headers.conf` (web) | `curl -I https://somclass.com` |
+| DB user without DROP/GRANT | `somclass_app`; server refuses `root` in production | `deploy/database-users.sql` |
+| Backups running, restore tested | Timers above | `npm run backup:check` |
+| Error tracking and uptime | Alerts, UptimeRobot, healthchecks.io | `npm run alert:test` |
+| Rate limits | `RATE_LIMITING=true` required in production; failed logins limited always | Starts |
+| Database named somclass | `somclass_prod` | `.env` |
+
+If Cloudflare's proxy is put in front of the server, `X-Forwarded-For` holds
+Cloudflare's address: change `trust proxy` in `app.js` and the nginx
+`proxy_set_header` line, or the limits per address will hit everyone at once.

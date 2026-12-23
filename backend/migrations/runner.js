@@ -22,6 +22,15 @@ const migrator = new Umzug({
   logger: undefined,
 });
 
-const pendingMigrations = async () => (await migrator.pending()).map((migration) => migration.name);
+/** Reads only: the server's database user may not create the table umzug asks for. */
+async function pendingMigrations() {
+  const applied = await db
+    .query('SELECT name FROM SequelizeMeta', { type: db.QueryTypes.SELECT })
+    .catch((err) => {
+      if (err.parent?.code === 'ER_NO_SUCH_TABLE') return [];
+      throw err;
+    });
+  return files.filter((file) => !applied.some(({ name }) => name === file));
+}
 
 module.exports = { migrator, pendingMigrations };

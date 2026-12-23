@@ -51,6 +51,15 @@ npm run dev          # http://localhost:5180
 3. Sign in as that administrator at http://localhost:5180/auth/login with the
    school code.
 
+## A school to look at
+
+```bash
+cd backend && npm run db:demo
+```
+
+Makes the school `DEMO` with classes, students, fees, attendance and grades,
+and prints one password for all its accounts.
+
 ## After pulling new code
 
 ```bash

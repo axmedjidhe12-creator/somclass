@@ -1,4 +1,4 @@
-const { db, api, tokenFor, resetDatabase, createSchools, createUser } = require('./setup');
+const { db, api, tokenFor, resetDatabase, createSchools, createUser, PNG } = require('./setup');
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { default: readXlsx } = require('read-excel-file/node');
@@ -369,12 +369,11 @@ test('dates in the Ethiopian calendar', () => {
 test('logo, language and calendar of the school', async () => {
   const send = (content, who = 'admin') => api('put', '/api/school/logo', as(who)).attach('file', content, 'logo.png');
   expectFailure(await send(Buffer.from('<svg onload="alert(1)"/>')), 400, 'INVALID_IMAGE');
-  const png = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(20)]);
-  expectFailure(await send(png, 'teacher'), 403, 'FORBIDDEN');
+  expectFailure(await send(PNG, 'teacher'), 403, 'FORBIDDEN');
   // Each test request has its own port, so compare the paths
   const pathOf = (url) => new URL(url).pathname;
-  const path = pathOf(ok(await send(png)).logo_url);
-  assert.match(path, /\.png$/);
+  const path = pathOf(ok(await send(PNG)).logo_url);
+  assert.match(path, /\.webp$/);
   assert.equal(pathOf(ok(await get('/api/school')).logo_url), path);
   assert.equal(pathOf((await cardsOf()).school.logo_url), path);
   assert.equal(ok(await get('/api/school', 'other')).logo_url, null);

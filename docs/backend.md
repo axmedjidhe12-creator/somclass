@@ -86,6 +86,8 @@ Routes are registered in layers in `app.js`:
 | POST | `/api/auth/login`, `/api/auth/platform/login` | Sign in to a school, or to the platform |
 | POST | `/api/auth/refresh`, `/api/auth/logout` | By refresh cookie |
 | GET | `/api/branding/public` | SOMclass's own look |
+| GET | `/api/health` | For the uptime monitor; also checks the database |
+| POST | `/api/client-errors` | A crash of the web app; 10 a minute per address |
 
 ### Protected
 
@@ -314,7 +316,11 @@ An access token (15 minutes) is returned in the answer; a rotating refresh token
 | `npm start` | Production |
 | `npm run db:migrate` / `db:rollback` / `db:status` | Schema migrations |
 | `npm run db:seed` | Roles, permissions, first admin |
-| `npm test` | Tests; wipes `somclass_test` |
+| `npm test` | Tests; wipes `somclass_test` (set `MYSQL_BIN` if `mysqldump` is not on the PATH) |
+| `npm run backup` / `backup:check` / `backup:restore -- <file> <database>` | See [deployment](deployment.md#backups) |
+| `npm run alert:test` | Sends a test alert |
+| `npm run db:demo` | The demo school `DEMO`; prints its password |
+| `npm run perf` | Fills `<DB_NAME>_perf` with 100 schools of 1,000 students and measures the busiest pages; see [deployment](deployment.md#speed-test) |
 | `npm run lint` | ESLint |
 
 ---
@@ -323,7 +329,10 @@ An access token (15 minutes) is returned in the answer; a rotating refresh token
 
 - Logs: one JSON object per line on stdout/stderr. Search by `requestId`, which
   clients also receive in the `X-Request-Id` header.
-- Uploads: `backend/files/` (served under `/uploads/...`)
+- Uploads: `backend/files/` (served under `/uploads/...`). Photos and logos are
+  drawn again on upload (`utils/photoHelpers.js`): at most 800 px, WebP, and
+  without hidden data such as the place a photo was taken.
+- Backups: `backend/files/backups/`, encrypted
 - Temp uploads: `backend/files/uploads/temp`
 
 ---

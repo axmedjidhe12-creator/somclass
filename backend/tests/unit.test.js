@@ -17,6 +17,8 @@ const validEnv = {
   DB_USER: 'app',
   DB_PASSWORD: 'x',
   ACCESS_TOKEN_SECRET: 'a'.repeat(64),
+  RATE_LIMITING: 'true',
+  CORS_ORIGIN: 'https://somclass.com',
 };
 
 test('env: accepts a complete configuration', () => {
@@ -67,10 +69,10 @@ test('errors: unexpected details stay on the server in production', () => {
     const handler = require('./middlewares/errorHandler');
     const res = { status(s) { this.s = s; return this; }, json(b) { console.log(JSON.stringify({ s: this.s, ...b })); } };
     process.stderr.write = () => true;
-    handler(new Error('SELECT secret FROM Users'), { id: 'r1' }, res, () => {});`;
+    handler(new Error('SELECT secret FROM Users'), { id: 'r1', method: 'GET', originalUrl: '/api/users/7?x=1' }, res, () => {});`;
   const out = execFileSync(process.execPath, ['-e', script], {
     cwd: require('path').join(__dirname, '..'),
-    env: { ...process.env, NODE_ENV: 'production', DB_PASSWORD: 'x' },
+    env: { ...process.env, ...validEnv, ALERT_WEBHOOK_URL: '' },
     encoding: 'utf8',
   });
   const body = JSON.parse(out.trim().split('\n').pop());

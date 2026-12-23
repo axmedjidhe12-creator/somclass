@@ -1,6 +1,6 @@
 const {
   app, db, api, login, platformLogin, cookieOf, refresh, tokenFor,
-  resetDatabase, seedAll, createSchools, createUser,
+  resetDatabase, seedAll, createSchools, createUser, PNG,
 } = require('./setup');
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -290,9 +290,9 @@ test('each school has its own look, and only known settings are kept', async () 
 test('photos are checked by content', async () => {
   const send = (content, name) => api('put', '/api/users/profile', admin).attach('file', content, name);
   expectFailure(await send(Buffer.from('<script>alert(1)</script>'), 'photo.png'), 400, 'INVALID_IMAGE');
-  const png = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(32)]);
-  const { body } = await send(png, '../../evil.html');
-  assert.match(body.user.img_url, /\/uploads\/users\/profile\/\d+--[0-9a-f-]{36}\.png$/);
+  expectFailure(await send(Buffer.concat([PNG.subarray(0, 8), Buffer.alloc(32)]), 'photo.png'), 400, 'INVALID_IMAGE');
+  const { body } = await send(PNG, '../../evil.html');
+  assert.match(body.user.img_url, /\/uploads\/users\/profile\/\d+--[0-9a-f-]{36}\.webp$/);
   // Leave no test file behind
   const { deleteObject } = require('../utils/r2Storage');
   await deleteObject(new URL(body.user.img_url).pathname);

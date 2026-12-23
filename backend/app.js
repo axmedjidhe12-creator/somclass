@@ -18,6 +18,7 @@ const verifyJWT = require('./middlewares/verifyJWT');
 const requirePasswordChange = require('./middlewares/requirePasswordChange');
 const errorHandler = require('./middlewares/errorHandler');
 
+const { health, clientErrors } = require('./controllers/HealthController');
 const brandingControllers = require('./controllers/BrandingController');
 const schoolControllers = require('./controllers/SchoolController');
 
@@ -25,6 +26,7 @@ const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
+app.get('/api/health', health);
 app.use(requestId);
 if (env.RATE_LIMITING) {
   app.use(rateLimit({ windowMs: 30 * 1000, limit: 500, standardHeaders: 'draft-8', legacyHeaders: false }));
@@ -72,6 +74,7 @@ app.use(
 app.locals.io = { emit: () => {} };
 
 //#region public routes
+app.use('/api/client-errors', clientErrors);
 app.use('/api/auth', require('./controllers/auth/AuthController'));
 app.use('/api/branding/public', brandingControllers.publicRoute);
 //#endregion

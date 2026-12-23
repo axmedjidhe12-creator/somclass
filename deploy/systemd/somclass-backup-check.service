@@ -1,0 +1,10 @@
+[Unit]
+Description=Try to restore the newest SOMclass backup
+After=mysql.service
+
+[Service]
+Type=oneshot
+User=somclass
+WorkingDirectory=/srv/somclass/current/backend
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node scripts/backup.js check

@@ -1,0 +1,9 @@
+[Unit]
+Description=Try to restore the newest SOMclass backup, every month
+
+[Timer]
+OnCalendar=*-*-01 04:00:00 Africa/Addis_Ababa
+Persistent=true
+
+[Install]
+WantedBy=timers.target

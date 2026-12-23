@@ -1,4 +1,5 @@
 // Usage: node scripts/migrate.js [up|down|status]
+require('./asAdmin');
 const { env } = require('../config/env');
 const db = require('../database');
 const { migrator } = require('../migrations/runner');
