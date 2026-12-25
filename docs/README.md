@@ -18,7 +18,9 @@ Technical documentation for SOMclass.
 
 7. **[Deployment & operations](deployment.md)** — The server, releases, backups and restores, monitoring, and the launch checklist.
 
-8. **[Qorshaha dugsiga ugu horreeya](pilot-plan.md)** — (Somali) Bringing the first school in: decisions, training and 30 days of daily use.
+8. **[Testing](testing.md)** — API tests, browser tests before a release, the check after it, and the guide pictures.
+
+9. **[Qorshaha dugsiga ugu horreeya](pilot-plan.md)** — (Somali) Bringing the first school in: decisions, training and 30 days of daily use.
 
 ## Who this is for
 

@@ -84,9 +84,11 @@ Then, in this order:
 2. `cd /srv/somclass/current/backend && npm run alert:test`: the message must arrive.
 3. `npm run backup` then `npm run backup:check`: both must end without an error.
 4. Add the uptime and backup monitors.
-5. For demonstrations: `npm run db:demo` makes the school `DEMO` with invented
-   people. It prints one password for all its accounts. Better on a separate
-   staging server than among real schools.
+5. `npm run db:demo` makes the school `DEMO` with invented people, and prints
+   one password for all its accounts. Put it in `shared/backend.env` as
+   `SMOKE_PASSWORD`: after each release the check signs in to it. It sees only its
+   own data, like every school. Do not give this password to visitors: for
+   showing SOMclass to schools, make a `DEMO` on a staging server as well.
 6. The speed test below, before the first school starts.
 
 ## Speed test
@@ -118,11 +120,14 @@ sudo -u somclass /srv/somclass/release.sh          # newest main
 sudo -u somclass /srv/somclass/release.sh v1.3     # a tag
 ```
 
+Before it, run the browser tests on your computer: `cd e2e && npm test`
+([testing](testing.md#browser-tests)).
+
 It builds the version next to the live one, takes a backup, runs the
 migrations, switches over and waits until `/api/health` answers with the new
-release. If it does not, it goes back to the previous version by itself.
-Afterwards: sign in, open the dashboard and record a payment in the demo school
-(spec 14.2, step 4).
+release. Then `npm run smoke` signs in to the demo school, opens its dashboard,
+records a payment of 1 ETB and cancels it (spec 14.2, step 4). If either fails,
+it goes back to the previous version by itself.
 
 ### Rollback
 

@@ -16,7 +16,8 @@
     "backup:restore": "node scripts/backup.js restore",
     "alert:test": "node -e \"require('./utils/alert').alert('test message').then((sent) => console.log(sent ? 'sent' : 'NOT sent'))\"",
     "db:demo": "node scripts/demo.js",
-    "perf": "node scripts/perf.js"
+    "perf": "node scripts/perf.js",
+    "smoke": "node scripts/smoke.js"
   },
   "keywords": [],
   "author": "",

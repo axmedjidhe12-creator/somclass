@@ -51,6 +51,9 @@ const schema = z
     BACKUP_S3_ACCESS_KEY_ID: optional(),
     BACKUP_S3_SECRET_ACCESS_KEY: optional(),
     MYSQL_BIN: optional(),
+
+    // The check after a release (scripts/smoke.js): "maamule" of the school DEMO
+    SMOKE_PASSWORD: optional(),
   })
   .superRefine((env, ctx) => {
     const fail = (key, message) => ctx.addIssue({ code: 'custom', path: [key], message });

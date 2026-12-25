@@ -179,9 +179,11 @@ test('the server runs as a database user that cannot change tables', async (t) =
   assert.deepEqual(await pendingMigrations(), []);
 });
 
+let demoPassword;
 test('the demo school has something on every page, and is made once', async () => {
   const { stdout } = await script('demo.js', []);
   const [, password] = /password\s+(\S+)/i.exec(stdout);
+  demoPassword = password;
   const admin = (await api('post', '/api/auth/login').send({ schoolCode: 'DEMO', identifier: 'maamule', password })).body.accessToken;
   const overview = (await api('get', '/api/dashboard/overview', admin)).body;
   assert.ok(overview.stats.students >= 30 && overview.fees.top_overdue.length, JSON.stringify(overview));
@@ -192,4 +194,23 @@ test('the demo school has something on every page, and is made once', async () =
   // Nothing of it reaches another school
   const { body } = await request(app).get('/api/students').set('Origin', ORIGIN).set('Authorization', `Bearer ${await tokenFor('AAA', 'admin')}`);
   assert.equal(body.meta.total, 0);
+});
+
+test('the check after a release pays into the demo school and cancels it at once', async () => {
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const { stdout } = await script('smoke.js', [url], { SMOKE_PASSWORD: demoPassword });
+    assert.match(stdout, /ok {2}record a payment[\s\S]*ok {2}cancel it again[\s\S]*The release works/);
+    const admin = (await api('post', '/api/auth/login').send({ schoolCode: 'DEMO', identifier: 'maamule', password: demoPassword })).body.accessToken;
+    const cancelled = (await api('get', '/api/fees/payments?status=cancelled', admin)).body.data;
+    assert.deepEqual(cancelled.map((payment) => payment.amount), ['1.00']);
+
+    await assert.rejects(script('smoke.js', [url], { SMOKE_PASSWORD: 'not-the-password' }), /NOT WORKING: POST \/auth\/login: 401/);
+    const unset = await script('smoke.js', [url], { SMOKE_PASSWORD: '' });
+    assert.match(unset.stdout, /only \/api\/health was checked/);
+  } finally {
+    server.close();
+  }
 });

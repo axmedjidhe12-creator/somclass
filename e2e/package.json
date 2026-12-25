@@ -1,0 +1,16 @@
+{
+  "name": "somclass-e2e",
+  "private": true,
+  "description": "SOMclass in a real browser, as its users work with it: run before each release",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node run.js",
+    "pictures": "node run.js pictures"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.3.0"
+  }
+}

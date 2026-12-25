@@ -8,3 +8,6 @@ backend/files/uploads/**
 backend/files/backups/
 !backend/files/uploads/**/
 !backend/files/uploads/**/.gitkeep
+
+# Browser tests: the build, logs and pictures of each run
+e2e/output/

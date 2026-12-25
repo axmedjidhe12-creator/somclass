@@ -87,6 +87,17 @@ if ! switch_to "$target"; then
   exit 1
 fi
 
+echo "== check"
+# Sign in to the demo school, its dashboard, a payment of 1 cancelled at once.
+# Without SMOKE_PASSWORD in backend.env: /api/health only.
+if ! (cd "$BASE/current/backend" && npm run -s smoke); then
+  if [ -n "$previous" ]; then
+    echo "The check failed. Going back to $(cat "$previous/RELEASE")" >&2
+    switch_to "$previous" || echo "The old version does not start either: see docs/deployment.md, Rollback." >&2
+  fi
+  exit 1
+fi
+
 # Keep the newest few, and always the live one
 ls -1d "$BASE"/releases/*/ | sed 's#/$##' | grep -vFx "$target" | head -n -$((KEEP - 1)) | xargs -r rm -rf --
 echo "Live: $release"

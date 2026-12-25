@@ -88,7 +88,8 @@ are in `public/guide/<language>/`.
 They are taken from the demo school (`npm run db:demo`) in the light theme: office
 pages at 1200×750, phone pages (login, attendance, payment, parent) at 360×640
 with double pixel density, saved as WebP at quality 82 under the same name in
-both languages. Retake them when a page they show changes.
+both languages. When a page they show changes, `cd e2e && npm run pictures`
+takes them all again ([testing](testing.md#pictures-of-the-user-guide)).
 
 ## Shared building blocks (`components/common/`)
 
