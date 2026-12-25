@@ -3,7 +3,7 @@
 | What | Where | When | Time |
 |------|-------|------|------|
 | API tests | `cd backend && npm test` | Every change; CI runs them | about 13 min |
-| Browser tests | `cd e2e && npm test` | Before each release | about 15 min |
+| Browser tests | `cd e2e && npm test` | Before each release; CI runs them | about 15 min |
 | Release check | `npm run smoke` on the server | After each release; `release.sh` runs it | seconds |
 | Speed test | `npm run perf` on the server | Before the first school, and after big changes | an hour or more |
 
@@ -54,6 +54,10 @@ touched:
 The web app is served with the security headers of `deploy/nginx`, so a page that
 the Content Security Policy would block on the server fails here too.
 `--no-build` uses the web app of the previous run, when only the tests changed.
+
+CI (the `browser` job of `.github/workflows/ci.yml`) runs all five on each pull
+request, with MySQL 8 and `DB_NAME=somclass`. When one fails, `e2e/output/` is kept
+for 14 days as `browser-test-logs` on the run's page.
 
 The tests count every date from today: the test school's year began four months
 ago, and the days for attendance are recent school days. They pass on any day,
