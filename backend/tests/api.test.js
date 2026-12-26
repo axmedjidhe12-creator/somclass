@@ -310,8 +310,8 @@ test('staff who manage users cannot reach beyond their own rights', async () => 
   await createUser(schools.AAA.id, 'hr', 'teacher', { role_id: role.body.id });
   const hr = await tokenFor('AAA', 'hr');
 
-  expectFailure(await api('post', `/api/users/${schools.AAA.admin.id}/reset-password`, hr), 403, 'FORBIDDEN');
-  expectFailure(await api('post', '/api/users', hr).send(newUser({ username: 'boss', role: ROLE_IDS.school_admin })), 403, 'FORBIDDEN');
+  expectFailure(await api('post', `/api/users/${schools.AAA.admin.id}/reset-password`, hr), 403, 'BEYOND_OWN_RIGHTS');
+  expectFailure(await api('post', '/api/users', hr).send(newUser({ username: 'boss', role: ROLE_IDS.school_admin })), 403, 'BEYOND_OWN_RIGHTS');
   expectFailure(await api('put', '/api/roles', hr).send({ id: role.body.id, permissions: [2, 126] }), 403, 'FORBIDDEN');
   assert.equal((await api('post', '/api/users', hr).send(newUser({ username: 'assistant', role: role.body.id }))).status, 201);
 });
@@ -344,13 +344,31 @@ test('only the Super Admin shapes roles, and a change reaches every school', asy
   }
   // An old grant of Edit Role to the School Admin is taken back by seeding.
   const EDIT_ROLE = 8;
+  // So is a platform permission given to it by mistake.
+  const SCHOOLS_VIEW = 16;
   await RolePermission.create({ role_id: ROLE_IDS.school_admin, permission_id: EDIT_ROLE, system: 1 });
+  await RolePermission.create({ role_id: ROLE_IDS.school_admin, permission_id: SCHOOLS_VIEW, system: 1 });
   await seedAll();
-  assert.equal(await RolePermission.count({ where: { permission_id: EDIT_ROLE, role_id: ROLE_IDS.school_admin } }), 0);
+  const taken = { role_id: ROLE_IDS.school_admin, permission_id: [EDIT_ROLE, SCHOOLS_VIEW] };
+  assert.equal(await RolePermission.count({ where: taken }), 0);
+  assert.equal(await RolePermission.count({ where: { role_id: ROLE_IDS.super_admin, permission_id: [EDIT_ROLE, SCHOOLS_VIEW] } }), 2);
   const held = (await RolePermission.findAll({ where: { role_id: ROLE_IDS.teacher } })).map((r) => r.permission_id);
   assert.deepEqual(held.toSorted(), changed.toSorted());
   assert.equal((await Role.findByPk(ROLE_IDS.teacher)).role, 'Teacher');
   assert.equal((await api('put', '/api/roles', root).send({ id: ROLE_IDS.teacher, permissions: original })).status, 200);
+
+  // Platform permissions never go to a role of the schools.
+  expectFailure(await api('put', '/api/roles', root).send({ id: ROLE_IDS.school_admin, permissions: [17] }), 403, 'PLATFORM_RIGHTS');
+  expectFailure(await api('post', '/api/roles', root).send({ role: 'Inspector', permissions: [16] }), 403, 'PLATFORM_RIGHTS');
+
+  // Without the fee rights of the Accountant, the School Admin cannot give that role.
+  const adminRole = (await RolePermission.findAll({ where: { role_id: ROLE_IDS.school_admin } })).map((r) => r.permission_id);
+  const FEES_VIEW = 120;
+  assert.equal((await api('put', '/api/roles', root).send({ id: ROLE_IDS.school_admin, permissions: adminRole.filter((id) => id !== FEES_VIEW) })).status, 200);
+  const accountant = await api('post', '/api/users', admin).send(newUser({ username: 'cashier', role: ROLE_IDS.accountant }));
+  expectFailure(accountant, 403, 'BEYOND_OWN_RIGHTS');
+  assert.equal((await api('put', '/api/roles', root).send({ id: ROLE_IDS.school_admin, permissions: adminRole })).status, 200);
+  assert.equal((await api('post', '/api/users', admin).send(newUser({ username: 'cashier', role: ROLE_IDS.accountant }))).status, 201);
 
   // A role made on the platform is shared by every school.
   const created = await api('post', '/api/roles', root).send({ role: 'Librarian', permissions: [110] });

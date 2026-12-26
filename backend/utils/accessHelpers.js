@@ -36,7 +36,7 @@ const isSuperAdmin = (req) => req.user.role_key === SUPER_ADMIN;
 function assertWithinOwnRights(req, permissionNames) {
   if (isSuperAdmin(req)) return;
   if (permissionNames.some((name) => !name.startsWith('self.') && !req.user.permissions.includes(name))) {
-    throw forbidden();
+    throw fail('BEYOND_OWN_RIGHTS');
   }
 }
 

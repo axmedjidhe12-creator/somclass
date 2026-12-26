@@ -10,6 +10,8 @@ import { ProfileImageField } from "./ProfileImageField";
 const FIELDS = ["first_name", "last_name", "phone", "email", "date_of_birth", "gender", "about_me", "username", "role"];
 
 const idsOf = (role) => new Set((role?.permissions ?? []).flatMap((group) => group.permissions.map(({ id }) => id)));
+const nameOf = (role, id) =>
+  role.permissions.flatMap((group) => group.permissions).find((permission) => permission.id === id).permission;
 
 /**
  * Create or edit a user. `isSelf`: nobody changes their own role or
@@ -19,8 +21,18 @@ export function UserForm({ user, roles, isSelf = false, submitting, submitLabel,
   const { t } = useTranslation();
   const grantable = useGrantablePermissions();
   // Rights beyond the role: the Super Admin's to give
-  const { isSuperAdmin } = usePermissions();
+  const { isSuperAdmin, permissions: own } = usePermissions();
   const givesExtras = isSuperAdmin && !isSelf;
+  // Others give only roles within their own rights; the current one stays listed.
+  const offered = roles.filter(
+    (option) =>
+      isSuperAdmin ||
+      option.id === user?.role_id ||
+      [...idsOf(option)].every((id) => {
+        const name = nameOf(option, id);
+        return name.startsWith("self.") || own.includes(name);
+      })
+  );
   const [photo, setPhoto] = useState(null);
   const [extra, setExtra] = useState(() => new Set(user?.direct_permissions ?? []));
   const [formData, setFormData] = useState(() =>
@@ -78,7 +90,7 @@ export function UserForm({ user, roles, isSelf = false, submitting, submitLabel,
         placeholder: t("common.select"),
         group: "access",
         required: true,
-        options: roles.map(({ id, key, role: name }) => ({ value: id, label: roleLabel(key, name) })),
+        options: offered.map(({ id, key, role: name }) => ({ value: id, label: roleLabel(key, name) })),
       },
     }),
     ...(givesExtras && {

@@ -113,7 +113,9 @@ const FAILURES = {
   PHONE_TAKEN: [409, 'This phone number is already used in this school.'],
   SCHOOL_CODE_TAKEN: [409, 'This school code is already used.'],
   ROLE_IN_USE: [409, 'Move the users of this role to another role first.'],
-  SYSTEM_ROLE: [409, 'Built-in roles cannot be changed or deleted.'],
+  SYSTEM_ROLE: [409, 'This role cannot be changed or deleted.'],
+  BEYOND_OWN_RIGHTS: [403, 'This role or account has rights you do not hold yourself. Ask the Super Admin.'],
+  PLATFORM_RIGHTS: [403, 'Platform permissions are for platform roles only, not for the roles of schools.'],
   OWN_ACCOUNT: [409, 'You cannot do this to your own account.'],
 };
 

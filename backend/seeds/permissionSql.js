@@ -38,4 +38,21 @@ async function keepOnlyWithRole(permissionIds, roleId) {
   );
 }
 
-module.exports = { upsertPermissions, grantRolePermissions, keepOnlyWithRole };
+/** Takes these permissions from every role and user outside the platform (client 1). */
+async function keepOnPlatform(permissionIds, superAdminRoleId) {
+  await db.query(
+    `DELETE RolePermissions FROM RolePermissions
+       JOIN Roles ON Roles.id = RolePermissions.role_id
+     WHERE RolePermissions.permission_id IN (?) AND Roles.id <> ?
+       AND (Roles.record_client_id IS NULL OR Roles.record_client_id <> 1)`,
+    { replacements: [permissionIds, superAdminRoleId] }
+  );
+  await db.query(
+    `DELETE UserPermissions FROM UserPermissions
+       JOIN Users ON Users.id = UserPermissions.user_id
+     WHERE UserPermissions.permission_id IN (?) AND Users.record_client_id <> 1`,
+    { replacements: [permissionIds] }
+  );
+}
+
+module.exports = { upsertPermissions, grantRolePermissions, keepOnlyWithRole, keepOnPlatform };

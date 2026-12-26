@@ -1,5 +1,6 @@
 const express = require('express');
 const { Op, fn, col } = require('sequelize');
+const Client = require('../models/Client');
 const Permission = require('../models/Permission');
 const PermissionCategory = require('../models/PermissionCategory');
 const Role = require('../models/Role');
@@ -22,6 +23,7 @@ const {
   visibleRoleWhere,
 } = require('../utils/accessHelpers');
 
+const { PLATFORM_ID } = Client;
 const route = express.Router();
 
 const permissionInclude = () => ({
@@ -102,6 +104,14 @@ const roleFields = {
 const createSchema = z.object(roleFields);
 const updateSchema = z.object({ ...roleFields, id: fields.id }).partial().required({ id: true });
 
+/** Platform permissions belong only to the platform's own roles, never to a school's. */
+async function assertFitsRole(clientId, permissionIds) {
+  if (clientId === PLATFORM_ID || !permissionIds.length) return;
+  if (await Permission.count({ where: { id: permissionIds, permission: PLATFORM_PERMISSIONS } })) {
+    throw fail('PLATFORM_RIGHTS');
+  }
+}
+
 /**
  * Only the Super Admin shapes roles. On the platform: the shared roles, built-in
  * ones included, so a change reaches every school, and the platform's own.
@@ -138,9 +148,11 @@ route.post('/', verifyRoles(Roles.role_createRoles), async (req, res) => {
   const permissionIds = parsePermissionIds(permissions);
   await assertGrantablePermissions(req, permissionIds);
   // Made on the platform, a role is shared by every school.
+  const clientId = req.tenant.platformAdmin ? null : req.tenant.clientId;
+  await assertFitsRole(clientId, permissionIds);
   const role = await Role.create({
     ...input,
-    record_client_id: req.tenant.platformAdmin ? null : req.tenant.clientId,
+    record_client_id: clientId,
     added_by: req.user.id,
     updated_by: req.user.id,
   });
@@ -154,7 +166,10 @@ route.put('/', verifyRoles(Roles.role_saveRoles), async (req, res) => {
   const role = await findEditableRole(req, id);
   const before = names(role.Permissions);
   const permissionIds = permissions === undefined ? null : parsePermissionIds(permissions);
-  if (permissionIds) await assertGrantablePermissions(req, permissionIds);
+  if (permissionIds) {
+    await assertGrantablePermissions(req, permissionIds);
+    await assertFitsRole(role.record_client_id, permissionIds);
+  }
 
   // A built-in role keeps its names: they come with the system, in both languages.
   const values = role.system ? { ...(input.color && { color: input.color }) } : input;

@@ -8,7 +8,15 @@ const FIELDS = { role: {}, plural: {}, color: {} };
 
 export function RoleForm({ role, submitting, submitLabel, onSubmit }) {
   const { t } = useTranslation();
-  const grantable = useGrantablePermissions();
+  // Platform permissions are only for the platform's own roles, not those of the schools.
+  const forSchools = !role || role.shared;
+  const grantable = useGrantablePermissions()
+    .map((group) => ({
+      ...group,
+      permissions: group.permissions.filter(({ permission }) => !(forSchools && permission.startsWith("platform."))),
+    }))
+    .filter((group) => group.permissions.length);
+  const shown = new Set(grantable.flatMap((group) => group.permissions.map(({ id }) => id)));
   const [selected, setSelected] = useState(
     () => new Set((role?.permissions ?? []).flatMap((group) => group.permissions.map(({ id }) => id)))
   );
@@ -48,7 +56,9 @@ export function RoleForm({ role, submitting, submitLabel, onSubmit }) {
       id: role?.id,
       ...(!builtIn && { role: formData.role.value, plural: formData.plural.value }),
       color: formData.color.value,
-      permissions: [...selected],
+      // Only what the picker shows: a platform permission left on a school role goes.
+      // (all of them while the list is still loading, so nothing is lost)
+      permissions: shown.size ? [...selected].filter((id) => shown.has(id)) : [...selected],
     });
 
   return (

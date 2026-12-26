@@ -1,6 +1,6 @@
 const Permission = require('../models/Permission');
 const PermissionCategory = require('../models/PermissionCategory');
-const { upsertPermissions, grantRolePermissions, keepOnlyWithRole } = require('./permissionSql');
+const { upsertPermissions, grantRolePermissions, keepOnlyWithRole, keepOnPlatform } = require('./permissionSql');
 const { ROLE_IDS } = require('./roles');
 
 // [id, name, group]. Ids are stable: never reuse or renumber them.
@@ -248,6 +248,8 @@ async function seedPermissions() {
   if (grants.length) await grantRolePermissions(grants);
   // Earlier releases gave them to the School Admin.
   await keepOnlyWithRole(ROLE_MANAGEMENT.map((name) => idByName.get(name)), ROLE_IDS.super_admin);
+  // The roles of schools could be given platform permissions by mistake.
+  await keepOnPlatform(inCategories(2).map((name) => idByName.get(name)), ROLE_IDS.super_admin);
 }
 
 module.exports = { seedPermissions, ROLE_PERMISSIONS, PLATFORM_SCOPE, ROLE_MANAGEMENT, allPermissions };
