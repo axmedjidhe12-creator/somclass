@@ -4,6 +4,9 @@ process.env.DB_NAME = process.env.TEST_DB_NAME || 'somclass_test';
 process.env.ACCESS_TOKEN_SECRET = 'a'.repeat(64);
 process.env.DEFAULT_ADMIN_PASSWORD = 'First-Admin-Pass-1';
 process.env.CORS_ORIGIN = 'http://localhost:5180';
+// No test sends a real alert, whatever backend/.env says
+process.env.ALERT_WEBHOOK_URL = '';
+process.env.ALERT_EMAIL_TO = '';
 
 // These tests wipe the database, so never let them reach a real one.
 if (!process.env.DB_NAME.endsWith('_test')) {

@@ -14,7 +14,7 @@
     "backup": "node scripts/backup.js create",
     "backup:check": "node scripts/backup.js check",
     "backup:restore": "node scripts/backup.js restore",
-    "alert:test": "node -e \"require('./utils/alert').alert('test message').then((sent) => console.log(sent ? 'sent' : 'NOT sent'))\"",
+    "alert:test": "node scripts/alertTest.js",
     "db:demo": "node scripts/demo.js",
     "perf": "node scripts/perf.js",
     "smoke": "node scripts/smoke.js"
@@ -36,6 +36,7 @@
     "helmet": "^8.2.0",
     "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.22.5",
+    "nodemailer": "^11.4.0",
     "read-excel-file": "^9.3.29",
     "sequelize": "^6.37.8",
     "sharp": "^0.35.6",

@@ -346,7 +346,7 @@ An access token (15 minutes) is returned in the answer; a rotating refresh token
 | `npm run db:seed` | Roles, permissions, first admin |
 | `npm test` | Tests; wipes `somclass_test` (set `MYSQL_BIN` if `mysqldump` is not on the PATH) |
 | `npm run backup` / `backup:check` / `backup:restore -- <file> <database>` | See [deployment](deployment.md#backups) |
-| `npm run alert:test` | Sends a test alert |
+| `npm run alert:test` | Sends a test alert by each way that is set up (e-mail, webhook) and says which arrived |
 | `npm run db:demo` | The demo school `DEMO`; prints its password |
 | `npm run smoke -- [url]` | The check after a release: signs in to `DEMO`, records a payment and cancels it; see [testing](testing.md#release-check) |
 | `npm run perf` | Fills `<DB_NAME>_perf` with 100 schools of 1,000 students and measures the busiest pages; see [deployment](deployment.md#speed-test) |

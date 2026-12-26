@@ -83,3 +83,105 @@ test('errors: unexpected details stay on the server in production', () => {
   assert.deepEqual([body.s, body.message, body.requestId], [500, 'Something went wrong', 'r1']);
   assert.equal(errorHandler.length, 4);
 });
+
+test('env: e-mail alerts need a mail server, and a password goes with a user', () => {
+  const mail = { ALERT_EMAIL_TO: 'office@example.com', SMTP_HOST: 'smtp.example.com', SMTP_USER: 'alerts@example.com', SMTP_PASSWORD: 'p' };
+  assert.deepEqual(parseEnv({ ...validEnv, ...mail, ALERT_EMAIL_TO: 'a@example.com, b@example.com' }).ALERT_EMAIL_TO, ['a@example.com', 'b@example.com']);
+  assert.equal(parseEnv({ ...validEnv, ...mail, SMTP_PORT: '' }).SMTP_PORT, 587);
+  const cases = {
+    ALERT_EMAIL_TO: { ALERT_EMAIL_TO: 'office' },
+    SMTP_HOST: { SMTP_HOST: '' },
+    SMTP_PASSWORD: { SMTP_PASSWORD: '' },
+    ALERT_EMAIL_FROM: { SMTP_USER: 'login-name' },
+    SMTP_PORT: { SMTP_PORT: '70000' },
+  };
+  for (const [key, change] of Object.entries(cases)) {
+    assert.throws(() => parseEnv({ ...validEnv, ...mail, ...change }), (err) => err.message.includes(key), key);
+  }
+});
+
+/** A mail server on this computer that takes any message and remembers it. */
+function fakeMailServer() {
+  const seen = { logins: [], mails: [] };
+  const server = require('node:net').createServer((socket) => {
+    let buffer = '';
+    let lines = null;
+    let mail = { to: [] };
+    const say = (line) => socket.write(`${line}\r\n`);
+    say('220 mail.test ESMTP');
+    socket.setEncoding('utf8');
+    socket.on('data', (chunk) => {
+      buffer += chunk;
+      for (let end = buffer.indexOf('\r\n'); end !== -1; end = buffer.indexOf('\r\n')) {
+        const line = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        if (lines) {
+          if (line !== '.') lines.push(line);
+          else {
+            seen.mails.push({ ...mail, text: lines.join('\n') });
+            [lines, mail] = [null, { to: [] }];
+            say('250 queued');
+          }
+          continue;
+        }
+        const verb = line.split(' ')[0].toUpperCase();
+        if (verb === 'EHLO') say('250-mail.test\r\n250 AUTH PLAIN');
+        else if (verb === 'AUTH') {
+          seen.logins.push(Buffer.from(line.split(' ')[2] ?? '', 'base64').toString());
+          say('235 accepted');
+        } else if (verb === 'RCPT') {
+          mail.to.push(line);
+          say('250 ok');
+        } else if (verb === 'DATA') {
+          lines = [];
+          say('354 go on');
+        } else if (verb === 'STARTTLS') say('454 TLS not available');
+        else if (verb === 'QUIT') socket.end('221 bye\r\n');
+        else say('250 ok');
+      }
+    });
+  });
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, seen, port: server.address().port })));
+}
+
+test('alerts: e-mail reaches the mail server once per 10 minutes, never in the clear in production', async () => {
+  const { execFile } = require('node:child_process');
+  const run = (env) =>
+    new Promise((resolve, reject) => {
+      const script = `
+        const { alert } = require('./utils/alert');
+        (async () => console.log(JSON.stringify({ first: await alert('the disk is full'), again: await alert('the disk is full') })))();`;
+      execFile(process.execPath, ['-e', script], { cwd: require('path').join(__dirname, '..'), env: { ...process.env, ...env }, encoding: 'utf8' }, (err, stdout, stderr) =>
+        err ? reject(err) : resolve({ result: JSON.parse(stdout.trim().split('\n').pop()), stderr })
+      );
+    });
+  const { server, seen, port } = await fakeMailServer();
+  const mail = {
+    ALERT_WEBHOOK_URL: '',
+    ALERT_EMAIL_TO: 'office@example.com, it@example.com',
+    ALERT_EMAIL_FROM: '',
+    SMTP_HOST: '127.0.0.1',
+    SMTP_PORT: String(port),
+    SMTP_USER: 'alerts@example.com',
+    SMTP_PASSWORD: 'mail-pass-1',
+  };
+  try {
+    const { result } = await run({ ...mail, NODE_ENV: 'development' });
+    assert.deepEqual(result, { first: ['email'], again: [] });
+    assert.deepEqual(seen.logins, ['\0alerts@example.com\0mail-pass-1']);
+    assert.equal(seen.mails.length, 1);
+    const [sent] = seen.mails;
+    assert.deepEqual(sent.to, ['RCPT TO:<office@example.com>', 'RCPT TO:<it@example.com>']);
+    assert.match(sent.text, /^Subject: SOMclass \(somclass_test\): the disk is full$/m);
+    assert.match(sent.text, /^From: alerts@example\.com$/m);
+
+    // This server offers no STARTTLS: production refuses to log in without it
+    const production = await run({ ...validEnv, ...mail });
+    assert.deepEqual(production.result, { first: [], again: [] });
+    assert.equal(seen.logins.length, 1);
+    assert.match(production.stderr, /alert not delivered.*"to":"email"/);
+    assert.ok(!production.stderr.includes('mail-pass-1'));
+  } finally {
+    server.close();
+  }
+});

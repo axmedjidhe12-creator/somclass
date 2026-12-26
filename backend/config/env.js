@@ -39,8 +39,20 @@ const schema = z
 
     RATE_LIMITING: flag,
 
-    // Where problems are reported (utils/alert.js)
+    // Where problems are reported (utils/alert.js): a webhook, e-mail, or both
     ALERT_WEBHOOK_URL: optional(z.url()),
+    ALERT_EMAIL_TO: optional(
+      z
+        .string()
+        .transform((value) => value.split(',').map((address) => address.trim()).filter(Boolean))
+        .pipe(z.array(z.email('must be e-mail addresses, separated by commas')).min(1))
+    ),
+    ALERT_EMAIL_FROM: optional(z.email()),
+    // The mail server that sends them; port 465 is TLS, any other uses STARTTLS
+    SMTP_HOST: optional(),
+    SMTP_PORT: z.preprocess((value) => value || undefined, z.coerce.number().int().min(1).max(65535).default(587)),
+    SMTP_USER: optional(),
+    SMTP_PASSWORD: optional(),
 
     // Backups (utils/backup.js)
     BACKUP_KEY: optional(z.string().regex(/^[0-9a-f]{64}$/i, 'must be 64 hexadecimal characters')),
@@ -62,6 +74,16 @@ const schema = z
       for (const key of ['BACKUP_S3_ENDPOINT', 'BACKUP_S3_ACCESS_KEY_ID', 'BACKUP_S3_SECRET_ACCESS_KEY']) {
         if (!env[key]) fail(key, 'is required with BACKUP_S3_BUCKET');
       }
+    }
+
+    if (env.ALERT_EMAIL_TO) {
+      if (!env.SMTP_HOST) fail('SMTP_HOST', 'is required with ALERT_EMAIL_TO');
+      if (!env.ALERT_EMAIL_FROM && !z.email().safeParse(env.SMTP_USER).success) {
+        fail('ALERT_EMAIL_FROM', 'is required with ALERT_EMAIL_TO when SMTP_USER is not an e-mail address');
+      }
+    }
+    if (Boolean(env.SMTP_USER) !== Boolean(env.SMTP_PASSWORD)) {
+      fail(env.SMTP_USER ? 'SMTP_PASSWORD' : 'SMTP_USER', 'SMTP_USER and SMTP_PASSWORD go together');
     }
 
     if (env.NODE_ENV !== 'production') return;

@@ -55,9 +55,9 @@ chmod 600 /srv/somclass/shared/backend.env
 In `backend.env`: `NODE_ENV=production`, `DB_NAME=somclass_prod`, the two
 database users, a new `ACCESS_TOKEN_SECRET`, `DEFAULT_ADMIN_PASSWORD`,
 `CORS_ORIGIN=https://somclass.com`, `RATE_LIMITING=true`, `BACKUP_KEY`, the
-`BACKUP_S3_*` values, `BACKUP_PING_URL` and `ALERT_WEBHOOK_URL`. The file
-explains each one. The server refuses to start with unsafe values and says
-which.
+`BACKUP_S3_*` values, `BACKUP_PING_URL`, and `ALERT_EMAIL_TO` with `SMTP_*`
+(or `ALERT_WEBHOOK_URL`, or both). The file explains each one. The server
+refuses to start with unsafe values and says which.
 
 **Keep a copy of `BACKUP_KEY` outside the server** (a password manager).
 Without it no backup can be read.
@@ -81,7 +81,8 @@ certbot --nginx -d somclass.com -d www.somclass.com -d app.somclass.com -d api.s
 Then, in this order:
 
 1. Sign in at `https://somclass.com/platform/login` as `admin` and change the password.
-2. `cd /srv/somclass/current/backend && npm run alert:test`: the message must arrive.
+2. `cd /srv/somclass/current/backend && npm run alert:test`: it prints `sent` for each
+   way, and the message must arrive (look in spam the first time).
 3. `npm run backup` then `npm run backup:check`: both must end without an error.
 4. Add the uptime and backup monitors.
 5. `npm run db:demo` makes the school `DEMO` with invented people, and prints
@@ -168,9 +169,31 @@ enter again.
 - Alerts (`utils/alert.js`) for: errors 500, a crash of the server, a crash of
   the web app in someone's browser, a failed backup or restore check. The same
   message goes out at most once in 10 minutes and never carries names, phone
-  numbers or request bodies.
+  numbers or request bodies. They go by e-mail, to a webhook, or both (below).
 - Logs: `journalctl -u somclass` (one JSON line per request, with `requestId`).
   A user who sees an error can read its request id in the browser's network tab.
+
+### Alerts by e-mail
+
+`ALERT_EMAIL_TO` takes one or more addresses, separated by commas. The server
+sends through an ordinary mail account, set in `SMTP_*`:
+
+| Mail account | `SMTP_HOST` | `SMTP_PORT` | `SMTP_USER` and `SMTP_PASSWORD` |
+|--------------|-------------|-------------|-------------------------------|
+| Gmail | `smtp.gmail.com` | 587 | the address, and an app password (Google account → Security → 2-Step Verification → App passwords) |
+| Mail of your own domain | from the mail provider | 587 or 465 | from the mail provider |
+
+- Make a separate account for sending alerts, not someone's own mail: its
+  password is in `backend.env`.
+- In production port 587 must offer STARTTLS, or nothing is sent and the log
+  says `alert not delivered`. Port 465 is TLS from the start.
+- Some hosting companies block mail ports going out. Ask the provider to allow
+  587 (or 465) before the server is bought.
+- `ALERT_EMAIL_FROM` is needed only when `SMTP_USER` is a login name and not an
+  address.
+
+UptimeRobot and healthchecks.io send their own e-mails: give them the same
+address.
 
 ## Checklist before the first school (spec 14.3)
 

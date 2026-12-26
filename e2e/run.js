@@ -92,6 +92,7 @@ const env = {
   RATE_LIMITING: "false",
   // Nothing leaves this computer: no alerts, mails, texts or uploads elsewhere
   ALERT_WEBHOOK_URL: "",
+  ALERT_EMAIL_TO: "",
   BACKUP_PING_URL: "",
   EMAIL_AUTH: "false",
   SMS_VERIFICATION: "false",
