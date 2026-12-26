@@ -84,6 +84,7 @@ test('roles get their permissions; on the platform only the platform ones apply'
   }
   // The Super Admin holds everything but what marks a parent's or student's own account.
   const ownOnly = ['self.children.view', 'self.records.view'];
+  assert.ok(!ROLE_PERMISSIONS.school_admin.some((p) => ['Add Role', 'Edit Role', 'Delete Role'].includes(p)));
   assert.deepEqual(ROLE_PERMISSIONS.super_admin.toSorted(), allPermissions.filter((p) => !ownOnly.includes(p)).sort());
   assert.ok(ROLE_PERMISSIONS.school_admin.every((p) => ROLE_PERMISSIONS.super_admin.includes(p)));
   assert.ok(!ROLE_PERMISSIONS.parent.includes('fees.payments.create'));
@@ -227,8 +228,10 @@ test("another school's records do not exist", async () => {
   assert.deepEqual((await User.findByPk(victim.id)).toJSON(), before);
 
   const theirRole = await Role.create({ role: 'Guard', record_client_id: schools.BBB.id });
-  expectFailure(await api('put', '/api/roles', admin).send({ id: theirRole.id, role: 'X' }), 404, 'NOT_FOUND');
-  expectFailure(await api('delete', '/api/roles', admin).send({ id: theirRole.id }), 404, 'NOT_FOUND');
+  // Only the Super Admin changes roles, and inside school A, B's are not there.
+  const rootInAAA = (method) => api(method, '/api/roles', root).set('X-School-Id', String(schools.AAA.id));
+  expectFailure(await rootInAAA('put').send({ id: theirRole.id, role: 'X' }), 404, 'NOT_FOUND');
+  expectFailure(await rootInAAA('delete').send({ id: theirRole.id }), 404, 'NOT_FOUND');
   expectFailure(await api('post', '/api/users', admin).send(newUser({ role: theirRole.id })), 404, 'NOT_FOUND');
 });
 
@@ -302,7 +305,8 @@ test('a user cannot change their own role or school, or lock themselves out', as
 });
 
 test('staff who manage users cannot reach beyond their own rights', async () => {
-  const role = await api('post', '/api/roles', admin).send({ role: 'HR', permissions: [2, 3, 4, 5, 7, 8, 10] });
+  const role = await api('post', '/api/roles', root).send({ role: 'HR', permissions: [2, 3, 4, 5, 10] });
+  assert.equal(role.status, 201);
   await createUser(schools.AAA.id, 'hr', 'teacher', { role_id: role.body.id });
   const hr = await tokenFor('AAA', 'hr');
 
@@ -312,20 +316,51 @@ test('staff who manage users cannot reach beyond their own rights', async () => 
   assert.equal((await api('post', '/api/users', hr).send(newUser({ username: 'assistant', role: role.body.id }))).status, 201);
 });
 
-test('a school manages only its own custom roles', async () => {
-  expectFailure(await api('put', '/api/roles', admin).send({ id: ROLE_IDS.teacher, role: 'X' }), 409, 'SYSTEM_ROLE');
+test('only the Super Admin shapes roles, and a change reaches every school', async () => {
+  // A school sees the roles but changes none, and gives no one rights beyond their role.
+  expectFailure(await api('post', '/api/roles', admin).send({ role: 'Librarian', permissions: [110] }), 403, 'FORBIDDEN');
+  expectFailure(await api('put', '/api/roles', admin).send({ id: ROLE_IDS.teacher, permissions: [110] }), 403, 'FORBIDDEN');
+  expectFailure(await api('delete', '/api/roles', admin).send({ id: ROLE_IDS.teacher }), 403, 'FORBIDDEN');
+  expectFailure(await api('post', '/api/users', admin).send(newUser({ username: 'extra', permissions: '110' })), 403, 'FORBIDDEN');
+  const seen = (await api('get', '/api/roles', admin)).body;
+  assert.ok(seen.length && seen.every((r) => !r.editable));
 
-  const created = await api('post', '/api/roles', admin).send({ role: 'Librarian', record_client_id: schools.BBB.id, permissions: [110] });
+  // On the platform the Super Admin sees every role and changes all but their own.
+  const byKey = Object.fromEntries((await api('get', '/api/roles', root)).body.filter((r) => r.key).map((r) => [r.key, r]));
+  assert.ok(byKey.school_admin.editable && byKey.teacher.editable && !byKey.super_admin.editable);
+  assert.ok(byKey.teacher.user_count >= 2, 'teachers of both schools');
+  expectFailure(await api('put', '/api/roles', root).send({ id: ROLE_IDS.super_admin, permissions: [] }), 409, 'SYSTEM_ROLE');
+  expectFailure(await api('delete', '/api/roles', root).send({ id: ROLE_IDS.teacher }), 409, 'SYSTEM_ROLE');
+
+  // A built-in role changed reaches every school, keeps its name, and seeding does not undo it.
+  const original = (await RolePermission.findAll({ where: { role_id: ROLE_IDS.teacher } })).map((r) => r.permission_id);
+  const MESSAGES_SEND = 150;
+  const INVOICES_VIEW = 123;
+  const changed = [...original.filter((id) => id !== MESSAGES_SEND), INVOICES_VIEW];
+  assert.equal((await api('put', '/api/roles', root).send({ id: ROLE_IDS.teacher, role: 'X', permissions: changed })).status, 200);
+  for (const code of ['AAA', 'BBB']) {
+    const { permissions } = (await login(code, 'ahmed')).body.user;
+    assert.ok(permissions.includes('fees.invoices.view') && !permissions.includes('messages.send'), code);
+  }
+  // An old grant of Edit Role to the School Admin is taken back by seeding.
+  const EDIT_ROLE = 8;
+  await RolePermission.create({ role_id: ROLE_IDS.school_admin, permission_id: EDIT_ROLE, system: 1 });
+  await seedAll();
+  assert.equal(await RolePermission.count({ where: { permission_id: EDIT_ROLE, role_id: ROLE_IDS.school_admin } }), 0);
+  const held = (await RolePermission.findAll({ where: { role_id: ROLE_IDS.teacher } })).map((r) => r.permission_id);
+  assert.deepEqual(held.toSorted(), changed.toSorted());
+  assert.equal((await Role.findByPk(ROLE_IDS.teacher)).role, 'Teacher');
+  assert.equal((await api('put', '/api/roles', root).send({ id: ROLE_IDS.teacher, permissions: original })).status, 200);
+
+  // A role made on the platform is shared by every school.
+  const created = await api('post', '/api/roles', root).send({ role: 'Librarian', permissions: [110] });
   const role = await Role.findByPk(created.body.id);
-  assert.equal(role.record_client_id, schools.AAA.id);
-  expectFailure(await api('put', '/api/roles', admin).send({ id: role.id, permissions: [17] }), 403, 'FORBIDDEN');
-  assert.equal((await api('put', '/api/roles', admin).send({ id: role.id, permissions: [110, 115] })).status, 200);
-  assert.equal(await RolePermission.count({ where: { role_id: role.id } }), 2);
-
-  const member = await createUser(schools.AAA.id, 'member', 'teacher', { role_id: role.id });
-  expectFailure(await api('delete', '/api/roles', admin).send({ id: role.id }), 409, 'ROLE_IN_USE');
+  assert.equal(role.record_client_id, null);
+  assert.ok((await api('get', '/api/roles', admin)).body.some((r) => r.id === role.id && r.shared));
+  const member = await createUser(schools.BBB.id, 'member', 'teacher', { role_id: role.id });
+  expectFailure(await api('delete', '/api/roles', root).send({ id: role.id }), 409, 'ROLE_IN_USE');
   await User.update({ role_id: ROLE_IDS.teacher }, { where: { id: member.id } });
-  assert.equal((await api('delete', '/api/roles', admin).send({ id: role.id })).status, 200);
+  assert.equal((await api('delete', '/api/roles', root).send({ id: role.id })).status, 200);
 
   const all = (await api('get', '/api/roles/permissions', admin)).body.flatMap((c) => c.permissions.map((p) => p.permission));
   assert.ok(all.includes('students.view') && !all.some((name) => name.startsWith('platform.')));
@@ -361,7 +396,7 @@ test('photos are checked by content', async () => {
 test('the audit log records who did what, without secrets, and only for the own school', async () => {
   const { body } = await api('get', '/api/audit?pageSize=100', admin);
   const actions = new Set(body.data.map((row) => row.action));
-  for (const action of ['auth.login.success', 'user.create', 'role.create', 'role.permissions.change', 'settings.change']) {
+  for (const action of ['auth.login.success', 'user.create', 'school.enter', 'settings.change']) {
     assert.ok(actions.has(action), action);
   }
   assert.ok(body.data.every((row) => row.record_client_id === schools.AAA.id));
@@ -369,7 +404,8 @@ test('the audit log records who did what, without secrets, and only for the own 
 
   assert.ok(body.data.filter((row) => row.action.startsWith('user.')).every((row) => row.target));
 
-  const filtered = await api('get', '/api/audit?action=role&pageSize=2', admin);
+  // Roles are changed on the platform, so they are in its log.
+  const filtered = await api('get', '/api/audit?action=role&pageSize=2', root);
   assert.ok(filtered.body.data.length === 2 && filtered.body.data.every((row) => row.action.startsWith('role.')));
   assert.ok(filtered.body.meta.total > 2);
 

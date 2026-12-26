@@ -15,11 +15,13 @@ import { useDeleteRoleMutation, useGetRolesQuery } from "@/features/roles/api/ro
 import { useApiAction } from "@/hooks/useApiAction";
 import { usePermissions } from "@/hooks/usePermissions";
 
+const typeOf = ({ system, shared }) => (system ? "roles.builtIn" : shared ? "roles.sharedCustom" : "roles.custom");
+
 export default function RolesPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const run = useApiAction();
-  const { canAccess } = usePermissions();
+  const { canAccess, isSuperAdmin } = usePermissions();
   const query = useGetRolesQuery();
   const [deleteRole] = useDeleteRoleMutation();
   const [toDelete, setToDelete] = useState(null);
@@ -39,16 +41,17 @@ export default function RolesPage() {
     },
     {
       id: "users",
-      accessorFn: ({ users }) => users.length,
+      // On the platform: everyone with the role, in every school
+      accessorFn: ({ users, user_count: count }) => count ?? users.length,
       header: t("roles.users"),
-      meta: { printValue: ({ users }) => users.length },
+      meta: { printValue: ({ users, user_count: count }) => count ?? users.length },
       cell: ({ getValue }) => <Badge variant="secondary">{getValue()}</Badge>,
     },
     {
       id: "type",
-      accessorFn: ({ system }) => t(system ? "roles.builtIn" : "roles.custom"),
+      accessorFn: (role) => t(typeOf(role)),
       header: t("roles.type"),
-      meta: { printValue: ({ system }) => t(system ? "roles.builtIn" : "roles.custom") },
+      meta: { printValue: (role) => t(typeOf(role)) },
       cell: ({ getValue }) => <Badge variant="outline">{getValue()}</Badge>,
     },
     {
@@ -59,14 +62,13 @@ export default function RolesPage() {
         <RowActions
           actions={[
             { label: t("common.viewDetails"), icon: EyeIcon, onSelect: () => navigate(`/roles/${role.id}`) },
-            !role.system &&
-              canAccess(["Edit Role"]) && {
+            role.editable && {
                 label: t("common.edit"),
                 icon: PencilIcon,
                 onSelect: () => navigate(`/roles/${role.id}/edit`),
               },
-            !role.system &&
-              canAccess(["Delete Role"]) && {
+            role.editable &&
+              !role.system && {
                 label: t("common.delete"),
                 icon: Trash2Icon,
                 destructive: true,
@@ -81,7 +83,7 @@ export default function RolesPage() {
   return (
     <PageContainer variant="full">
       <PageHeader title={t("roles.title")} description={t("roles.subtitle")}>
-        {canAccess(["Add Role"]) ? (
+        {isSuperAdmin && canAccess(["Add Role"]) ? (
           <Button nativeButton={false} render={<Link to="/roles/new" />}>
             <PlusIcon />
             {t("roles.new")}

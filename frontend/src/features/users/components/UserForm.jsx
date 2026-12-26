@@ -4,6 +4,7 @@ import { roleLabel } from "@/i18n";
 import { PermissionPicker } from "@/components/common/PermissionPicker";
 import { SchemaForm, buildInitialFormData } from "@/components/common/SchemaForm";
 import { useGrantablePermissions } from "@/features/roles/hooks/useGrantablePermissions";
+import { usePermissions } from "@/hooks/usePermissions";
 import { ProfileImageField } from "./ProfileImageField";
 
 const FIELDS = ["first_name", "last_name", "phone", "email", "date_of_birth", "gender", "about_me", "username", "role"];
@@ -17,6 +18,9 @@ const idsOf = (role) => new Set((role?.permissions ?? []).flatMap((group) => gro
 export function UserForm({ user, roles, isSelf = false, submitting, submitLabel, onSubmit }) {
   const { t } = useTranslation();
   const grantable = useGrantablePermissions();
+  // Rights beyond the role: the Super Admin's to give
+  const { isSuperAdmin } = usePermissions();
+  const givesExtras = isSuperAdmin && !isSelf;
   const [photo, setPhoto] = useState(null);
   const [extra, setExtra] = useState(() => new Set(user?.direct_permissions ?? []));
   const [formData, setFormData] = useState(() =>
@@ -76,6 +80,8 @@ export function UserForm({ user, roles, isSelf = false, submitting, submitLabel,
         required: true,
         options: roles.map(({ id, key, role: name }) => ({ value: id, label: roleLabel(key, name) })),
       },
+    }),
+    ...(givesExtras && {
       permissions: {
         type: "custom",
         group: "extra",
@@ -97,14 +103,14 @@ export function UserForm({ user, roles, isSelf = false, submitting, submitLabel,
   const groups = [
     { id: "basics", name: t("users.basics") },
     { id: "access", name: t("users.access") },
-    { id: "extra", name: t("users.extra"), description: t("users.extraHint") },
+    ...(givesExtras ? [{ id: "extra", name: t("users.extra"), description: t("users.extraHint") }] : []),
   ];
 
   const handleSubmit = () => {
     const body = new FormData();
     if (user) body.append("id", user.id);
     FIELDS.filter((name) => schema[name]).forEach((name) => body.append(name, formData[name].value ?? ""));
-    if (!isSelf) body.append("permissions", [...extraIds].filter((id) => !inherited.has(id)).join(","));
+    if (givesExtras) body.append("permissions", [...extraIds].filter((id) => !inherited.has(id)).join(","));
     if (photo) body.append("file", photo);
     onSubmit(body);
   };

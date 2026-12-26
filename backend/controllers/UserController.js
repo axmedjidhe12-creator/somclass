@@ -18,6 +18,7 @@ const { z, fields, parse, phoneInput } = require('../utils/validate');
 const {
   findAssignableRole,
   assertGrantablePermissions,
+  assertExtraPermissions,
   assertWithinOwnRights,
   assertNotSelf,
 } = require('../utils/accessHelpers');
@@ -109,6 +110,7 @@ route.post('/', verifyRoles(Roles.user_createRoles), async (req, res) => {
   input.phone = phoneInput(input.phone, req.tenant.school.country_code);
   const role = await findAssignableRole(req, roleId);
   await assertGrantablePermissions(req, permissionIds);
+  await assertExtraPermissions(req, permissionIds);
   await assertIdentityFree(req.tenant.clientId, input);
   const photo = await readPhoto(req);
 
@@ -155,7 +157,10 @@ route.put('/', verifyRoles(Roles.user_saveRoles), async (req, res) => {
   // Nobody changes their own access, not even an administrator by accident.
   if (newRole) assertNotSelf(req, user.id);
   const permissionIds = permissions === undefined || isSelf ? null : parsePermissionIds(permissions);
-  if (permissionIds) await assertGrantablePermissions(req, permissionIds);
+  if (permissionIds) {
+    await assertGrantablePermissions(req, permissionIds);
+    await assertExtraPermissions(req, permissionIds, names(user.Permissions));
+  }
   input.phone = phoneInput(input.phone, req.tenant.school.country_code);
   await assertIdentityFree(req.tenant.clientId, input, user.id);
   const photo = await readPhoto(req);

@@ -10,26 +10,31 @@ const SCHOOL_ADMIN = 'school_admin';
 // grant them.
 const PLATFORM_PERMISSIONS = ['platform.schools.view', 'platform.schools.manage', 'platform.audit.view'];
 
-/** Roles the caller can see: their own custom ones and the built-in ones. */
-const visibleRoleWhere = (req) => ({
-  [Op.or]: [
-    { record_client_id: req.tenant.clientId },
-    {
-      record_client_id: null,
-      system: 1,
-      key: req.tenant.platformAdmin ? SUPER_ADMIN : { [Op.ne]: SUPER_ADMIN },
-    },
-  ],
-});
+/**
+ * Roles the caller can see. Roles without a school (record_client_id NULL) are
+ * shared by every school: the built-in ones and those the Super Admin made. A
+ * school also sees custom roles of its own, made before only the Super Admin
+ * could. The Super Admin's role is seen on the platform only.
+ */
+const visibleRoleWhere = (req) =>
+  req.tenant.platformAdmin
+    ? { record_client_id: { [Op.or]: [null, req.tenant.clientId] } }
+    : {
+        [Op.or]: [
+          { record_client_id: req.tenant.clientId },
+          { record_client_id: null, [Op.or]: [{ key: null }, { key: { [Op.ne]: SUPER_ADMIN } }] },
+        ],
+      };
 
-const isAdmin = (req) => [SUPER_ADMIN, SCHOOL_ADMIN].includes(req.user.role_key);
+const isSuperAdmin = (req) => req.user.role_key === SUPER_ADMIN;
 
 /**
- * Staff who may edit users or roles but are not administrators cannot hand out,
- * or take over an account with, anything they do not have themselves.
+ * Everyone but the Super Admin, the School Admin included, can hand out, or
+ * take over an account with, only what they have themselves. So what the Super
+ * Admin gives a role is as far as anyone in a school can reach.
  */
 function assertWithinOwnRights(req, permissionNames) {
-  if (isAdmin(req)) return;
+  if (isSuperAdmin(req)) return;
   if (permissionNames.some((name) => !name.startsWith('self.') && !req.user.permissions.includes(name))) {
     throw forbidden();
   }
@@ -43,6 +48,19 @@ async function assertGrantablePermissions(req, permissionIds) {
   if (names.length !== permissionIds.length) throw notFound();
   if (!req.tenant.platformAdmin && names.some((name) => PLATFORM_PERMISSIONS.includes(name))) throw forbidden();
   assertWithinOwnRights(req, names);
+}
+
+/**
+ * Only the Super Admin gives a user rights beyond their role. Anyone else may
+ * only leave them as they are (`current`: the names the user has now).
+ */
+async function assertExtraPermissions(req, permissionIds, current = []) {
+  if (isSuperAdmin(req)) return;
+  const rows = permissionIds.length
+    ? await Permission.findAll({ where: { id: permissionIds }, attributes: ['permission'] })
+    : [];
+  const asked = rows.map((row) => row.permission).sort();
+  if (asked.length !== permissionIds.length || String(asked) !== String([...current].sort())) throw forbidden();
 }
 
 /** The role, if the caller may give it to a user. Throws otherwise. */
@@ -68,8 +86,10 @@ module.exports = {
   SCHOOL_ADMIN,
   PLATFORM_PERMISSIONS,
   visibleRoleWhere,
+  isSuperAdmin,
   assertWithinOwnRights,
   assertGrantablePermissions,
+  assertExtraPermissions,
   findAssignableRole,
   assertNotSelf,
 };

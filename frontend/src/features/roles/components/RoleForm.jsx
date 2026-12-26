@@ -20,9 +20,13 @@ export function RoleForm({ role, submitting, submitLabel, onSubmit }) {
     })
   );
 
+  // The names of built-in roles come with the system, in both languages.
+  const builtIn = Boolean(role?.system);
   const schema = {
-    role: { type: "text", label: t("roles.name"), group: "details", required: true },
-    plural: { type: "text", label: t("roles.plural"), group: "details" },
+    ...(!builtIn && {
+      role: { type: "text", label: t("roles.name"), group: "details", required: true },
+      plural: { type: "text", label: t("roles.plural"), group: "details" },
+    }),
     color: { type: "color", label: t("roles.color"), group: "details" },
     permissions: {
       type: "custom",
@@ -42,8 +46,7 @@ export function RoleForm({ role, submitting, submitLabel, onSubmit }) {
   const handleSubmit = () =>
     onSubmit({
       id: role?.id,
-      role: formData.role.value,
-      plural: formData.plural.value,
+      ...(!builtIn && { role: formData.role.value, plural: formData.plural.value }),
       color: formData.color.value,
       permissions: [...selected],
     });

@@ -1,4 +1,4 @@
-// Phase 1: the SOMclass team adds schools; a school adds its staff and roles.
+// Phase 1: the SOMclass team adds schools and roles; a school adds its staff.
 import { settle, start } from "../lib/browser.js";
 
 const { browser, ok, person, login, replacePassword, tempPassword, stopped, finish } = await start();
@@ -92,16 +92,19 @@ try {
   await boss.waitForFunction((p) => location.pathname === p, {}, userPath);
   ok("user edited", await boss.has("Ahmed Maxamed"));
 
-  await boss.go("/roles/new");
-  await boss.fill("role", "Xoghaye");
-  await boss.click("[data-slot=checkbox]");
+  // Roles: only the Super Admin makes and changes them, for every school
+  await root.go("/roles/new");
+  await root.fill("role", "Xoghaye");
+  await root.click("[data-slot=checkbox]");
   await settle();
-  await boss.shot("16-new-role");
-  await boss.click("button[type=submit]");
-  await boss.waitForFunction(() => /\/roles\/\d+$/.test(location.pathname));
-  ok("role created", await boss.has("Xoghaye"));
+  await root.shot("16-new-role");
+  await root.click("button[type=submit]");
+  await root.waitForFunction(() => /\/roles\/\d+$/.test(location.pathname));
+  ok("role created", await root.has("Xoghaye"));
   await boss.go("/roles");
   await settle();
+  ok("the school sees the shared role", await boss.has("Xoghaye"));
+  ok("the school admin cannot add roles", !(await boss.has("Door cusub")));
   await boss.shot("17-roles");
 
   // Teacher on a phone
@@ -151,7 +154,7 @@ try {
 
   // Phone width of the main pages
   await boss.setViewport({ width: 360, height: 740 });
-  for (const path of ["/dashboard", "/users", "/users/new", "/roles", "/roles/new", "/activity", "/settings/school", "/settings/appearance", "/profile", userPath]) {
+  for (const path of ["/dashboard", "/users", "/users/new", "/roles", "/activity", "/settings/school", "/settings/appearance", "/profile", userPath]) {
     await boss.go(path);
     await settle(400);
     const extra = await boss.overflow();

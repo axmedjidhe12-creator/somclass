@@ -1,5 +1,5 @@
 const express = require('express');
-const { Op } = require('sequelize');
+const { Op, fn, col } = require('sequelize');
 const Permission = require('../models/Permission');
 const PermissionCategory = require('../models/PermissionCategory');
 const Role = require('../models/Role');
@@ -9,7 +9,7 @@ const UserUpload = require('../models/UserUpload');
 const verifyRoles = require('../middlewares/verifyRoles');
 const Roles = require('../roles');
 const { audit } = require('../utils/audit');
-const { fail, notFound } = require('../utils/errors');
+const { fail, forbidden, notFound } = require('../utils/errors');
 const { parsePermissionIds, pruneUserPermissionsForRoleChange } = require('../utils/permissionHelpers');
 const { resolveMediaUrl } = require('../utils/r2Storage');
 const { scoped } = require('../utils/tenantScope');
@@ -17,7 +17,8 @@ const { z, fields, parse } = require('../utils/validate');
 const {
   PLATFORM_PERMISSIONS,
   assertGrantablePermissions,
-  assertWithinOwnRights,
+  SUPER_ADMIN,
+  isSuperAdmin,
   visibleRoleWhere,
 } = require('../utils/accessHelpers');
 
@@ -43,30 +44,39 @@ const byCategory = (categories, permissions) =>
     .filter((category) => category.permissions.length);
 
 route.get('/', verifyRoles(Roles.role_findAllRoles), async (req, res) => {
-  const [roles, categories, users] = await Promise.all([
+  const [roles, categories, users, everywhere] = await Promise.all([
     Role.findAll({ where: visibleRoleWhere(req), include: [permissionInclude()], order: [['id', 'ASC']] }),
     PermissionCategory.findAll(),
     scoped(User, req.tenant.clientId).findAll({
       attributes: ['id', 'first_name', 'last_name', 'role_id'],
       include: [{ model: UserUpload, as: 'url', attributes: ['filepath'] }],
     }),
+    // On the platform the users of a shared role are in the schools: count them all.
+    req.tenant.platformAdmin
+      ? User.findAll({ attributes: ['role_id', [fn('COUNT', col('id')), 'count']], group: ['role_id'], raw: true })
+      : null,
   ]);
+  const countOf = everywhere && new Map(everywhere.map((row) => [row.role_id, Number(row.count)]));
   return res.json(
-    roles.map(({ id, role, key, plural, color, system, Permissions }) => ({
-      id,
-      role,
-      key,
-      plural,
-      color,
-      system,
-      permissions: byCategory(categories, Permissions),
+    roles.map((row) => ({
+      id: row.id,
+      role: row.role,
+      key: row.key,
+      plural: row.plural,
+      color: row.color,
+      system: row.system,
+      // Shared by every school: a change reaches all of them
+      shared: row.record_client_id === null,
+      editable: isEditable(req, row),
+      permissions: byCategory(categories, row.Permissions),
       users: users
-        .filter((user) => user.role_id === id)
+        .filter((user) => user.role_id === row.id)
         .map((user) => ({
           id: user.id,
           name: `${user.first_name} ${user.last_name}`.trim(),
           img_url: resolveMediaUrl(user.url?.filepath, req),
         })),
+      ...(countOf && { user_count: countOf.get(row.id) ?? 0 }),
     }))
   );
 });
@@ -92,15 +102,26 @@ const roleFields = {
 const createSchema = z.object(roleFields);
 const updateSchema = z.object({ ...roleFields, id: fields.id }).partial().required({ id: true });
 
-/** A custom role of the caller's school. Built-in roles are shared: read only. */
-async function findOwnRole(req, id) {
+/**
+ * Only the Super Admin shapes roles. On the platform: the shared roles, built-in
+ * ones included, so a change reaches every school, and the platform's own.
+ * Inside a school: that school's own custom roles. Their own role stays whole.
+ */
+const isEditable = (req, role) =>
+  isSuperAdmin(req) &&
+  role.key !== SUPER_ADMIN &&
+  (req.tenant.platformAdmin
+    ? role.record_client_id === null || role.record_client_id === req.tenant.clientId
+    : role.record_client_id === req.tenant.clientId);
+
+async function findEditableRole(req, id) {
+  if (!isSuperAdmin(req)) throw forbidden();
   const role = await Role.findOne({
     where: { [Op.and]: [{ id }, visibleRoleWhere(req)] },
     include: [permissionInclude()],
   });
   if (!role) throw notFound();
-  if (role.record_client_id !== req.tenant.clientId) throw fail('SYSTEM_ROLE');
-  assertWithinOwnRights(req, names(role.Permissions));
+  if (!isEditable(req, role)) throw fail('SYSTEM_ROLE');
   return role;
 }
 
@@ -112,11 +133,14 @@ async function setPermissions(req, role, permissionIds) {
 }
 
 route.post('/', verifyRoles(Roles.role_createRoles), async (req, res) => {
+  if (!isSuperAdmin(req)) throw forbidden();
   const { permissions, ...input } = parse(createSchema, req.body);
   const permissionIds = parsePermissionIds(permissions);
   await assertGrantablePermissions(req, permissionIds);
-  const role = await scoped(Role, req.tenant.clientId).create({
+  // Made on the platform, a role is shared by every school.
+  const role = await Role.create({
     ...input,
+    record_client_id: req.tenant.platformAdmin ? null : req.tenant.clientId,
     added_by: req.user.id,
     updated_by: req.user.id,
   });
@@ -127,12 +151,14 @@ route.post('/', verifyRoles(Roles.role_createRoles), async (req, res) => {
 
 route.put('/', verifyRoles(Roles.role_saveRoles), async (req, res) => {
   const { id, permissions, ...input } = parse(updateSchema, req.body);
-  const role = await findOwnRole(req, id);
+  const role = await findEditableRole(req, id);
   const before = names(role.Permissions);
   const permissionIds = permissions === undefined ? null : parsePermissionIds(permissions);
   if (permissionIds) await assertGrantablePermissions(req, permissionIds);
 
-  await role.update({ ...input, updated_by: req.user.id });
+  // A built-in role keeps its names: they come with the system, in both languages.
+  const values = role.system ? { ...(input.color && { color: input.color }) } : input;
+  await role.update({ ...values, updated_by: req.user.id });
   if (permissionIds) {
     await setPermissions(req, role, permissionIds);
     // Clear direct copies on members so removed role grants cannot stick.
@@ -151,7 +177,9 @@ route.put('/', verifyRoles(Roles.role_saveRoles), async (req, res) => {
 
 route.delete('/', verifyRoles(Roles.role_destroyRoles), async (req, res) => {
   const { id } = parse(z.object({ id: fields.id }), req.body);
-  const role = await findOwnRole(req, id);
+  const role = await findEditableRole(req, id);
+  // Built-in roles are kept: the code relies on them.
+  if (role.system) throw fail('SYSTEM_ROLE');
   if (await User.count({ where: { role_id: role.id } })) throw fail('ROLE_IN_USE');
   await RolePermission.destroy({ where: { role_id: role.id } });
   await role.destroy();

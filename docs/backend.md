@@ -174,6 +174,20 @@ Where they apply depends on where the caller works (`permissionsIn` in
 The browser keeps the entered school per tab (`sessionStorage`) and reloads the
 page to enter or leave, so no data from the other place stays in the cache.
 
+### Roles
+
+Only the Super Admin creates, changes or deletes roles (RoleController refuses
+everyone else, whatever they hold). Roles without a school (`record_client_id`
+NULL) are shared by every school: the built-in ones and those the Super Admin
+makes on the platform, so a change reaches every school. Built-in roles keep
+their names and cannot be deleted; the Super Admin's own role cannot be changed.
+Custom roles a school made earlier stay with that school; the Super Admin changes
+them from inside it.
+
+Everyone but the Super Admin, the School Admin included, can give a user only a
+role within their own permissions (`assertWithinOwnRights`), and only the Super
+Admin gives a user permissions beyond their role (`assertExtraPermissions`).
+
 ---
 
 ## Academics and students

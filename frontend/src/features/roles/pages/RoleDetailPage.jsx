@@ -11,12 +11,10 @@ import { UserAvatar } from "@/components/common/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useGetRolesQuery } from "@/features/roles/api/rolesApiSlice";
-import { usePermissions } from "@/hooks/usePermissions";
 
 export default function RoleDetailPage() {
   const { t } = useTranslation();
   const { id } = useParams();
-  const { canAccess } = usePermissions();
   const query = useGetRolesQuery();
   const role = query.data?.find((item) => String(item.id) === id);
 
@@ -24,10 +22,10 @@ export default function RoleDetailPage() {
     <PageContainer>
       <PageHeader
         title={role ? roleLabel(role.key, role.role) : t("roles.detailTitle")}
-        description={role?.system ? t("roles.builtInHint") : undefined}
+        description={role ? t(role.editable ? (role.shared ? "roles.sharedHint" : "roles.ownHint") : "roles.readOnlyHint") : undefined}
         backTo="/roles"
       >
-        {role && !role.system && canAccess(["Edit Role"]) ? (
+        {role?.editable ? (
           <Button nativeButton={false} render={<Link to={`/roles/${id}/edit`} />}>
             <PencilIcon />
             {t("common.edit")}
@@ -38,7 +36,7 @@ export default function RoleDetailPage() {
         {() =>
           role ? (
             <>
-              <ContentPanel title={t("roles.members", { count: role.users.length })}>
+              <ContentPanel title={t("roles.members", { count: role.user_count ?? role.users.length })}>
                 {role.users.length ? (
                   <div className="flex flex-wrap gap-2">
                     {role.users.map((user) => (
@@ -54,7 +52,9 @@ export default function RoleDetailPage() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-muted-foreground">{t("roles.noMembers")}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {role.user_count ? t("roles.inSchools", { count: role.user_count }) : t("roles.noMembers")}
+                  </p>
                 )}
               </ContentPanel>
               <ContentPanel

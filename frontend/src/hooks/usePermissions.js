@@ -8,9 +8,9 @@ export function usePermissions() {
 
   return {
     permissions,
-    // Administrators may grant anything in their school; other staff only
-    // what they hold themselves. The API enforces the same rule.
-    isAdmin: roleKey === "super_admin" || roleKey === "school_admin",
+    // Only the Super Admin shapes roles and grants anything; everyone else,
+    // the School Admin included, only what they hold. The API does the same.
+    isSuperAdmin: roleKey === "super_admin",
     canAccess: (required = []) => hasPermission(permissions, required),
   };
 }

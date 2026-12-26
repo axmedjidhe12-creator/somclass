@@ -25,4 +25,17 @@ const grantRolePermissions = (rows) =>
     { replacements: rows }
   );
 
-module.exports = { upsertPermissions, grantRolePermissions };
+/** Takes these permissions from every role and user but those of one role. */
+async function keepOnlyWithRole(permissionIds, roleId) {
+  await db.query('DELETE FROM RolePermissions WHERE permission_id IN (?) AND role_id <> ?', {
+    replacements: [permissionIds, roleId],
+  });
+  await db.query(
+    `DELETE UserPermissions FROM UserPermissions
+       JOIN Users ON Users.id = UserPermissions.user_id
+     WHERE UserPermissions.permission_id IN (?) AND Users.role_id <> ?`,
+    { replacements: [permissionIds, roleId] }
+  );
+}
+
+module.exports = { upsertPermissions, grantRolePermissions, keepOnlyWithRole };

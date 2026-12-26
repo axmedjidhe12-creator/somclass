@@ -1,5 +1,6 @@
+const Permission = require('../models/Permission');
 const PermissionCategory = require('../models/PermissionCategory');
-const { upsertPermissions, grantRolePermissions } = require('./permissionSql');
+const { upsertPermissions, grantRolePermissions, keepOnlyWithRole } = require('./permissionSql');
 const { ROLE_IDS } = require('./roles');
 
 // [id, name, group]. Ids are stable: never reuse or renumber them.
@@ -145,6 +146,10 @@ const PLATFORM_SCOPE = [...inCategories(1, 2), 'self.profile.manage'];
 // They mark a parent's or student's own account, so no administrator has them.
 const OWN_RECORDS_ONLY = ['self.children.view', 'self.records.view'];
 
+// Only the Super Admin shapes roles (owner's decision of 2026-12-26). The API
+// refuses everyone else, and seeding takes these from any other role or user.
+const ROLE_MANAGEMENT = ['Add Role', 'Edit Role', 'Delete Role'];
+
 // Specification 5.3. "own" cells (teacher, parent, student) also need an
 // ownership check in the feature itself: assigned class, linked child or self.
 const ROLE_PERMISSIONS = {
@@ -152,7 +157,11 @@ const ROLE_PERMISSIONS = {
   // only the platform). School permissions apply once the Super Admin enters a
   // school; on the platform they are set aside (see PLATFORM_SCOPE).
   super_admin: allPermissions.filter((name) => !OWN_RECORDS_ONLY.includes(name)),
-  school_admin: [...inCategories(1, 20, 21, 22, 23, 24, 25), 'self.profile.manage'],
+  // Sees the roles but does not change them: the Super Admin does.
+  school_admin: [
+    ...inCategories(1, 20, 21, 22, 23, 24, 25).filter((name) => !ROLE_MANAGEMENT.includes(name)),
+    'self.profile.manage',
+  ],
   accountant: [
     ...BASELINE,
     'academics.classes.view',
@@ -208,8 +217,15 @@ const ROLE_PERMISSIONS = {
   ],
 };
 
+/**
+ * A role gets its default permissions once, when a permission is new. After
+ * that the Super Admin decides what each role holds, and seeding again after a
+ * deploy never undoes it. The Super Admin's own role always holds everything,
+ * and it alone the right to shape roles.
+ */
 async function seedPermissions() {
   const idByName = new Map();
+  const known = new Set((await Permission.findAll({ attributes: ['id'] })).map((row) => row.id));
 
   const permissionRows = [];
   for (const { id: categoryId, name, permissions } of CATEGORIES) {
@@ -225,10 +241,13 @@ async function seedPermissions() {
   for (const [roleKey, names] of Object.entries(ROLE_PERMISSIONS)) {
     for (const name of new Set(names)) {
       if (!idByName.has(name)) throw new Error(`Unknown permission "${name}" for role ${roleKey}`);
-      grants.push([ROLE_IDS[roleKey], idByName.get(name), 1]);
+      const id = idByName.get(name);
+      if (roleKey === 'super_admin' || !known.has(id)) grants.push([ROLE_IDS[roleKey], id, 1]);
     }
   }
-  await grantRolePermissions(grants);
+  if (grants.length) await grantRolePermissions(grants);
+  // Earlier releases gave them to the School Admin.
+  await keepOnlyWithRole(ROLE_MANAGEMENT.map((name) => idByName.get(name)), ROLE_IDS.super_admin);
 }
 
-module.exports = { seedPermissions, ROLE_PERMISSIONS, PLATFORM_SCOPE, allPermissions };
+module.exports = { seedPermissions, ROLE_PERMISSIONS, PLATFORM_SCOPE, ROLE_MANAGEMENT, allPermissions };

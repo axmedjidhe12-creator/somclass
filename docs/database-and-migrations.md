@@ -54,7 +54,11 @@ different tables, Windows does not.
 ## Seeds
 
 `seeds/` holds reference data and can be run again after every deploy. It never
-resets the admin password and never removes permissions a role already has.
+resets the admin password. A role gets its default permissions only when a
+permission is new: after that the Super Admin decides what each role holds, and
+seeding again does not add back what they removed. The Super Admin's own role
+always gets every permission, and it alone keeps Add, Edit and Delete Role:
+seeding takes those from any other role or user.
 
 | File | Contents |
 |------|----------|

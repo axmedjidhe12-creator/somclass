@@ -48,8 +48,8 @@ export function EditRolePage() {
       <AsyncContent query={query}>
         {(roles) => {
           const role = roles.find((item) => String(item.id) === id);
-          // The detail page explains a missing or built-in role.
-          if (!role || role.system) return <Navigate to={`/roles/${id}`} replace />;
+          // The detail page explains a missing role, or one only the Super Admin may change.
+          if (!role?.editable) return <Navigate to={`/roles/${id}`} replace />;
           return (
             <RoleForm
               key={role.id}
