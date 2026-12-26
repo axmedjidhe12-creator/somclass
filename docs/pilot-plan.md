@@ -27,10 +27,14 @@ geli, ka hor inta aan wax kale la samayn.
 | 4 | Kaalinta ardayga warqadda natiijada ma lagu qoraa? | Xogta dugsiga | Haa |
 | 5 | Magacyada natiijada (Aad u fiican…) | Dejinta dhibcaha | Kuwa caadiga ah |
 | 6 | Dhibicda gudbidda | Xogta dugsiga | 50 |
-| 7 | Yaa baabi'in kara lacag-bixin? | Doorarka | Maamulaha oo keliya |
+| 7 | Yaa baabi'in kara lacag-bixin? | Doorarka (Super Admin-ka, dugsiga gudihiisa) | Maamulaha oo keliya |
 | 8 | Maalmaha fasaxa ee toddobaadka | Xogta dugsiga | Sabti iyo Axad |
 | 9 | Luqadda warqadda natiijada | Xogta dugsiga | Soomaali |
 | 10 | Qiimaha uu dugsigu bixinayo | SOMclass-ka dibaddiisa | Ka hor bilowga go'aami |
+
+**Doorarka** waxa beddela Super Admin-ka oo keliya. Doorka la wadaago (sida Xisaabiye)
+haddii la beddelo, dugsiyada oo dhan ayuu isbeddelaa. Haddii hal dugsi wax gaar ah
+rabo, Super Admin-ku dugsiga ha galo oo halkaas door cusub ha ka sameeyo.
 
 **Maalmaha fasaxa** si gaar ah u hubi. Jigjiga dugsiyo badan ayaa Jimcaha fasax ka
 dhiga, laakiin nidaamku Sabtida iyo Axadda ayuu ku bilaabmaa. Haddii ay khaldan yihiin,

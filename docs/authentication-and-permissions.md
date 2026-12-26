@@ -50,9 +50,12 @@ They are strings such as `View Users` or `fees.payments.create`, listed in
 Rules the API enforces (`utils/accessHelpers.js`):
 
 - Nobody changes their own role, permissions or active state.
-- Staff can grant only what they hold; a school admin can grant any school
-  permission, and never a `platform.*` one.
-- Built-in roles cannot be changed. Schools create their own roles instead.
+- Everyone but the Super Admin, the School Admin included, gives a user only a
+  role within their own permissions. Only the Super Admin gives a user
+  permissions beyond their role.
+- `platform.*` permissions are never on a school's role or user.
+- Only the Super Admin creates, changes or deletes roles ([backend](backend.md#roles)).
+  Built-in roles keep their names and cannot be deleted.
 - Users are never deleted, only deactivated.
 
 A permission does not check ownership: a teacher, parent or student with

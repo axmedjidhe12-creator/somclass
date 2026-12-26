@@ -38,7 +38,7 @@ High-level overview of SOMclass.
 Client (one school)
   │
   ├── Users (and their refresh tokens)
-  ├── Roles (custom roles of this school)
+  ├── Roles (only this school's own; shared roles have no school)
   ├── BrandingSettings
   └── AuditLogs
 ```
