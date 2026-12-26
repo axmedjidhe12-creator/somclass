@@ -95,7 +95,8 @@ try {
   // Roles: only the Super Admin makes and changes them, for every school
   await root.go("/roles/new");
   await root.fill("role", "Xoghaye");
-  await root.click("[data-slot=checkbox]");
+  // The permissions come a moment after the page
+  await (await root.waitForSelector("[data-slot=checkbox]")).click();
   await settle();
   await root.shot("16-new-role");
   await root.click("button[type=submit]");
