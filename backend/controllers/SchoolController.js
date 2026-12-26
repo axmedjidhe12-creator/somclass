@@ -11,10 +11,10 @@ const { today, activeYear } = require('../utils/academicHelpers');
 const { audit, changes } = require('../utils/audit');
 const { logoUrl } = require('../utils/brandingHelpers');
 const { DATASETS, exportData } = require('../utils/dataExport');
-const { fail, notFound } = require('../utils/errors');
+const { fail, forbidden, notFound } = require('../utils/errors');
 const { hashPassword, temporaryPassword } = require('../utils/passwordPolicy');
 const { readPhoto, replacePhoto, discardTempFiles } = require('../utils/photoHelpers');
-const { revokeUserSessions } = require('../utils/sessionHelpers');
+const { revokeUserSessions, describeSession, enteredTenant } = require('../utils/sessionHelpers');
 const { resetPassword } = require('../utils/userHelpers');
 const { SCHOOL_ADMIN } = require('../utils/accessHelpers');
 const { scoped } = require('../utils/tenantScope');
@@ -215,6 +215,20 @@ platform.post('/:id/reset-admin-password', verifyRoles(Roles.school_saveRoles), 
   });
   if (!user) throw notFound();
   return res.json({ code: school.code, username: user.username, temporaryPassword: await resetPassword(req, user) });
+});
+
+/**
+ * The Super Admin enters a school to work in it as its administrator would.
+ * The browser then names the school on every request (SCHOOL_HEADER). The
+ * school's own activity log shows who came in.
+ */
+platform.post('/:id/enter', verifyRoles(Roles.school_enterRoles), async (req, res) => {
+  if (!req.tenant.platformAdmin) throw forbidden();
+  const school = await Client.findOne({ where: { [Op.and]: [{ id: req.params.id }, { id: { [Op.ne]: PLATFORM_ID } }] } });
+  if (!school) throw notFound();
+  await audit(req, { action: 'school.enter', entity: 'school', entityId: school.id, schoolId: school.id });
+  req.tenant = enteredTenant(req.sessionUser, school);
+  return res.json(await describeSession(req, req.sessionUser));
 });
 //#endregion
 

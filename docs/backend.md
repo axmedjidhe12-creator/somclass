@@ -98,7 +98,7 @@ Applied after `verifyJWT` and `requirePasswordChange`:
 | `/api/auth/me`, `/api/auth/change-password` | AuthController | The caller |
 | `/api/users` | UserController | Create, edit, activate, deactivate, reset password; `/profile` for the caller |
 | `/api/roles` | RoleController | CRUD + grouped permissions |
-| `/api/platform/schools` | SchoolController | Super Admin: create, edit, suspend, reactivate |
+| `/api/platform/schools` | SchoolController | Super Admin: create, edit, suspend, reactivate, enter |
 | `/api/school` | SchoolController | The caller's own school profile |
 | `/api/audit` | AuditController | Activity log, read only |
 | `/api/branding` | BrandingController | GET/PUT per-tenant branding |
@@ -153,12 +153,26 @@ module.exports = route;
 ## Multi-tenancy
 
 Every school-owned row has `record_client_id`. `verifyJWT` sets
-`req.tenant = { clientId, school, isSuperAdmin }` from the database, never from
-the request. Query school-owned tables only through `scoped(Model, clientId)`,
-which adds the school to every read and write and cannot be overridden.
+`req.tenant = { clientId, school, entered, platformAdmin }` from the database.
+Query school-owned tables only through `scoped(Model, clientId)`, which adds the
+school to every read and write and cannot be overridden.
 
-The Super Admin belongs to client 1 (the platform) and reaches schools only
-through `/api/platform/schools`.
+The Super Admin belongs to client 1 (the platform) and holds every permission
+except the parent's and student's own (`self.children.view`, `self.records.view`).
+Where they apply depends on where the caller works (`permissionsIn` in
+`utils/sessionHelpers.js`):
+
+- **On the platform** only `PLATFORM_SCOPE` applies: users, roles, schools and the
+  platform audit log. `req.tenant.platformAdmin` is true.
+- **Inside a school**: `POST /api/platform/schools/:id/enter` records
+  `school.enter` in that school's log. From then on the browser sends
+  `X-School-Id` on every request, and `resolveTenant` makes that school the tenant,
+  so every scoped query works on it. The platform permissions are set aside
+  there. The header is ignored for anyone but a Super Admin; an unknown school
+  answers 404. `/api/auth/refresh` honours it too, so a reload stays in the school.
+
+The browser keeps the entered school per tab (`sessionStorage`) and reloads the
+page to enter or leave, so no data from the other place stays in the cache.
 
 ---
 

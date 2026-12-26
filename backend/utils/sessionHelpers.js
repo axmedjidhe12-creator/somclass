@@ -12,6 +12,8 @@ const UserUpload = require('../models/UserUpload');
 const { audit } = require('./audit');
 const { getBrandingForClient, logoUrl } = require('./brandingHelpers');
 const { resolveMediaUrl } = require('./r2Storage');
+const { SUPER_ADMIN, PLATFORM_PERMISSIONS } = require('./accessHelpers');
+const { PLATFORM_SCOPE } = require('../seeds/permissions');
 
 const { PLATFORM_ID } = Client;
 
@@ -38,9 +40,53 @@ const permissionsOf = (user) => [
 
 const canHoldSession = (user) => Boolean(user?.active && user.ClientUser?.status === 'active');
 
-/** What the browser needs to know about the signed-in user. */
+//#region where the caller works
+// The school a Super Admin has entered. The browser sends it on every request
+// while they are inside it; it is ignored for everyone else.
+const SCHOOL_HEADER = 'x-school-id';
+
+const tenantOf = (user, school, entered) => ({
+  clientId: school.id,
+  school,
+  // A Super Admin inside a school
+  entered,
+  // A Super Admin on the platform: sees every school, grants platform rights
+  platformAdmin: user.roles?.key === SUPER_ADMIN && school.id === PLATFORM_ID,
+});
+
+/** A Super Admin inside a school. */
+const enteredTenant = (user, school) => tenantOf(user, school, true);
+
+/** The user's own school; the platform for platform staff. */
+const ownTenant = (user) => tenantOf(user, user.ClientUser, false);
+
+/**
+ * Where the caller works: their own school or, for a Super Admin who entered
+ * one, that school. Null when the school they ask for does not exist.
+ */
+async function resolveTenant(req, user) {
+  const requested = req.get(SCHOOL_HEADER);
+  if (!requested || user.roles?.key !== SUPER_ADMIN) return ownTenant(user);
+  const id = Number(requested);
+  const school = Number.isSafeInteger(id) && id !== PLATFORM_ID ? await Client.findByPk(id) : null;
+  return school && enteredTenant(user, school);
+}
+
+/**
+ * The permissions that apply where the caller works. The platform holds no
+ * school records, so school permissions are set aside there; inside a school,
+ * the platform ones are.
+ */
+const permissionsIn = (user, tenant) =>
+  permissionsOf(user).filter((name) =>
+    tenant.clientId === PLATFORM_ID ? PLATFORM_SCOPE.includes(name) : !PLATFORM_PERMISSIONS.includes(name)
+  );
+//#endregion
+
+/** What the browser needs to know about the signed-in user, where they work now. */
 async function describeSession(req, user) {
-  const school = user.ClientUser;
+  const tenant = req.tenant ?? ownTenant(user);
+  const { school } = tenant;
   return {
     user: {
       id: user.id,
@@ -56,7 +102,9 @@ async function describeSession(req, user) {
       role: user.roles?.role,
       role_key: user.roles?.key ?? null,
       must_change_password: user.must_change_password,
-      permissions: permissionsOf(user),
+      permissions: permissionsIn(user, tenant),
+      // A Super Admin inside a school, not a member of it
+      entered_school: tenant.entered,
       img_url: resolveMediaUrl(user.url?.filepath, req),
       school:
         school.id === PLATFORM_ID
@@ -194,7 +242,12 @@ async function endSession(req, res) {
 module.exports = {
   findSessionUser,
   permissionsOf,
+  permissionsIn,
   canHoldSession,
+  SCHOOL_HEADER,
+  ownTenant,
+  enteredTenant,
+  resolveTenant,
   describeSession,
   sendSession,
   startSession,

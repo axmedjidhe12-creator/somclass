@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { KeyRoundIcon, PauseIcon, PencilIcon, PlayIcon } from "lucide-react";
+import { KeyRoundIcon, LogInIcon, PauseIcon, PencilIcon, PlayIcon } from "lucide-react";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { ErrorAlert } from "@/components/error-alert";
 import { AsyncContent } from "@/components/common/AsyncContent";
@@ -14,11 +14,13 @@ import { TemporaryPasswordDialog } from "@/components/common/TemporaryPasswordDi
 import { Button } from "@/components/ui/button";
 import {
   useActivateSchoolMutation,
+  useEnterSchoolMutation,
   useGetSchoolQuery,
   useResetAdminPasswordMutation,
   useSuspendSchoolMutation,
 } from "@/features/schools/api/schoolsApiSlice";
 import { SchoolStatus } from "@/features/schools/components/SchoolStatus";
+import { switchSchool } from "@/features/auth/store/authSlice";
 import { useApiAction } from "@/hooks/useApiAction";
 import { usePermissions } from "@/hooks/usePermissions";
 
@@ -32,11 +34,17 @@ export default function SchoolDetailPage() {
   const [suspend] = useSuspendSchoolMutation();
   const [activate] = useActivateSchoolMutation();
   const [resetPassword] = useResetAdminPasswordMutation();
+  const [enter, { isLoading: entering }] = useEnterSchoolMutation();
   const [dialog, setDialog] = useState(null); // "suspend", "activate" or an administrator
   const [account, setAccount] = useState(null);
 
   const school = query.data;
   const isActive = school?.status === "active";
+
+  // Works in the school as its administrator would, until "Leave the school".
+  const handleEnter = async () => {
+    if (await run(enter(id))) switchSchool(school.id, "/dashboard");
+  };
 
   const handleReset = async (admin) => {
     const result = await run(resetPassword({ id, userId: admin.id }));
@@ -49,6 +57,10 @@ export default function SchoolDetailPage() {
       <PageHeader title={school?.full_name ?? t("schools.details")} backTo="/platform/schools">
         {school && canManage ? (
           <>
+            <Button variant="outline" disabled={entering} onClick={handleEnter}>
+              <LogInIcon />
+              {t("schools.enter")}
+            </Button>
             <Button
               variant={isActive ? "destructive" : "outline"}
               onClick={() => setDialog(isActive ? "suspend" : "activate")}

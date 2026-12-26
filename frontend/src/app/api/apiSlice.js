@@ -10,8 +10,10 @@ const baseQuery = fetchBaseQuery({
   prepareHeaders: (headers, { getState }) => {
     // Other sites cannot send this header, so they cannot use our cookie.
     headers.set("X-Requested-With", "XMLHttpRequest");
-    const { token } = getState().auth;
+    const { token, schoolId } = getState().auth;
     if (token) headers.set("authorization", `Bearer ${token}`);
+    // Only a Super Admin inside a school has one; the API ignores it for others.
+    if (schoolId) headers.set("X-School-Id", String(schoolId));
     return headers;
   },
 });

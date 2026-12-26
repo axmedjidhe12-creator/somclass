@@ -73,15 +73,19 @@ test('seeding again changes nothing and never resets the admin', async () => {
   assert.equal((await platformLogin('admin', 'First-Admin-Pass-1')).body.user.must_change_password, true);
 });
 
-test('roles get the permissions of the specification', async () => {
-  const { ROLE_PERMISSIONS } = require('../seeds/permissions');
+test('roles get their permissions; on the platform only the platform ones apply', async () => {
+  const { ROLE_PERMISSIONS, PLATFORM_SCOPE, allPermissions } = require('../seeds/permissions');
+  const expected = { school_admin: ROLE_PERMISSIONS.school_admin, teacher: ROLE_PERMISSIONS.teacher, super_admin: PLATFORM_SCOPE };
   const sessions = { school_admin: login('AAA', 'admin'), teacher: login('AAA', 'ahmed'), super_admin: platformLogin('root2') };
   for (const [roleKey, session] of Object.entries(sessions)) {
     const { user } = (await session).body;
     assert.equal(user.role_key, roleKey);
-    assert.deepEqual(user.permissions.toSorted(), [...new Set(ROLE_PERMISSIONS[roleKey])].sort(), roleKey);
+    assert.deepEqual(user.permissions.toSorted(), [...new Set(expected[roleKey])].sort(), roleKey);
   }
-  assert.ok(!ROLE_PERMISSIONS.super_admin.some((p) => /^(students|fees|grades)\./.test(p)));
+  // The Super Admin holds everything but what marks a parent's or student's own account.
+  const ownOnly = ['self.children.view', 'self.records.view'];
+  assert.deepEqual(ROLE_PERMISSIONS.super_admin.toSorted(), allPermissions.filter((p) => !ownOnly.includes(p)).sort());
+  assert.ok(ROLE_PERMISSIONS.school_admin.every((p) => ROLE_PERMISSIONS.super_admin.includes(p)));
   assert.ok(!ROLE_PERMISSIONS.parent.includes('fees.payments.create'));
 });
 //#endregion
@@ -143,6 +147,60 @@ test('the platform sees school totals and resets only administrators', async () 
   for (const path of ['/api/platform/schools/1', '/api/platform/schools/99999']) {
     expectFailure(await api('get', path, root), 404, 'NOT_FOUND');
   }
+});
+
+test('the Super Admin enters any school and works in it as its administrator would', async () => {
+  const { id } = schools.AAA;
+  const inAAA = (method, path) => api(method, path, root).set('X-School-Id', String(id));
+
+  // On the platform there are no school records to work on.
+  expectFailure(await api('get', '/api/academic-years', root), 403, 'FORBIDDEN');
+
+  const entered = await api('post', `/api/platform/schools/${id}/enter`, root);
+  assert.equal(entered.status, 200);
+  const { user } = entered.body;
+  assert.deepEqual([user.school.code, user.entered_school, user.role_key], ['AAA', true, 'super_admin']);
+  assert.ok(user.permissions.includes('students.manage') && user.permissions.includes('fees.payments.create'));
+  assert.ok(!user.permissions.includes('platform.schools.view'));
+  const log = await AuditLog.findOne({ where: { action: 'school.enter' }, order: [['id', 'DESC']] });
+  assert.deepEqual([log.record_client_id, log.entity_id], [id, id]);
+
+  // Inside, everything is that school's, and nothing of the platform's.
+  const users = (await inAAA('get', '/api/users')).body.map((u) => u.id);
+  const own = (await User.findAll({ where: { record_client_id: id } })).map((u) => u.id);
+  assert.deepEqual(users.toSorted(), own.toSorted());
+  assert.equal((await inAAA('get', '/api/academic-years')).status, 200);
+  const created = await inAAA('post', '/api/users').send(newUser({ username: 'sahra' }));
+  assert.equal(created.status, 201);
+  assert.equal((await User.findByPk(created.body.id)).record_client_id, id);
+  expectFailure(await inAAA('post', '/api/users').send(newUser({ username: 'sahra2', role: ROLE_IDS.super_admin })), 404, 'NOT_FOUND');
+  expectFailure(await inAAA('get', '/api/platform/schools'), 403, 'FORBIDDEN');
+  expectFailure(await inAAA('post', `/api/platform/schools/${schools.BBB.id}/enter`), 403, 'FORBIDDEN');
+  assert.equal((await inAAA('get', '/api/dashboard/overview')).body.scope, 'school');
+
+  // The platform is not a school to enter, and unknown schools do not exist.
+  for (const school of ['1', '99999', 'abc']) {
+    expectFailure(await api('get', '/api/users', root).set('X-School-Id', school), 404, 'NOT_FOUND');
+  }
+  expectFailure(await api('post', '/api/platform/schools/1/enter', root), 404, 'NOT_FOUND');
+});
+
+test('a Super Admin stays in the school after a reload, and signs in on the platform', async () => {
+  const signedIn = await platformLogin('root2').set('X-School-Id', String(schools.AAA.id));
+  assert.deepEqual([signedIn.body.user.school, signedIn.body.user.entered_school], [null, false]);
+
+  const kept = await refresh(cookieOf(signedIn)).set('X-School-Id', String(schools.AAA.id));
+  assert.deepEqual([kept.body.user.school.code, kept.body.user.entered_school], ['AAA', true]);
+  // A school that is gone sends them back to the platform.
+  const gone = await refresh(cookieOf(kept)).set('X-School-Id', '99999');
+  assert.deepEqual([gone.body.user.school, gone.body.user.entered_school], [null, false]);
+});
+
+test('nobody else can enter a school', async () => {
+  const theirs = (await api('get', '/api/users', admin).set('X-School-Id', String(schools.BBB.id))).body;
+  const own = (await User.findAll({ where: { record_client_id: schools.AAA.id } })).map((u) => u.id);
+  assert.deepEqual(theirs.map((u) => u.id).toSorted(), own.toSorted());
+  expectFailure(await api('post', `/api/platform/schools/${schools.BBB.id}/enter`, admin), 403, 'FORBIDDEN');
 });
 
 test('a school admin edits their own school but not its code, currency or status', async () => {

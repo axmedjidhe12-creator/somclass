@@ -7,6 +7,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { findActiveItem, useNavigation } from "@/config/navigation";
 import { selectCurrentUser } from "@/features/auth/store/authSlice";
+import { EnteredSchoolBar } from "@/features/schools/components/EnteredSchoolBar";
 import { useAppName } from "@/hooks/useBranding";
 
 function usePageTitle() {
@@ -29,6 +30,7 @@ export default function AppLayout() {
       <AppSidebar variant="inset" />
       <SidebarInset>
         <SiteHeader title={title} />
+        <EnteredSchoolBar />
         <main className="flex flex-1 flex-col gap-4 bg-background p-4 text-foreground md:gap-6 md:p-6">
           <Suspense fallback={<Spinner className="m-auto" />}>
             <Outlet />

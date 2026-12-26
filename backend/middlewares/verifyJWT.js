@@ -1,13 +1,13 @@
 const jwt = require('jsonwebtoken');
 const { env } = require('../config/env');
-const { fail } = require('../utils/errors');
-const { findSessionUser, permissionsOf, canHoldSession } = require('../utils/sessionHelpers');
-const { SUPER_ADMIN } = require('../utils/accessHelpers');
+const { fail, notFound } = require('../utils/errors');
+const { findSessionUser, permissionsIn, canHoldSession, resolveTenant } = require('../utils/sessionHelpers');
 
 /**
  * Identifies the caller. The token only says who it is; role, permissions and
  * status are read on every request, so a change by an admin applies at once.
- * The school comes from the user's row, never from the request.
+ * The school comes from the user's row, never from the request, except for a
+ * Super Admin, who may enter any school (resolveTenant).
  */
 const verifyJWT = async (req, res, next) => {
   const [scheme, token] = (req.get('authorization') ?? '').split(' ');
@@ -23,19 +23,18 @@ const verifyJWT = async (req, res, next) => {
   const user = await findSessionUser({ id: claims.sub });
   if (!canHoldSession(user)) throw fail('UNAUTHENTICATED');
 
+  const tenant = await resolveTenant(req, user);
+  if (!tenant) throw notFound();
+
   req.sessionUser = user;
   req.user = {
     id: user.id,
     role_id: user.role_id,
     role_key: user.roles?.key ?? null,
-    permissions: permissionsOf(user),
+    permissions: permissionsIn(user, tenant),
     must_change_password: user.must_change_password,
   };
-  req.tenant = {
-    clientId: user.record_client_id,
-    school: user.ClientUser,
-    isSuperAdmin: user.roles?.key === SUPER_ADMIN,
-  };
+  req.tenant = tenant;
   next();
 };
 

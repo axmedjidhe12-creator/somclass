@@ -28,7 +28,7 @@ const countWithoutClass = (schoolId, year) =>
 
 /** Role-aware numbers for the main dashboard. */
 route.get('/overview', verifyRoles(Roles.dashboard_viewRoles), async (req, res) => {
-  if (req.tenant.isSuperAdmin) {
+  if (req.tenant.platformAdmin) {
     const notPlatform = { [Op.ne]: Client.PLATFORM_ID };
     const [schools, activeSchools, activeUsers] = await Promise.all([
       Client.count({ where: { id: notPlatform } }),

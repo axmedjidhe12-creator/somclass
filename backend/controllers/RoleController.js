@@ -76,7 +76,7 @@ route.get('/permissions', verifyRoles(Roles.role_findAllRoles), async (req, res)
   const [categories, permissions] = await Promise.all([
     PermissionCategory.findAll(),
     Permission.findAll({
-      where: req.tenant.isSuperAdmin ? {} : { permission: { [Op.notIn]: PLATFORM_PERMISSIONS } },
+      where: req.tenant.platformAdmin ? {} : { permission: { [Op.notIn]: PLATFORM_PERMISSIONS } },
       attributes: ['id', 'permission', 'category_id'],
     }),
   ]);

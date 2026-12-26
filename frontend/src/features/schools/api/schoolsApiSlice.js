@@ -29,6 +29,10 @@ export const schoolsApiSlice = apiSlice.injectEndpoints({
       query: ({ id, userId }) => ({ url: `${BASE}/${id}/reset-admin-password`, method: "POST", body: { userId } }),
       invalidatesTags: ["Audit"],
     }),
+    // Recorded in the school's log; then the page reloads inside it (switchSchool)
+    enterSchool: builder.mutation({
+      query: (id) => ({ url: `${BASE}/${id}/enter`, method: "POST" }),
+    }),
 
     // The signed-in user's own school
     getOwnSchool: builder.query({ query: () => "/api/school", providesTags: ["School"] }),
@@ -60,6 +64,7 @@ export const {
   useSuspendSchoolMutation,
   useActivateSchoolMutation,
   useResetAdminPasswordMutation,
+  useEnterSchoolMutation,
   useGetOwnSchoolQuery,
   useUpdateOwnSchoolMutation,
   useSaveLogoMutation,

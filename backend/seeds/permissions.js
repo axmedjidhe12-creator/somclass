@@ -138,12 +138,20 @@ const TEACHER = [
   'messages.send',
 ];
 
+// What a platform account can use while it is on the platform, outside any
+// school: users, roles, schools and the platform's own audit log.
+const PLATFORM_SCOPE = [...inCategories(1, 2), 'self.profile.manage'];
+
+// They mark a parent's or student's own account, so no administrator has them.
+const OWN_RECORDS_ONLY = ['self.children.view', 'self.records.view'];
+
 // Specification 5.3. "own" cells (teacher, parent, student) also need an
 // ownership check in the feature itself: assigned class, linked child or self.
 const ROLE_PERMISSIONS = {
-  // Platform and template administration only: no school academic or financial
-  // records by default.
-  super_admin: [...inCategories(1, 2), 'self.profile.manage'],
+  // Everything, by the owner's decision of 2026-12-25 (the specification gave
+  // only the platform). School permissions apply once the Super Admin enters a
+  // school; on the platform they are set aside (see PLATFORM_SCOPE).
+  super_admin: allPermissions.filter((name) => !OWN_RECORDS_ONLY.includes(name)),
   school_admin: [...inCategories(1, 20, 21, 22, 23, 24, 25), 'self.profile.manage'],
   accountant: [
     ...BASELINE,
@@ -223,4 +231,4 @@ async function seedPermissions() {
   await grantRolePermissions(grants);
 }
 
-module.exports = { seedPermissions, ROLE_PERMISSIONS, allPermissions };
+module.exports = { seedPermissions, ROLE_PERMISSIONS, PLATFORM_SCOPE, allPermissions };

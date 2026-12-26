@@ -13,6 +13,8 @@ const {
   endSession,
   findCookieSession,
   revokeUserSessions,
+  resolveTenant,
+  ownTenant,
 } = require('../../utils/sessionHelpers');
 const { z, fields, parse, normalizePhone } = require('../../utils/validate');
 
@@ -51,6 +53,9 @@ route.post('/platform/login', limitFailures(), (req, res) => {
 route.post('/refresh', limitFailures(), requireCsrfHeader, async (req, res) => {
   const session = await rotateSession(req);
   if (!session) throw fail('UNAUTHENTICATED');
+  // After a reload a Super Admin stays in the school they entered. If it is
+  // gone, they are back on the platform: the browser follows `entered_school`.
+  req.tenant = (await resolveTenant(req, session.user)) ?? ownTenant(session.user);
   return sendSession(req, res, session.user, session.token);
 });
 

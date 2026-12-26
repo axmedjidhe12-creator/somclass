@@ -17,7 +17,7 @@ const visibleRoleWhere = (req) => ({
     {
       record_client_id: null,
       system: 1,
-      key: req.tenant.isSuperAdmin ? SUPER_ADMIN : { [Op.ne]: SUPER_ADMIN },
+      key: req.tenant.platformAdmin ? SUPER_ADMIN : { [Op.ne]: SUPER_ADMIN },
     },
   ],
 });
@@ -41,7 +41,7 @@ async function assertGrantablePermissions(req, permissionIds) {
   const rows = await Permission.findAll({ where: { id: permissionIds }, attributes: ['permission'] });
   const names = rows.map((row) => row.permission);
   if (names.length !== permissionIds.length) throw notFound();
-  if (!req.tenant.isSuperAdmin && names.some((name) => PLATFORM_PERMISSIONS.includes(name))) throw forbidden();
+  if (!req.tenant.platformAdmin && names.some((name) => PLATFORM_PERMISSIONS.includes(name))) throw forbidden();
   assertWithinOwnRights(req, names);
 }
 

@@ -9,6 +9,11 @@ const LOGIN_PATH_KEY = "somclass_login_path";
 // Earlier versions kept the token here.
 localStorage.removeItem("somclass_auth");
 
+// The school a Super Admin has entered, for this tab only. The API reads it
+// from the X-School-Id header; see enterSchool and leaveSchool.
+const ENTERED_KEY = "somclass_entered_school";
+const enteredSchoolId = () => Number(sessionStorage.getItem(ENTERED_KEY)) || null;
+
 export const hasSessionHint = () => localStorage.getItem(SESSION_KEY) === "1";
 /** The login page this device used last: the school's or the platform's. */
 export const lastLoginPath = () =>
@@ -20,17 +25,23 @@ const authSlice = createSlice({
   initialState: {
     user: null,
     token: null,
+    schoolId: enteredSchoolId(),
     // "restoring" until we know whether the cookie still holds a session
     status: hasSessionHint() ? "restoring" : "ready",
   },
   reducers: {
     setCredentials: (state, { payload }) => {
-      state.user = payload.user;
+      const { user } = payload;
+      state.user = user;
       state.token = payload.accessToken;
       state.status = "ready";
-      setCalendar(payload.user.school?.calendar);
+      // The API decides: a school that is gone sends the Super Admin back.
+      state.schoolId = user.entered_school ? user.school.id : null;
+      if (!state.schoolId) sessionStorage.removeItem(ENTERED_KEY);
+      setCalendar(user.school?.calendar);
       localStorage.setItem(SESSION_KEY, "1");
-      localStorage.setItem(LOGIN_PATH_KEY, payload.user.school ? "/auth/login" : "/platform/login");
+      const ownSchool = user.school && !user.entered_school;
+      localStorage.setItem(LOGIN_PATH_KEY, ownSchool ? "/auth/login" : "/platform/login");
     },
     setUser: (state, { payload }) => {
       state.user = payload;
@@ -41,11 +52,24 @@ const authSlice = createSlice({
     logOut: (state) => {
       state.user = null;
       state.token = null;
+      state.schoolId = null;
       state.status = "ready";
       localStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(ENTERED_KEY);
     },
   },
 });
+
+/**
+ * Takes a Super Admin into a school, or back to the platform with null. The
+ * page loads again, so nothing from the other place stays on screen or in
+ * the cache; the session comes back from the refresh cookie.
+ */
+export function switchSchool(schoolId, path) {
+  if (schoolId) sessionStorage.setItem(ENTERED_KEY, String(schoolId));
+  else sessionStorage.removeItem(ENTERED_KEY);
+  window.location.assign(path);
+}
 
 export const { setCredentials, setUser, setStatus, logOut } = authSlice.actions;
 export default authSlice.reducer;
@@ -53,5 +77,6 @@ export default authSlice.reducer;
 const NO_PERMISSIONS = [];
 export const selectCurrentUser = (state) => state.auth.user;
 export const selectCurrentToken = (state) => state.auth.token;
+export const selectEnteredSchoolId = (state) => state.auth.schoolId;
 export const selectAuthStatus = (state) => state.auth.status;
 export const selectCurrentPermissions = (state) => state.auth.user?.permissions ?? NO_PERMISSIONS;

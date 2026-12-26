@@ -137,8 +137,9 @@ route.post('/', verifyRoles(Roles.user_createRoles), async (req, res) => {
 route.put('/profile', verifyRoles.anyUser, async (req, res) => {
   const input = parse(profileSchema, req.body);
   const user = req.sessionUser;
-  input.phone = phoneInput(input.phone, req.tenant.school.country_code);
-  await assertIdentityFree(req.tenant.clientId, input, user.id);
+  // Their own school: a Super Admin inside another one stays a platform account.
+  input.phone = phoneInput(input.phone, user.ClientUser.country_code);
+  await assertIdentityFree(user.record_client_id, input, user.id);
   const photo = await readPhoto(req);
 
   await user.update({ ...input, updated_by: user.id });
