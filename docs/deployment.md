@@ -14,7 +14,7 @@ Replace `somclass.com` with the real domain everywhere, also in
 | A server | Ubuntu 24.04, 2 vCPU, 4 GB RAM, always on (no sleeping tier) | API, database and web app (NFR-08) |
 | A domain | `somclass.com`, with A records for `@`, `www`, `app` and `api` pointing at the server | HTTPS |
 | Backup storage | A **private** bucket on Cloudflare R2 or any S3 service, not the public bucket of the photos | Backups outside the server (NFR-09) |
-| Alerts | A Telegram bot and a chat, or a Slack webhook | Errors, crashes and failed backups |
+| Alerts | An e-mail account that sends them (a separate Gmail with an app password), or a Telegram or Slack webhook | Errors, crashes and failed backups |
 | Uptime monitor | UptimeRobot (free), checking `https://api.somclass.com/api/health` every 5 minutes | Tells you when the site is down |
 | Backup monitor | healthchecks.io (free), one check, daily, 2 hours grace | Tells you when a backup did *not* happen |
 
@@ -71,6 +71,8 @@ systemctl enable somclass somclass-backup.timer somclass-backup-check.timer
 cp /srv/somclass/repo/deploy/release.sh /srv/somclass/release.sh
 sudo -u somclass /srv/somclass/release.sh        # first version
 systemctl start somclass-backup.timer somclass-backup-check.timer
+install -D -m 644 /srv/somclass/repo/deploy/journald/somclass.conf /etc/systemd/journald.conf.d/somclass.conf
+systemctl restart systemd-journald                # logs kept 30 days at most
 
 ln -s /srv/somclass/current/deploy/nginx/somclass.conf /etc/nginx/sites-enabled/somclass
 rm /etc/nginx/sites-enabled/default
@@ -194,6 +196,25 @@ sends through an ordinary mail account, set in `SMTP_*`:
 
 UptimeRobot and healthchecks.io send their own e-mails: give them the same
 address.
+
+## What the privacy page promises
+
+`/privacy` and `/terms` (`frontend/src/features/landing/content/so.js` and
+`en.js`) tell schools how their data is kept. When one of these changes,
+change both pages in the same release:
+
+| Promise | What keeps it |
+|---------|---------------|
+| Data and photos on a server in Ethiopia | The server; `R2_*` left empty, so photos stay on it |
+| Backups encrypted (AES-256), in Cloudflare R2, 30 days | `BACKUP_KEY`, `BACKUP_S3_*`, `BACKUP_KEEP_DAYS=30` |
+| Server logs 30 days at most | `deploy/journald/somclass.conf`; nginx's own logs are kept 14 days by Ubuntu |
+| A school that leaves gets its data in Excel, then it is deleted | By hand: export from **Settings → Export data**, then remove the school's rows |
+
+Ethiopia's Personal Data Protection Proclamation (No. 1321/2024) limits sending
+personal data out of the country. Before the first school, ask a lawyer
+whether encrypted backups in R2 are allowed, and what the school must tell
+parents. If they are not, keep the backups in Ethiopia: `BACKUP_S3_*` works
+with any S3-compatible storage, such as a second server running MinIO.
 
 ## Checklist before the first school (spec 14.3)
 

@@ -1215,7 +1215,6 @@ export default {
       phone: "Telefoon",
       location: "Goobta",
       city: "Jigjiga, Itoobiya",
-      legalEnglishOnly: "Boggan hadda wuxuu ku qoran yahay Ingiriisi oo keliya.",
     },
 
     errors: {

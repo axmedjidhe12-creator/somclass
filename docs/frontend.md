@@ -91,6 +91,11 @@ with double pixel density, saved as WebP at quality 82 under the same name in
 both languages. When a page they show changes, `cd e2e && npm run pictures`
 takes them all again ([testing](testing.md#pictures-of-the-user-guide)).
 
+The privacy policy and the terms (`/privacy`, `/terms`) live in
+`features/landing/content/`, one file per language with the same sections. They
+are promises about how the server keeps data: see
+[deployment](deployment.md#what-the-privacy-page-promises) before changing one.
+
 ## Shared building blocks (`components/common/`)
 
 | Component | Use |

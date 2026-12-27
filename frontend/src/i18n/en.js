@@ -1216,7 +1216,6 @@ export default {
       phone: "Phone",
       location: "Location",
       city: "Jigjiga, Ethiopia",
-      legalEnglishOnly: "",
     },
 
     errors: {
