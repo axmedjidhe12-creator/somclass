@@ -104,6 +104,8 @@ try {
       ok("no crash is reported for it", reported === 0, String(reported));
       await boss.click("[data-sidebar=user]"); ok("guide and help in the menu", (await boss.has("Hagaha isticmaalka")) && (await boss.has("Caawimo weydiiso")));
       await boss.shot("p6-menu");
+      await boss.keyboard.press("Escape"); await boss.click("[data-sidebar=header] a");
+      ok("the logo leads to the front page, and back", (await boss.has("Waxa SOMclass qabto")) && new URL(boss.url()).pathname === "/" && !!(await boss.$('header a[href="/dashboard"]')));
     }
   }
 } catch (error) {

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { GraduationCap } from "lucide-react";
+import { AppLogo } from "@/components/common/AppLogo";
 import { LanguageSwitch } from "@/components/language-switch";
 import { ModeToggle } from "@/components/mode-toggle";
 import { LoginForm } from "@/features/auth/components/LoginForm";
@@ -15,10 +15,8 @@ export default function LoginPage({ platform }) {
         <ModeToggle />
       </div>
       <div className="m-auto flex w-full max-w-sm flex-col gap-6 py-6">
-        <Link to="/" className="flex items-center gap-2 self-center font-medium">
-          <span className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <GraduationCap className="size-4" />
-          </span>
+        <Link to="/" className="flex flex-col items-center gap-2 self-center text-2xl font-bold tracking-tight">
+          <AppLogo className="size-24" />
           {appName}
         </Link>
         <LoginForm platform={platform} />

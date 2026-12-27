@@ -1,8 +1,9 @@
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { GraduationCapIcon, LogOutIcon } from "lucide-react";
+import { LogOutIcon } from "lucide-react";
 
+import { AppLogo } from "@/components/common/AppLogo";
 import { NavUser } from "@/components/nav-user";
 import { findActiveItem, useNavigation } from "@/config/navigation";
 import { useApiAction } from "@/hooks/useApiAction";
@@ -53,14 +54,15 @@ export function AppSidebar({ ...props }) {
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader>
+        {/* To the public front page; its button leads back to the dashboard. */}
         <Link
-          to="/dashboard"
+          to="/"
           className="flex h-(--header-height) items-center gap-3 rounded-xl bg-card px-4 text-card-foreground shadow-sm ring-ring outline-none focus-visible:ring-2"
         >
           {user?.school?.logo_url ? (
-            <img src={user.school.logo_url} alt="" className="size-7 shrink-0 rounded-sm bg-white object-contain" />
+            <img src={user.school.logo_url} alt="" className="size-8 shrink-0 rounded-sm bg-white object-contain" />
           ) : (
-            <GraduationCapIcon className="size-6 shrink-0" />
+            <AppLogo />
           )}
           <span className="truncate text-base font-semibold">{appName}</span>
         </Link>
