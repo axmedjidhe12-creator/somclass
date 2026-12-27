@@ -1,5 +1,5 @@
 const {
-  app, db, api, login, platformLogin, cookieOf, refresh, tokenFor,
+  app, db, api, login, platformLogin, cookieNamed, cookieOf, refresh, tokenFor,
   resetDatabase, createSchools, createUser, ORIGIN, PASSWORD,
 } = require('./setup');
 const { test, before, after } = require('node:test');
@@ -9,6 +9,7 @@ const request = require('supertest');
 const AuditLog = require('../models/AuditLog');
 const RefreshToken = require('../models/RefreshToken');
 const User = require('../models/User');
+const UserDevice = require('../models/UserDevice');
 
 let schools;
 before(async () => {
@@ -57,8 +58,9 @@ test('the access token holds no personal data, and the refresh cookie is protect
   assert.deepEqual(Object.keys(claims).sort(), ['exp', 'iat', 'jti', 'role', 'sid', 'sub']);
   assert.equal(claims.exp - claims.iat, 15 * 60);
 
-  const header = res.headers['set-cookie'][0];
-  for (const part of [/HttpOnly/, /SameSite=Strict/, /Path=\/api\/auth/]) assert.match(header, part);
+  for (const name of ['somclass_rt', 'somclass_device']) {
+    for (const part of [/HttpOnly/, /SameSite=Strict/, /Path=\/api\/auth/]) assert.match(cookieNamed(res, name), part);
+  }
   const token = cookieOf(res).split('=')[1];
   assert.equal(await RefreshToken.count({ where: { token_hash: token } }), 0, 'stored hashed');
   assert.ok(!JSON.stringify(res.body).includes(token));
@@ -112,6 +114,37 @@ test('five failures lock the account for 15 minutes, even sent in parallel', asy
 
   await User.update({ locked_until: new Date(Date.now() - 1000) }, { where: { id: user.id } });
   assert.equal((await login('AAA', 'locked')).status, 200);
+});
+
+test('a stranger who guesses cannot lock out the owner, whose own browser is counted apart', async () => {
+  const user = await createUser(schools.AAA.id, 'target', 'teacher');
+  const device = cookieOf(await login('AAA', 'target'), 'somclass_device');
+  const mine = (password) => login('AAA', 'target', password).set('Cookie', device);
+  const stranger = (password) => login('AAA', 'target', password);
+
+  for (let i = 0; i < 5; i++) await stranger('wrong');
+  expectFailure(await stranger(), 429, 'ACCOUNT_LOCKED');
+  assert.equal((await mine()).status, 200);
+  // A good sign-in there does not give the stranger five more guesses
+  expectFailure(await stranger(), 429, 'ACCOUNT_LOCKED');
+
+  // The own browser has the same limit, so a stolen one does not help either
+  for (let i = 0; i < 4; i++) expectFailure(await mine('wrong'), 401, 'LOGIN_FAILED');
+  expectFailure(await mine('wrong'), 429, 'ACCOUNT_LOCKED');
+  expectFailure(await mine(), 429, 'ACCOUNT_LOCKED');
+
+  // The cookie of one user says nothing about another, and an invented one nothing at all
+  await createUser(schools.AAA.id, 'target2', 'teacher');
+  for (const cookie of [device, `somclass_device=${'a'.repeat(43)}`]) {
+    await User.update({ failed_logins: 0, locked_until: null }, { where: { username: 'target2' } });
+    for (let i = 0; i < 5; i++) await login('AAA', 'target2', 'wrong').set('Cookie', cookie);
+    expectFailure(await login('AAA', 'target2'), 429, 'ACCOUNT_LOCKED');
+  }
+
+  // A new password from the administrator starts everything afresh
+  const reset = await api('post', `/api/users/${user.id}/reset-password`, await tokenFor('AAA', 'admin'));
+  assert.equal((await stranger(reset.body.temporaryPassword)).status, 200);
+  assert.equal(await UserDevice.count({ where: { user_id: user.id } }), 1);
 });
 
 test('failures more than 15 minutes old do not count', async () => {

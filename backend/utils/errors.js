@@ -20,6 +20,7 @@ const FAILURES = {
   RATE_LIMITED: [429, 'Too many attempts. Wait a minute and try again.'],
   UNAUTHENTICATED: [401, 'Please sign in again.'],
   PASSWORD_CHANGE_REQUIRED: [403, 'Change your temporary password before continuing.'],
+  TWO_FACTOR_SETUP_REQUIRED: [403, 'Set up the second sign-in step before continuing.'],
   FORBIDDEN: [403, 'You do not have permission to do this.'],
   NOT_FOUND: [404, 'Not found.'],
 
@@ -36,6 +37,8 @@ const FAILURES = {
   PASSWORD_TOO_COMMON: [400, 'This password is too common. Choose another one.'],
   PASSWORD_UNCHANGED: [400, 'The new password must be different from the current one.'],
   PASSWORD_INCORRECT: [400, 'The current password is incorrect.'],
+  CODE_INCORRECT: [400, 'The code is wrong or was used already. Wait for the next one and try again.'],
+  TWO_FACTOR_IS_ON: [409, 'The second sign-in step is already on. Turn it off first.'],
 
   INVALID_DATE: [400, 'This date is not valid.'],
   INVALID_DATES: [400, 'The end date must be after the start date.'],

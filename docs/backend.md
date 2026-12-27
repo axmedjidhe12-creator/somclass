@@ -18,7 +18,8 @@ backend/
 ├── package.json
 ├── .env                   # Secrets (use .env.example as template)
 ├── controllers/           # Route handlers
-│   ├── auth/              # Login, refresh, logout, change password
+│   ├── auth/              # Login, refresh, logout, change password, second step
+│   ├── MediaController.js # Photos and logos, by a link that expires
 │   ├── SchoolController.js # All schools (platform) and the own school
 │   ├── UserController.js
 │   ├── RoleController.js
@@ -31,10 +32,10 @@ backend/
 │   ├── verifyJWT.js       # Token, user and school → req.user, req.tenant
 │   ├── verifyRoles.js     # Permission string checks
 │   ├── authLimits.js      # Failed logins per address
-│   ├── requirePasswordChange.js # Blocks temporary passwords
+│   ├── requireAccountReady.js # Blocks temporary passwords, asks for the second step
+│   ├── acceptFile.js      # The one uploaded file of a route
 │   ├── requestId.js       # X-Request-Id and request log
-│   ├── credentials.js     # CORS
-│   ├── mobileCredentials.js
+│   ├── corsOptions.js     # CORS
 │   └── errorHandler.js
 ├── migrations/            # Versioned schema changes
 ├── seeds/                 # Roles, permissions, first admin
@@ -81,8 +82,7 @@ Routes are registered in layers in `app.js`:
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| GET | `/uploads/common/:filename` | Static files |
-| GET | `/uploads/users/profile/:filename` | Profile images |
+| GET | `/uploads/users/profile/:filename?expires=…&signature=…` | A photo or logo, by a link the API gave |
 | POST | `/api/auth/login`, `/api/auth/platform/login` | Sign in to a school, or to the platform |
 | POST | `/api/auth/refresh`, `/api/auth/logout` | By refresh cookie |
 | GET | `/api/branding/public` | SOMclass's own look |
@@ -91,11 +91,12 @@ Routes are registered in layers in `app.js`:
 
 ### Protected
 
-Applied after `verifyJWT` and `requirePasswordChange`:
+Applied after `verifyJWT` and `requireAccountReady`:
 
 | Prefix | Controller | Notes |
 |--------|------------|-------|
 | `/api/auth/me`, `/api/auth/change-password` | AuthController | The caller |
+| `/api/auth/two-factor` | TwoFactorController | Platform accounts: the code from the phone |
 | `/api/users` | UserController | Create, edit, activate, deactivate, reset password; `/profile` for the caller |
 | `/api/roles` | RoleController | CRUD + grouped permissions |
 | `/api/platform/schools` | SchoolController | Super Admin: create, edit, suspend, reactivate, enter |
@@ -350,6 +351,7 @@ An access token (15 minutes) is returned in the answer; a rotating refresh token
 | `npm run db:demo` | The demo school `DEMO`; prints its password |
 | `npm run smoke -- [url]` | The check after a release: signs in to `DEMO`, records a payment and cancels it; see [testing](testing.md#release-check) |
 | `npm run perf` | Fills `<DB_NAME>_perf` with 100 schools of 1,000 students and measures the busiest pages; see [deployment](deployment.md#speed-test) |
+| `npm run 2fa:reset -- <username>` | Turns off the second step of a platform account that lost its phone and recovery codes |
 | `npm run lint` | ESLint |
 
 ---
@@ -361,8 +363,24 @@ An access token (15 minutes) is returned in the answer; a rotating refresh token
 - Uploads: `backend/files/` (served under `/uploads/...`). Photos and logos are
   drawn again on upload (`utils/photoHelpers.js`): at most 800 px, WebP, and
   without hidden data such as the place a photo was taken.
+- Photo links: `resolveMediaUrl` signs each link (`utils/mediaLinks.js`). It works
+  for 30 to 60 minutes and only for that photo. Ask the API again for a new one;
+  never store one. With `R2_*` set the photos are in a private bucket and reach
+  the browser through the same address.
 - Backups: `backend/files/backups/`, encrypted
-- Temp uploads: `backend/files/uploads/temp`
+
+### A route that takes a file
+
+Put `acceptFile` after `verifyRoles` on that route and read `req.files.file`:
+
+```js
+route.post('/', verifyRoles(Roles.student_saveRoles), acceptFile, handler);
+```
+
+It keeps one file of at most 2 MB in memory. Nothing is read for a caller without
+the permission, and nothing is written to the disk before it is checked. Never
+parse files for all routes in `app.js`: then anyone can fill the disk. JSON is
+limited to 50 KB on public routes and 1 MB on the others.
 
 ---
 

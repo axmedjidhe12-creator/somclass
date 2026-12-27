@@ -5,12 +5,12 @@ const Class = require('../models/Class');
 const Enrollment = require('../models/Enrollment');
 const ImportJob = require('../models/ImportJob');
 const Student = require('../models/Student');
+const { acceptFile } = require('../middlewares/acceptFile');
 const verifyRoles = require('../middlewares/verifyRoles');
 const Roles = require('../roles');
 const { today, activeYear, requireActiveYear } = require('../utils/academicHelpers');
 const { audit } = require('../utils/audit');
 const { fail, notFound } = require('../utils/errors');
-const { discardTempFiles } = require('../utils/photoHelpers');
 const { dateWithin, inEnrollmentLock, findOpenClass, enroll, closeEnrollment } = require('../utils/studentHelpers');
 const { checkStudentRows, storeStudentRows } = require('../utils/studentImport');
 const { buildStudentWorkbook, readStudentSheet } = require('../utils/studentSheet');
@@ -19,7 +19,6 @@ const { z, fields, parse } = require('../utils/validate');
 
 //#region import: check the file, show it, then store all of it or nothing
 const imports = express.Router();
-imports.use(discardTempFiles);
 
 imports.get('/students/template', verifyRoles(Roles.student_importRoles), async (req, res) => {
   const schoolId = req.tenant.clientId;
@@ -38,7 +37,7 @@ imports.get('/students/template', verifyRoles(Roles.student_importRoles), async 
   return res.send(await buildStudentWorkbook([], lang, classes.map(({ name }) => name)));
 });
 
-imports.post('/students/validate', verifyRoles(Roles.student_importRoles), async (req, res) => {
+imports.post('/students/validate', verifyRoles(Roles.student_importRoles), acceptFile, async (req, res) => {
   const schoolId = req.tenant.clientId;
   const year = await requireActiveYear(schoolId);
   const rows = await readStudentSheet(req.files?.file);

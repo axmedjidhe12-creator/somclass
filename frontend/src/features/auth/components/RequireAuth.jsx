@@ -4,10 +4,9 @@ import {
   lastLoginPath,
   selectAuthStatus,
   selectCurrentUser,
+  setupPath,
 } from "@/features/auth/store/authSlice";
 import AuthStatus from "./AuthStatus";
-
-const CHANGE_PASSWORD_PATH = "/auth/change-password";
 
 export default function RequireAuth() {
   const status = useSelector(selectAuthStatus);
@@ -17,9 +16,8 @@ export default function RequireAuth() {
   if (status !== "ready") return <AuthStatus status={status} />;
   if (!user) return <Navigate to={lastLoginPath()} state={{ from: location.pathname }} replace />;
 
-  // The API refuses everything else until the temporary password is replaced.
-  if (user.must_change_password && location.pathname !== CHANGE_PASSWORD_PATH) {
-    return <Navigate to={CHANGE_PASSWORD_PATH} replace />;
-  }
+  // The API refuses everything else until this is done.
+  const setup = setupPath(user);
+  if (setup && location.pathname !== setup) return <Navigate to={setup} replace />;
   return <Outlet />;
 }

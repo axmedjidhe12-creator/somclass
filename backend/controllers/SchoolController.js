@@ -5,6 +5,7 @@ const AcademicYear = require('../models/AcademicYear');
 const Client = require('../models/Client');
 const Role = require('../models/Role');
 const User = require('../models/User');
+const { acceptFile } = require('../middlewares/acceptFile');
 const verifyRoles = require('../middlewares/verifyRoles');
 const Roles = require('../roles');
 const { today, activeYear } = require('../utils/academicHelpers');
@@ -13,7 +14,7 @@ const { logoUrl } = require('../utils/brandingHelpers');
 const { DATASETS, exportData } = require('../utils/dataExport');
 const { fail, forbidden, notFound } = require('../utils/errors');
 const { hashPassword, temporaryPassword } = require('../utils/passwordPolicy');
-const { readPhoto, replacePhoto, discardTempFiles } = require('../utils/photoHelpers');
+const { readPhoto, replacePhoto } = require('../utils/photoHelpers');
 const { revokeUserSessions, describeSession, enteredTenant } = require('../utils/sessionHelpers');
 const { resetPassword } = require('../utils/userHelpers');
 const { SCHOOL_ADMIN } = require('../utils/accessHelpers');
@@ -247,7 +248,7 @@ own.patch('/', verifyRoles(Roles.school_ownRoles), async (req, res) => {
 });
 
 /** Without a file the logo is removed. */
-own.put('/logo', verifyRoles(Roles.school_ownRoles), discardTempFiles, async (req, res) => {
+own.put('/logo', verifyRoles(Roles.school_ownRoles), acceptFile, async (req, res) => {
   const { school } = req.tenant;
   const logo = await readPhoto(req);
   await replacePhoto(school, logo, 'logo_id');

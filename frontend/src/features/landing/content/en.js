@@ -25,6 +25,7 @@ export default {
           "Everyone with an account: name, username, phone, e-mail if given, role and photo. We never keep the password itself, only a form of it that cannot be turned back.",
           "Activity log: who changed what and when, with the IP address and browser it came from. Sign-ins likewise: when, the IP address and the browser.",
           "Messages: when a WhatsApp message is sent from {appName}, we record who it went to (name and phone), which kind of message and when. The message itself is sent by WhatsApp from the person's own phone.",
+          "In your browser: small files (cookies). One keeps you signed in, for 7 days. Another recognises a browser you have used before, for 180 days, so that nobody else's wrong guesses can keep you out. The rest is your own choices, such as the language and the colours. Nothing there is used to follow you.",
           "The server's technical log: the page opened, the time, the result and the IP address. Passwords and what is typed into forms are not in it.",
         ],
       },
@@ -65,7 +66,9 @@ export default {
         heading: "How we protect it",
         items: [
           "The connection between the browser and the server is encrypted (HTTPS).",
-          "After 5 wrong passwords an account is locked for 15 minutes. A password given by the school must be changed at the first sign-in.",
+          "The {appName} team signs in with a password and a code from the phone.",
+          "The link to a photo stops working within an hour.",
+          "After 5 wrong passwords, signing in is stopped for 15 minutes. A password given by the school must be changed at the first sign-in.",
           "The role decides what each person can see and do. Important changes are recorded.",
           "Backups are encrypted, and every month one is restored to check that it works.",
         ],

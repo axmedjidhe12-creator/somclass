@@ -7,6 +7,9 @@ process.env.CORS_ORIGIN = 'http://localhost:5180';
 // No test sends a real alert, whatever backend/.env says
 process.env.ALERT_WEBHOOK_URL = '';
 process.env.ALERT_EMAIL_TO = '';
+process.env.TWO_FACTOR_REQUIRED = process.env.TEST_TWO_FACTOR || 'false';
+// Photos stay on this computer
+process.env.R2_ACCOUNT_ID = '';
 
 // These tests wipe the database, so never let them reach a real one.
 if (!process.env.DB_NAME.endsWith('_test')) {
@@ -57,7 +60,8 @@ const login = (schoolCode, identifier, password = PASSWORD) =>
 const platformLogin = (identifier, password = PASSWORD) =>
   api('post', '/api/auth/platform/login').send({ identifier, password });
 
-const cookieOf = (res) => res.headers['set-cookie'][0].split(';')[0];
+const cookieNamed = (res, name) => res.headers['set-cookie'].find((cookie) => cookie.startsWith(`${name}=`));
+const cookieOf = (res, name = 'somclass_rt') => cookieNamed(res, name).split(';')[0];
 const refresh = (cookie) => api('post', '/api/auth/refresh').set('Cookie', cookie);
 
 const tokenFor = async (...args) => {
@@ -97,6 +101,6 @@ async function createSchools() {
 }
 
 module.exports = {
-  app, db, api, login, platformLogin, cookieOf, refresh, tokenFor,
+  app, db, api, login, platformLogin, cookieNamed, cookieOf, refresh, tokenFor,
   resetDatabase, seedAll, createSchools, createUser, ORIGIN, PASSWORD, PNG,
 };

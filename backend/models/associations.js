@@ -10,6 +10,8 @@ const UserUpload = require('./UserUpload');
 const Notification = require('./Notification');
 const Client = require('./Client');
 const RefreshToken = require('./RefreshToken');
+const UserDevice = require('./UserDevice');
+const UserTwoFactor = require('./UserTwoFactor');
 const AuditLog = require('./AuditLog');
 const BrandingSettings = require('./BrandingSettings');
 
@@ -131,6 +133,8 @@ Client.belongsTo(User, {
 });
 
 RefreshToken.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+UserDevice.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+UserTwoFactor.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
 AuditLog.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
 
 require('../modules').initializeAssociations();

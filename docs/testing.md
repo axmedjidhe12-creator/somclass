@@ -11,6 +11,10 @@ The API tests need the database `somclass_test` ([getting started](getting-start
 and `MYSQL_BIN` when `mysqldump` is not on the PATH. The speed test is described in
 [deployment](deployment.md#speed-test).
 
+`TEST_DB_NAME` (ending in `_test`) runs test files in another database, so parts
+can run at the same time, each with its own. Keep `api`, `operations` and
+`reports` in one part: they count files in `backend/files`.
+
 ## Browser tests
 
 They use SOMclass in Chrome as its people do: the SOMclass team, an office, an
@@ -18,7 +22,7 @@ accountant, teachers, parents and students, on a computer and on a 360 px phone.
 
 | Test | Starts from | Covers |
 |------|-------------|--------|
-| 1 | an empty database | Super Admin, schools, staff, roles, suspending a school, English |
+| 1 | an empty database | Super Admin, schools, staff, roles, suspending a school, English, the code from the phone |
 | 2 | an empty database | years, subjects, classes, students by hand and from Excel, parents, promotion |
 | 3 | the test school | fees, invoices, discounts, payments, receipts and their cancelling, reports |
 | 4 | the test school | weekend and holidays, attendance, grading templates, grade entry, publishing |

@@ -12,7 +12,7 @@ export default [
           "Enter the **School code**, your username or phone number, and the password your school gave you.",
           "The first time you are asked for a new password. Choose one you remember and give it to nobody.",
         ],
-        note: "Forgot your password? The school administrator gives you a new one. After 5 wrong tries the account is locked for 15 minutes.",
+        note: "Forgot your password? The school administrator gives you a new one. After 5 wrong tries you cannot sign in for 15 minutes.",
       },
       {
         title: "Language and menu",

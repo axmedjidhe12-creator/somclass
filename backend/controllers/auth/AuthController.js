@@ -38,12 +38,14 @@ route.post('/login', limitFailures(), async (req, res) => {
 });
 
 route.post('/platform/login', limitFailures(), (req, res) => {
-  const { identifier, password } = parse(z.object(credentials), req.body);
+  // Without a code the answer says that one is needed, if the account has it.
+  const { identifier, password, code } = parse(z.object({ ...credentials, code: z.string().trim().max(30).optional() }), req.body);
   const phone = normalizePhone(identifier);
 
   return signIn(req, res, {
     where: { record_client_id: PLATFORM_ID, ...(phone ? { phone } : { username: identifier }) },
     password,
+    code,
     identifier,
     schoolId: PLATFORM_ID,
     failure: 'PLATFORM_LOGIN_FAILED',
@@ -63,6 +65,8 @@ route.post('/logout', requireCsrfHeader, async (req, res) => {
   await endSession(req, res);
   return res.json({ message: 'Signed out' });
 });
+
+route.use('/two-factor', require('./TwoFactorController'));
 
 route.get('/me', verifyJWT, async (req, res) => res.json(await describeSession(req, req.sessionUser)));
 

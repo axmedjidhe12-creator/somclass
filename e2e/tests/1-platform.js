@@ -1,9 +1,10 @@
 // Phase 1: the SOMclass team adds schools and roles; a school adds its staff.
-import { settle, start } from "../lib/browser.js";
+import { API, backend, settle, start } from "../lib/browser.js";
 
 const { browser, ok, person, login, replacePassword, tempPassword, stopped, finish } = await start();
 // The first password of the Super Admin of the empty test database
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD;
+const { codeAt, stepAt, fromBase32 } = backend("./utils/totp");
 
 try {
   const root = await person();
@@ -189,6 +190,44 @@ try {
     ok(`360px fits: ${path}`, extra <= 0, `overflow ${extra}`);
     await root.shot(`mp${path.replaceAll("/", "-")}`);
   }
+
+  // The code from the phone, for the Super Admin
+  const signOut = async () => {
+    await root.deleteCookie(...(await root.cookies(`${API}/api/auth`)));
+    await root.evaluate(() => localStorage.clear());
+    await login(root, { username: "admin", password: "Platform-Test-2026x" });
+  };
+  await root.go("/profile");
+  await root.fill("password", "Platform-Test-2026x");
+  await root.press("Bilow");
+  const key = await root.waitForSelector("[data-testid=two-factor-key]");
+  const secret = fromBase32((await key.evaluate((e) => e.innerText)).replace(/\s/g, ""));
+  ok("360px fits: the QR code", (await root.overflow()) <= 0, `overflow ${await root.overflow()}`);
+  await root.shot("28-two-factor-qr");
+  await root.fill("code", codeAt(secret, stepAt()));
+  await root.press("Shid");
+  ok("recovery codes shown once", await root.has("Koodhadhkaaga badbaadada"));
+  const recovery = await root.$eval("ul.font-mono li", (e) => e.innerText);
+  await root.shot("29-recovery-codes");
+  await root.press("Meel ammaan ah ayaan dhigay");
+  ok("the second step is on", await root.has("Soo-galku wuxuu u baahan yahay koodh"));
+  await root.shot("30-two-factor-on");
+
+  await signOut();
+  ok("the password alone asks for the code", await root.has("Geli koodhka"));
+  await root.fill("code", "000000");
+  await root.press("Soo gal");
+  ok("a wrong code is explained", await root.has("Koodhkani waa khalad"));
+  await root.shot("31-login-code");
+  // Each code works once, so the next one; the phone may be 30 seconds ahead
+  await root.fill("code", codeAt(secret, stepAt() + 1));
+  await root.press("Soo gal");
+  ok("signed in with the code", await root.waitForFunction(() => location.pathname === "/dashboard").then(() => true, () => false), root.url());
+
+  await signOut();
+  await root.fill("code", recovery);
+  await root.press("Soo gal");
+  ok("signed in with a recovery code", await root.waitForFunction(() => location.pathname === "/dashboard").then(() => true, () => false), root.url());
 } catch (error) {
   await stopped(error);
 }

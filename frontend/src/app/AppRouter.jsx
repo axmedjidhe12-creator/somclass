@@ -18,6 +18,7 @@ const TermsPage = page(() => import("@/features/landing/pages/TermsPage"));
 const GuidePage = page(() => import("@/features/guide/pages/GuidePage"));
 const LoginPage = page(() => import("@/features/auth/pages/LoginPage"));
 const ChangePasswordPage = page(() => import("@/features/auth/pages/ChangePasswordPage"));
+const TwoFactorPage = page(() => import("@/features/auth/pages/TwoFactorPage"));
 const DashboardPage = page(() => import("@/features/dashboard/pages/DashboardPage"));
 const SchoolsPage = page(() => import("@/features/schools/pages/SchoolsPage"));
 const SchoolDetailPage = page(() => import("@/features/schools/pages/SchoolDetailPage"));
@@ -144,6 +145,7 @@ export default function AppRouter() {
 
         <Route element={<RequireAuth />}>
           <Route path="/auth/change-password" element={<ChangePasswordPage />} />
+          <Route path="/auth/two-factor" element={<TwoFactorPage />} />
           {/* Outside the layout: these pages are made to be printed */}
           <Route
             path="/report-cards/print"

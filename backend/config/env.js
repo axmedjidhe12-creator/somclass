@@ -38,6 +38,8 @@ const schema = z
       .refine((origins) => origins.length > 0 && !origins.includes('*'), 'list exact origins, no wildcard'),
 
     RATE_LIMITING: flag,
+    // Platform accounts must sign in with a code from their phone as well
+    TWO_FACTOR_REQUIRED: flag,
 
     // Where problems are reported (utils/alert.js): a webhook, e-mail, or both
     ALERT_WEBHOOK_URL: optional(z.url()),
@@ -90,6 +92,7 @@ const schema = z
     if (!env.DB_PASSWORD) fail('DB_PASSWORD', 'is required in production');
     if (env.DB_USER === 'root') fail('DB_USER', 'must not be root in production');
     if (!env.RATE_LIMITING) fail('RATE_LIMITING', 'must be true in production');
+    if (!env.TWO_FACTOR_REQUIRED) fail('TWO_FACTOR_REQUIRED', 'must be true in production');
     if (env.CORS_ORIGIN.some((origin) => !origin.startsWith('https://'))) {
       fail('CORS_ORIGIN', 'must be https:// addresses in production');
     }

@@ -17,7 +17,8 @@
     "alert:test": "node scripts/alertTest.js",
     "db:demo": "node scripts/demo.js",
     "perf": "node scripts/perf.js",
-    "smoke": "node scripts/smoke.js"
+    "smoke": "node scripts/smoke.js",
+    "2fa:reset": "node scripts/reset2fa.js"
   },
   "keywords": [],
   "author": "",

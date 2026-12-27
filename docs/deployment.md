@@ -28,7 +28,7 @@ curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt install -y node
 timedatectl set-timezone Africa/Addis_Ababa
 
 adduser --disabled-password --gecos "" somclass
-mkdir -p /srv/somclass/{releases,shared/files/uploads/temp,shared/files/backups}
+mkdir -p /srv/somclass/{releases,shared/files/uploads,shared/files/backups}
 git clone <repository-url> /srv/somclass/repo
 chown -R somclass: /srv/somclass
 echo 'somclass ALL=(root) NOPASSWD: /usr/bin/systemctl restart somclass' > /etc/sudoers.d/somclass
@@ -54,8 +54,8 @@ chmod 600 /srv/somclass/shared/backend.env
 
 In `backend.env`: `NODE_ENV=production`, `DB_NAME=somclass_prod`, the two
 database users, a new `ACCESS_TOKEN_SECRET`, `DEFAULT_ADMIN_PASSWORD`,
-`CORS_ORIGIN=https://somclass.com`, `RATE_LIMITING=true`, `BACKUP_KEY`, the
-`BACKUP_S3_*` values, `BACKUP_PING_URL`, and `ALERT_EMAIL_TO` with `SMTP_*`
+`CORS_ORIGIN=https://somclass.com`, `RATE_LIMITING=true`, `TWO_FACTOR_REQUIRED=true`,
+`BACKUP_KEY`, the `BACKUP_S3_*` values, `BACKUP_PING_URL`, and `ALERT_EMAIL_TO` with `SMTP_*`
 (or `ALERT_WEBHOOK_URL`, or both). The file explains each one. The server
 refuses to start with unsafe values and says which.
 
@@ -154,6 +154,8 @@ when it failed. `journalctl -u somclass-backup` shows the details.
 ### Restore after losing the server (RTO 4 hours)
 
 1. Set up a new server as above, with the same `backend.env` (and `BACKUP_KEY`).
+   With a new `ACCESS_TOKEN_SECRET` the Super Admin signs in with a recovery
+   code, or after `npm run 2fa:reset -- <username>`.
 2. Download the newest `somclass-database-*.enc` from the bucket into
    `/srv/somclass/shared/files/backups/`.
 3. `npm run backup:restore -- /srv/somclass/shared/files/backups/<file> somclass_prod`
@@ -207,6 +209,8 @@ change both pages in the same release:
 |---------|---------------|
 | Data and photos on a server in Ethiopia | The server; `R2_*` left empty, so photos stay on it |
 | Backups encrypted (AES-256), in Cloudflare R2, 30 days | `BACKUP_KEY`, `BACKUP_S3_*`, `BACKUP_KEEP_DAYS=30` |
+| The team signs in with a password and a code | `TWO_FACTOR_REQUIRED=true` |
+| A photo link stops within an hour | `backend/utils/mediaLinks.js` |
 | Server logs 30 days at most | `deploy/journald/somclass.conf`; nginx's own logs are kept 14 days by Ubuntu |
 | A school that leaves gets its data in Excel, then it is deleted | By hand: export from **Settings → Export data**, then remove the school's rows |
 
@@ -222,6 +226,7 @@ with any S3-compatible storage, such as a second server running MinIO.
 |------|---------------|-------|
 | Dev endpoints not mounted | Removed in Phase 0; tested | `npm test` (api.test.js) |
 | Default admin password changed | `must_change_password` on the first admin | Sign in once |
+| Super Admin needs a code from the phone | `TWO_FACTOR_REQUIRED=true` required in production | Sign in once; print the recovery codes and keep them outside the server |
 | Strong unique JWT secret | Server refuses < 64 characters and the example | Starts |
 | CORS origin and cookie | `CORS_ORIGIN` must be `https://` in production; cookie `Secure`, `SameSite=Strict` | Starts |
 | HTTPS + HSTS | certbot; HSTS from helmet (API) and `security-headers.conf` (web) | `curl -I https://somclass.com` |

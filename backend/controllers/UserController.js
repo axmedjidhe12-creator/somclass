@@ -3,12 +3,13 @@ const { Op, literal } = require('sequelize');
 const Role = require('../models/Role');
 const User = require('../models/User');
 const UserUpload = require('../models/UserUpload');
+const { acceptFile } = require('../middlewares/acceptFile');
 const verifyRoles = require('../middlewares/verifyRoles');
 const Roles = require('../roles');
 const { audit, changes } = require('../utils/audit');
 const { notFound } = require('../utils/errors');
 const { resolveMediaUrl } = require('../utils/r2Storage');
-const { readPhoto, replacePhoto, discardTempFiles } = require('../utils/photoHelpers');
+const { readPhoto, replacePhoto } = require('../utils/photoHelpers');
 const { parsePermissionIds, replaceUserExtraPermissions } = require('../utils/permissionHelpers');
 const { hashPassword, temporaryPassword } = require('../utils/passwordPolicy');
 const { describeSession, findSessionUser, permissionsOf, revokeUserSessions } = require('../utils/sessionHelpers');
@@ -24,7 +25,6 @@ const {
 } = require('../utils/accessHelpers');
 
 const route = express.Router();
-route.use(discardTempFiles);
 
 const profileFields = {
   first_name: fields.text(100),
@@ -104,7 +104,7 @@ route.get('/:id', verifyRoles(Roles.user_findOneRoles), async (req, res) => {
   });
 });
 
-route.post('/', verifyRoles(Roles.user_createRoles), async (req, res) => {
+route.post('/', verifyRoles(Roles.user_createRoles), acceptFile, async (req, res) => {
   const { role: roleId, permissions, ...input } = parse(createSchema, req.body);
   const permissionIds = parsePermissionIds(permissions);
   input.phone = phoneInput(input.phone, req.tenant.school.country_code);
@@ -136,7 +136,7 @@ route.post('/', verifyRoles(Roles.user_createRoles), async (req, res) => {
 });
 
 // Before PUT "/", which edits somebody else and needs a permission.
-route.put('/profile', verifyRoles.anyUser, async (req, res) => {
+route.put('/profile', verifyRoles.anyUser, acceptFile, async (req, res) => {
   const input = parse(profileSchema, req.body);
   const user = req.sessionUser;
   // Their own school: a Super Admin inside another one stays a platform account.
@@ -149,7 +149,7 @@ route.put('/profile', verifyRoles.anyUser, async (req, res) => {
   return res.json(await describeSession(req, await findSessionUser({ id: user.id })));
 });
 
-route.put('/', verifyRoles(Roles.user_saveRoles), async (req, res) => {
+route.put('/', verifyRoles(Roles.user_saveRoles), acceptFile, async (req, res) => {
   const { id, role: roleId, permissions, ...input } = parse(updateSchema, req.body);
   const user = await findManagedUser(req, id);
   const isSelf = user.id === req.user.id;

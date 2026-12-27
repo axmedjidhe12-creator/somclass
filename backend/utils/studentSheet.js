@@ -1,12 +1,11 @@
 // The Excel layout of a student list: the template, the export and the import
 // share it, so an exported file can be corrected and imported elsewhere.
-const fs = require('fs');
 const { parse: parseCsv } = require('csv-parse/sync');
 const { default: readXlsx } = require('read-excel-file/node');
 const { default: writeXlsx } = require('write-excel-file/node');
+const { MAX_FILE_BYTES } = require('../middlewares/acceptFile');
 const { fail } = require('./errors');
 
-const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_ROWS = 2000;
 
 // `so` and `en` are the headers we write. Everything in `also` is understood too.
@@ -123,10 +122,10 @@ async function readGrid(content) {
 
 /** The rows of an uploaded list, as [{ line, full_name, gender, ... }] in text. */
 async function readStudentSheet(file) {
-  if (!file || Array.isArray(file) || file.size > MAX_BYTES) throw fail('INVALID_FILE');
+  if (!file || file.size > MAX_FILE_BYTES) throw fail('INVALID_FILE');
   let grid;
   try {
-    grid = await readGrid(await fs.promises.readFile(file.tempFilePath));
+    grid = await readGrid(file.data);
   } catch {
     throw fail('INVALID_FILE');
   }

@@ -58,11 +58,11 @@ test('a crash of the web app is taken from anyone, whatever it contains', async 
 
 test('production refuses unsafe settings', () => {
   const good = {
-    NODE_ENV: 'production', DB_NAME: 'somclass_prod', DB_USER: 'app', DB_PASSWORD: 'x', RATE_LIMITING: 'true',
+    NODE_ENV: 'production', DB_NAME: 'somclass_prod', DB_USER: 'app', DB_PASSWORD: 'x', RATE_LIMITING: 'true', TWO_FACTOR_REQUIRED: 'true',
     ACCESS_TOKEN_SECRET: 'a'.repeat(64), CORS_ORIGIN: 'https://somclass.com', DB_ADMIN_USER: '', BACKUP_KEY: '',
   };
   assert.equal(parseEnv(good).BACKUP_KEY, undefined);
-  const bad = { DB_USER: 'root', RATE_LIMITING: 'false', CORS_ORIGIN: 'http://somclass.com', BACKUP_KEY: 'short', BACKUP_S3_BUCKET: 'only-a-name' };
+  const bad = { DB_USER: 'root', RATE_LIMITING: 'false', TWO_FACTOR_REQUIRED: 'false', CORS_ORIGIN: 'http://somclass.com', BACKUP_KEY: 'short', BACKUP_S3_BUCKET: 'only-a-name' };
   for (const [key, value] of Object.entries(bad)) assert.throws(() => parseEnv({ ...good, [key]: value }), /Invalid environment/, key);
 });
 

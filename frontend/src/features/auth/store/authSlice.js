@@ -75,6 +75,11 @@ export const { setCredentials, setUser, setStatus, logOut } = authSlice.actions;
 export default authSlice.reducer;
 
 const NO_PERMISSIONS = [];
+/** What the API still asks of this account before it opens anything: a page, or null. */
+export const setupPath = (user) => {
+  if (user?.must_change_password) return "/auth/change-password";
+  return user?.two_factor?.required && !user.two_factor.enabled ? "/auth/two-factor" : null;
+};
 export const selectCurrentUser = (state) => state.auth.user;
 export const selectCurrentToken = (state) => state.auth.token;
 export const selectEnteredSchoolId = (state) => state.auth.schoolId;

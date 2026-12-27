@@ -4,6 +4,8 @@ const {
 } = require('./setup');
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const request = require('supertest');
 const AuditLog = require('../models/AuditLog');
 const Client = require('../models/Client');
@@ -48,6 +50,23 @@ test('every API route needs a token', async () => {
   for (const path of ['/api/users', '/api/roles', '/api/platform/schools', '/api/school', '/api/audit', '/api/dashboard/overview', '/api/nope']) {
     expectFailure(await api('get', path), 401, 'UNAUTHENTICATED');
   }
+});
+
+test('nobody can leave files or large texts here without signing in', async () => {
+  const uploads = path.join(__dirname, '..', 'files');
+  const stored = () => fs.readdirSync(uploads, { recursive: true }).length;
+  const before = stored();
+  for (const target of ['/api/users', '/api/students', '/api/auth/login', '/api/client-errors', '/api/nope']) {
+    const res = await api('post', target).field('schoolCode', 'AAA').attach('a', PNG, 'a.png').attach('b', PNG, 'b.png');
+    assert.ok([204, 400, 401].includes(res.status), `${target}: ${res.status}`);
+  }
+  assert.equal(stored(), before);
+  assert.equal((await api('post', '/api/auth/login').send({ identifier: 'x'.repeat(60_000) })).status, 413);
+});
+
+test('a program that sends no Origin needs a token like everyone else', async () => {
+  expectFailure(await request(app).get('/api/users'), 401, 'UNAUTHENTICATED');
+  assert.equal((await request(app).get('/api/users').set('Authorization', `Bearer ${admin}`)).status, 200);
 });
 
 test('removed template endpoints are gone', async () => {
@@ -403,10 +422,28 @@ test('photos are checked by content', async () => {
   expectFailure(await send(Buffer.from('<script>alert(1)</script>'), 'photo.png'), 400, 'INVALID_IMAGE');
   expectFailure(await send(Buffer.concat([PNG.subarray(0, 8), Buffer.alloc(32)]), 'photo.png'), 400, 'INVALID_IMAGE');
   const { body } = await send(PNG, '../../evil.html');
-  assert.match(body.user.img_url, /\/uploads\/users\/profile\/\d+--[0-9a-f-]{36}\.webp$/);
+  const url = new URL(body.user.img_url);
+  assert.match(url.pathname, /^\/uploads\/users\/profile\/\d+--[0-9a-f-]{36}\.webp$/);
+  assert.equal(await api('put', '/api/users/profile', admin).attach('file', Buffer.alloc(3 * 1024 * 1024), 'big.png').then((res) => res.body.code), 'INVALID_IMAGE');
+
+  // The link opens the photo, but not without its signature, with another one, or for another photo
+  const open = (path) => request(app).get(path);
+  const photo = await open(url.pathname + url.search);
+  assert.deepEqual([photo.status, photo.type, photo.headers['cache-control']], [200, 'image/webp', 'private, max-age=3600']);
+  const later = Number(url.searchParams.get('expires')) + 3600;
+  for (const path of [
+    url.pathname,
+    `${url.pathname}?expires=${later}&signature=${url.searchParams.get('signature')}`,
+    `${url.pathname}?expires=${later}&signature=x&signature=y`,
+    url.pathname.replace(/\d+--/, '1--') + url.search,
+    `/uploads/users/profile/..%2F..%2F..%2F..%2Fpackage.json${url.search}`,
+  ]) {
+    expectFailure(await open(path), 403, 'FORBIDDEN');
+  }
   // Leave no test file behind
   const { deleteObject } = require('../utils/r2Storage');
-  await deleteObject(new URL(body.user.img_url).pathname);
+  await deleteObject(url.pathname);
+  assert.equal((await open(url.pathname + url.search)).status, 404);
 });
 //#endregion
 

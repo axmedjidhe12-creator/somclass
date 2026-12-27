@@ -18,6 +18,7 @@ const validEnv = {
   DB_PASSWORD: 'x',
   ACCESS_TOKEN_SECRET: 'a'.repeat(64),
   RATE_LIMITING: 'true',
+  TWO_FACTOR_REQUIRED: 'true',
   CORS_ORIGIN: 'https://somclass.com',
 };
 

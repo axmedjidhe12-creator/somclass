@@ -5,7 +5,7 @@
 | Who | Page | Endpoint | Body |
 |-----|------|----------|------|
 | School users | `/auth/login` | `POST /api/auth/login` | `schoolCode`, `identifier`, `password` |
-| SOMclass team | `/platform/login` | `POST /api/auth/platform/login` | `identifier`, `password` |
+| SOMclass team | `/platform/login` | `POST /api/auth/platform/login` | `identifier`, `password`, and `code` when it is asked for |
 
 `identifier` is the username or the phone number, written in any usual way. Both
 are unique within one school, so two schools can each have a user `ahmed`.
@@ -14,12 +14,46 @@ The answer is `{ user, branding, accessToken }`, plus the refresh token in an
 httpOnly, SameSite=Strict cookie `somclass_rt` (Secure in production).
 
 - A wrong code, username or password all give the same message.
-- 5 wrong passwords within 15 minutes lock the account for 15 minutes.
+- 5 wrong passwords within 15 minutes stop signing in for 15 minutes, counted in
+  two places (`utils/loginDevices.js`):
+  - A browser the user has signed in with before has its own count. It is
+    recognised by the httpOnly cookie `somclass_device` (180 days).
+  - All other browsers share the count of the account.
+
+  So a stranger who knows a school code and a username cannot lock the owner out
+  of their own phone or computer. They still get no more than 5 guesses. While
+  someone is guessing, the owner cannot sign in on a *new* device.
 - 10 failed logins a minute are allowed per address. Successful logins are not
   counted, because a whole school often shares one address.
 - There is no reset by email. An administrator gives a temporary password, shown
   once. Until it is replaced the API answers 403 `PASSWORD_CHANGE_REQUIRED` and
   the app shows `/auth/change-password`.
+
+## The second step (platform accounts)
+
+A Super Admin can open every school, so a password alone is not enough: signing
+in also needs a code from an authenticator app (TOTP, RFC 6238). It is required
+when `TWO_FACTOR_REQUIRED=true`, which production demands; elsewhere it is each
+person's choice, under **My profile**. Users of schools do not have it.
+
+| Endpoint (`/api/auth/two-factor`) | Needs | Does |
+|------|-------|------|
+| `POST /setup` | password | A new secret, as text and as a link for the QR code |
+| `POST /confirm` | a first code | Turns it on, signs out other devices, answers 8 recovery codes |
+| `POST /recovery-codes` | password and code | 8 new ones; the old ones stop working |
+| `POST /off` | password and code | Turns it off, for example to change phones |
+
+- With the right password but no `code`, the login answers
+  `{ "two_factor_required": true }` and no session. The browser sends everything
+  again with the code. Wrong codes count like wrong passwords.
+- Each code works once. A recovery code goes in the same field.
+- The secret is encrypted with a key made from `ACCESS_TOKEN_SECRET`; recovery
+  codes are stored as SHA-256 only (table `UserTwoFactors`). After changing
+  `ACCESS_TOKEN_SECRET`, sign in with a recovery code, turn it off and on again.
+- Until a required second step is set up the API answers 403
+  `TWO_FACTOR_SETUP_REQUIRED` and the app shows `/auth/two-factor`.
+- Phone and recovery codes both lost: `npm run 2fa:reset -- <username>` on the
+  server. It is written to the activity log.
 
 ## The session
 

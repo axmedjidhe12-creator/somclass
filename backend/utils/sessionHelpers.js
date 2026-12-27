@@ -12,6 +12,7 @@ const UserUpload = require('../models/UserUpload');
 const { audit } = require('./audit');
 const { getBrandingForClient, logoUrl } = require('./brandingHelpers');
 const { resolveMediaUrl } = require('./r2Storage');
+const { twoFactorState } = require('./twoFactor');
 const { SUPER_ADMIN, PLATFORM_PERMISSIONS } = require('./accessHelpers');
 const { PLATFORM_SCOPE } = require('../seeds/permissions');
 
@@ -102,6 +103,7 @@ async function describeSession(req, user) {
       role: user.roles?.role,
       role_key: user.roles?.key ?? null,
       must_change_password: user.must_change_password,
+      two_factor: await twoFactorState(user),
       permissions: permissionsIn(user, tenant),
       // A Super Admin inside a school, not a member of it
       entered_school: tenant.entered,

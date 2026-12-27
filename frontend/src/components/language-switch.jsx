@@ -2,7 +2,7 @@ import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { LanguagesIcon } from "lucide-react";
 import { useUpdateProfileMutation } from "@/features/auth/api/authApiSlice";
-import { selectCurrentUser } from "@/features/auth/store/authSlice";
+import { selectCurrentUser, setupPath } from "@/features/auth/store/authSlice";
 import { LANGUAGES } from "@/i18n";
 import { Button } from "@/components/ui/button";
 
@@ -15,7 +15,7 @@ export function LanguageSwitch() {
 
   const change = () => {
     i18n.changeLanguage(next.code);
-    if (user && !user.must_change_password) updateProfile({ language: next.code });
+    if (user && !setupPath(user)) updateProfile({ language: next.code });
   };
 
   return (

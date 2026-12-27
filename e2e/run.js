@@ -90,6 +90,8 @@ const env = {
   DEFAULT_ADMIN_PASSWORD: ADMIN_PASSWORD,
   // Tests sign in many times a minute from one computer
   RATE_LIMITING: "false",
+  // Test 1 turns it on by hand
+  TWO_FACTOR_REQUIRED: "false",
   // Nothing leaves this computer: no alerts, mails, texts or uploads elsewhere
   ALERT_WEBHOOK_URL: "",
   ALERT_EMAIL_TO: "",
@@ -100,7 +102,6 @@ const env = {
   R2_ACCESS_KEY_ID: "",
   R2_SECRET_ACCESS_KEY: "",
   R2_BUCKET_NAME: "",
-  R2_PUBLIC_URL: "",
   E2E_API: API,
   E2E_WEB: WEB,
   E2E_ADMIN_PASSWORD: ADMIN_PASSWORD,

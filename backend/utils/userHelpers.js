@@ -2,6 +2,7 @@ const { Op } = require('sequelize');
 const User = require('../models/User');
 const { audit } = require('./audit');
 const { fail } = require('./errors');
+const { forgetDevices } = require('./loginDevices');
 const { hashPassword, temporaryPassword } = require('./passwordPolicy');
 const { revokeUserSessions } = require('./sessionHelpers');
 
@@ -23,6 +24,7 @@ async function resetPassword(req, user) {
     locked_until: null,
   });
   await revokeUserSessions(user.id);
+  await forgetDevices(user.id);
   await audit(req, {
     action: 'auth.password.reset',
     entity: 'user',

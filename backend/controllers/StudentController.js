@@ -12,6 +12,7 @@ const Payment = require('../models/Payment');
 const Student = require('../models/Student');
 const User = require('../models/User');
 const UserUpload = require('../models/UserUpload');
+const { acceptFile } = require('../middlewares/acceptFile');
 const verifyRoles = require('../middlewares/verifyRoles');
 const Roles = require('../roles');
 const {
@@ -29,7 +30,7 @@ const { fail, notFound } = require('../utils/errors');
 const { balancesOf, mainParents } = require('../utils/feeHelpers');
 const { studentGrades } = require('../utils/gradeHelpers');
 const { fromCents } = require('../utils/money');
-const { readPhoto, replacePhoto, discardTempFiles } = require('../utils/photoHelpers');
+const { readPhoto, replacePhoto } = require('../utils/photoHelpers');
 const { resolveMediaUrl, deleteObject } = require('../utils/r2Storage');
 const { buildStudentWorkbook } = require('../utils/studentSheet');
 const {
@@ -51,7 +52,6 @@ const { scoped } = require('../utils/tenantScope');
 const { z, fields, parse, phoneInput } = require('../utils/validate');
 
 const route = express.Router();
-route.use(discardTempFiles);
 
 const STATUSES = ['active', 'transferred', 'graduated', 'withdrawn'];
 
@@ -310,7 +310,7 @@ const createSchema = z.object({
   relationship: z.preprocess((value) => value || undefined, z.enum(RELATIONSHIPS).default('guardian')),
 });
 
-route.post('/', verifyRoles(Roles.student_saveRoles), async (req, res) => {
+route.post('/', verifyRoles(Roles.student_saveRoles), acceptFile, async (req, res) => {
   const schoolId = req.tenant.clientId;
   const {
     class_id: classId,
@@ -350,7 +350,7 @@ route.post('/', verifyRoles(Roles.student_saveRoles), async (req, res) => {
   return res.status(201).json({ id: student.id, student_code: student.student_code });
 });
 
-route.patch('/:id', verifyRoles(Roles.student_saveRoles), async (req, res) => {
+route.patch('/:id', verifyRoles(Roles.student_saveRoles), acceptFile, async (req, res) => {
   const input = parse(z.object(studentFields).partial(), req.body);
   assertDateOfBirth(input.date_of_birth);
   const student = await findManaged(req);

@@ -25,6 +25,7 @@ export default {
           "Qof kasta oo akoon leh: magaca, username-ka, telefoonka, email-ka haddii la geliyo, doorka iyo sawirka. Password-ka laftiisa ma kaydinno: waxaan kaydinnaa qaab aan dib loogu celin karin.",
           "Diiwaanka dhaqdhaqaaqa: cidda wax beddeshay, waxa la beddelay iyo goorta, iyo IP-ga iyo browser-ka laga sameeyay. Soo-galka sidoo kale: goorta, IP-ga iyo browser-ka.",
           "Fariimaha: marka WhatsApp laga diro {appName}, waxaan kaydinnaa cidda loo diray (magaca iyo telefoonka), nooca fariinta iyo goorta. Fariinta laftigeeda telefoonka qofka ayaa WhatsApp ku dira.",
+          "Browser-kaaga: faylal yaryar (cookies). Mid wuxuu kuu hayaa soo-galkaaga, 7 maalmood. Mid kale wuxuu 180 maalmood aqoonsadaa browser aad hore u isticmaashay, si qof kale oo password qiyaasaya uusan albaabka kaaga xidhin. Inta kale waa doorashadaada, sida luqadda iyo midabada. Waxba halkaas kuma jira oo lagugu daba-galo.",
           "Diiwaanka farsamada ee server-ka: bogga la furay, goorta, natiijada iyo IP-ga. Password-ka iyo waxa foomamka lagu qoro kuma jiraan.",
         ],
       },
@@ -65,7 +66,9 @@ export default {
         heading: "Sida aan u ilaalinno",
         items: [
           "Xidhiidhka browser-ka iyo server-ka waa sir (HTTPS).",
-          "Password-ka haddii 5 jeer la khaldo, akoonku 15 daqiiqo ayuu xidhmayaa. Password-ka dugsigu bixiyo waa in marka ugu horreysa la beddelo.",
+          "Kooxda {appName} waxay ku soo gashaa password iyo koodh telefoonka ku yaal.",
+          "Linkiga sawirka saacad gudaheed ayuu ku joogsadaa.",
+          "Password-ka haddii 5 jeer la khaldo, soo-galku 15 daqiiqo ayuu xidhmayaa. Password-ka dugsigu bixiyo waa in marka ugu horreysa la beddelo.",
           "Doorka ayaa go'aamiya waxa qof kastaa arki karo iyo waxa uu samayn karo. Isbeddelada muhiimka ah waa la diiwaangeliyaa.",
           "Nuqullada waa sir. Bil kasta waxaa la tijaabiyaa in dib loo soo celin karo.",
         ],
