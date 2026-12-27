@@ -15,14 +15,6 @@ function applyDerivedTokens(root, colors) {
   const derived = {
     "--popover": colors.card ?? colors.background,
     "--popover-foreground": colors.cardForeground ?? colors.foreground,
-    "--sidebar": colors.background,
-    "--sidebar-foreground": colors.foreground,
-    "--sidebar-primary": colors.primary,
-    "--sidebar-primary-foreground": colors.primaryForeground,
-    "--sidebar-accent": colors.muted,
-    "--sidebar-accent-foreground": colors.foreground,
-    "--sidebar-border": colors.border,
-    "--sidebar-ring": colors.ring,
   };
 
   Object.entries(derived).forEach(([cssVar, value]) => {

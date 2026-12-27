@@ -86,7 +86,7 @@ export default function GradesPage() {
               </div>
               {classes.length ? (
                 classes.map((group) => (
-                  <section key={group.id} className="overflow-hidden rounded-lg border">
+                  <section key={group.id} className="overflow-hidden rounded-xl border bg-card">
                     <div className="flex min-h-12 items-center justify-between gap-3 border-b bg-muted/50 px-4 py-2">
                       <h2 className="font-semibold">{group.name}</h2>
                       {canPublish && countOf(group.sheets, "submitted") ? (
@@ -118,7 +118,7 @@ export default function GradesPage() {
                   </section>
                 ))
               ) : (
-                <p className="rounded-lg border p-8 text-center text-muted-foreground">
+                <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">
                   {t(sheets.length ? "table.empty" : canPublish ? "grades.emptyOffice" : "grades.empty")}
                 </p>
               )}

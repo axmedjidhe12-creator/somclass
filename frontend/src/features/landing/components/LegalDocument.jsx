@@ -14,7 +14,7 @@ export default function LegalDocument({ name }) {
   const appName = useAppName();
   const { title, subtitle, updated, sections } = (DOCUMENTS[i18n.language] ?? en)[name];
   const fill = (text) => text.replaceAll("{appName}", appName);
-  const linkClass = "whitespace-nowrap font-medium text-primary underline underline-offset-4";
+  const linkClass = "whitespace-nowrap font-medium text-primary-ink underline underline-offset-4";
 
   return (
     <ContentPage title={title} subtitle={fill(subtitle)}>

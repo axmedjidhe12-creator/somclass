@@ -117,7 +117,7 @@ export default function AnnouncementsPage() {
           items.length ? (
             <ul className="flex flex-col gap-4">
               {items.map((item) => (
-                <li key={item.id} className="flex gap-3 rounded-lg border p-4">
+                <li key={item.id} className="flex gap-3 rounded-xl border bg-card p-4">
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="font-semibold">{item.title}</h2>
@@ -149,7 +149,7 @@ export default function AnnouncementsPage() {
               ))}
             </ul>
           ) : (
-            <p className="rounded-lg border p-8 text-center text-muted-foreground">{t("announcements.empty")}</p>
+            <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">{t("announcements.empty")}</p>
           )
         }
       </AsyncContent>

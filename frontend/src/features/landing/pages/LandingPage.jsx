@@ -37,7 +37,7 @@ export default function LandingPage() {
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
           <div className="flex flex-col gap-6">
             <h1 className="text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
-              {t("landing.tagline")} <span className="text-primary">{t("landing.taglineAccent")}</span>
+              {t("landing.tagline")} <span className="text-primary-ink">{t("landing.taglineAccent")}</span>
             </h1>
             <p className="max-w-md text-lg text-muted-foreground">{t("landing.intro")}</p>
             <div>
@@ -67,7 +67,7 @@ export default function LandingPage() {
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ key, icon: Icon }) => (
             <div key={key} className="rounded-xl border p-6">
-              <div className="mb-4 flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <div className="mb-4 flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary-ink">
                 <Icon className="size-6" />
               </div>
               <h3 className="font-semibold">{t(`landing.features.${key}.title`)}</h3>
@@ -83,7 +83,7 @@ export default function LandingPage() {
           <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((key, index) => (
               <li key={key}>
-                <span className="text-3xl font-bold text-primary/30">{index + 1}</span>
+                <span className="text-3xl font-bold text-primary-ink/30">{index + 1}</span>
                 <h3 className="mt-2 font-semibold">{t(`landing.steps.${key}.title`)}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">{t(`landing.steps.${key}.text`)}</p>
               </li>

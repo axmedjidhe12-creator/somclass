@@ -16,7 +16,7 @@ export function BrandingPreview() {
       description={t("branding.previewHint")}
     >
       <div className="flex flex-col gap-4">
-        <div className="rounded-lg border p-4">
+        <div className="rounded-xl border bg-card p-4">
           <p className="text-lg font-semibold">{branding.appName}</p>
           <p className="text-sm text-muted-foreground">{branding.tagline}</p>
         </div>

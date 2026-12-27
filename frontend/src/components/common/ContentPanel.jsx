@@ -1,9 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/**
- * Bordered content panel matching the DataTable / UsersPage layout pattern.
- * Uses inherited background with a muted header strip — no forced card surface.
- */
+/** A white panel with its title in a dark bar, as the header of a table. */
 export function ContentPanel({
   title,
   description,
@@ -13,17 +10,17 @@ export function ContentPanel({
   headerClassName,
 }) {
   return (
-    <div className={cn("overflow-hidden rounded-lg border", className)}>
+    <div data-slot="content-panel" className={cn("overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm", className)}>
       {title ? (
         <div
           className={cn(
-            "border-b bg-muted/50 px-4 py-3",
+            "bg-sidebar px-4 py-3 text-sidebar-foreground",
             headerClassName
           )}
         >
           <h3 className="text-sm font-semibold">{title}</h3>
           {description ? (
-            <p className="text-xs text-muted-foreground">{description}</p>
+            <p className="text-xs opacity-80">{description}</p>
           ) : null}
         </div>
       ) : null}

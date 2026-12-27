@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ClipboardCheck, ClipboardList, DoorOpen } from "lucide-react";
+import { CalendarCheck, ClipboardCheck, DoorOpen, TriangleAlert } from "lucide-react";
 import { AsyncContent } from "@/components/common/AsyncContent";
 import { Button } from "@/components/ui/button";
 import { useGetClassesQuery } from "@/features/academics/api/academicsApiSlice";
@@ -16,7 +16,8 @@ export function SchoolDay({ attendance, missing }) {
       {attendance ? (
         <InfoCard
           to="/attendance"
-          icon={ClipboardCheck}
+          icon={CalendarCheck}
+          tone="slate"
           label={t("dashboard.attendanceToday")}
           footer={
             attendance.closed
@@ -33,7 +34,8 @@ export function SchoolDay({ attendance, missing }) {
       {missing === undefined ? null : (
         <InfoCard
           to="/grades"
-          icon={ClipboardList}
+          icon={TriangleAlert}
+          tone="rose"
           label={t("dashboard.gradesMissing")}
           footer={t("dashboard.gradesMissingHint")}
         >
@@ -78,7 +80,8 @@ export function TeacherDay({ attendance, missing }) {
         <Grid>
           <InfoCard
             to="/grades"
-            icon={ClipboardList}
+            icon={TriangleAlert}
+            tone="rose"
             label={t("dashboard.gradesPending")}
             footer={t("dashboard.gradesPendingHint")}
           >

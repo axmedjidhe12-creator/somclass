@@ -32,7 +32,7 @@ export default function DataExportPage() {
           options={years.data.map(({ id, name }) => ({ value: id, label: name }))}
         />
       ) : null}
-      <ul className="divide-y overflow-hidden rounded-lg border">
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
         {DATASETS.map((dataset) => (
           <li key={dataset} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
             <div className="min-w-0">

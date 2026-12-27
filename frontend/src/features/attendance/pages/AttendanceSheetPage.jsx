@@ -81,7 +81,7 @@ function Sheet({ sheet }) {
     );
 
   if (!students.length) {
-    return <p className="rounded-lg border p-8 text-center text-muted-foreground">{t("classes.noStudents")}</p>;
+    return <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">{t("classes.noStudents")}</p>;
   }
   return (
     <>
@@ -94,7 +94,7 @@ function Sheet({ sheet }) {
         ) : null}
         {!refused && !sheet.taken ? <p>{t("attendance.howTo")}</p> : null}
       </div>
-      <ol className="divide-y rounded-lg border">
+      <ol className="divide-y rounded-xl border bg-card">
         {students.map((student, index) => {
           const mark = markOf(student);
           return (

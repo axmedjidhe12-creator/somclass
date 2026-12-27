@@ -88,7 +88,7 @@ function Templates() {
         <>
           <ul className="grid gap-4 lg:grid-cols-2">
             {templates.map((template) => (
-              <li key={template.key} className="flex flex-col overflow-hidden rounded-lg border">
+              <li key={template.key} className="flex flex-col overflow-hidden rounded-xl border bg-card">
                 <div className="flex min-h-12 items-center justify-between gap-3 border-b bg-muted/50 px-4 py-2">
                   <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                     {t(`messages.kind.${template.key}`)}
@@ -133,7 +133,7 @@ function Log() {
         {({ data, meta }) =>
           data.length ? (
             <>
-              <ul className="divide-y overflow-hidden rounded-lg border">
+              <ul className="divide-y overflow-hidden rounded-xl border bg-card">
                 {data.map((row) => (
                   <li key={row.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
                     <div className="min-w-0">
@@ -162,7 +162,7 @@ function Log() {
               <Pager meta={meta} onPage={(page) => setFilters({ ...filters, page })} />
             </>
           ) : (
-            <p className="rounded-lg border p-8 text-center text-muted-foreground">{t("messages.logEmpty")}</p>
+            <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">{t("messages.logEmpty")}</p>
           )
         }
       </AsyncContent>

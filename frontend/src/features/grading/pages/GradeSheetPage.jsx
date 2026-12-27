@@ -121,7 +121,7 @@ function Sheet({ sheet, args }) {
       {sheet.students.length ? (
         <ScoreInputs sheet={sheet} scores={scores} />
       ) : (
-        <p className="rounded-lg border p-8 text-center text-muted-foreground">{t("classes.noStudents")}</p>
+        <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">{t("classes.noStudents")}</p>
       )}
       <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t bg-background px-4 py-3 md:mx-0">
         {refused ? <span /> : <SaveState scores={scores} />}

@@ -22,7 +22,7 @@ import {
 import { useApiAction } from "@/hooks/useApiAction";
 import { usePermissions } from "@/hooks/usePermissions";
 
-const Empty = ({ children }) => <p className="rounded-lg border p-8 text-center text-muted-foreground">{children}</p>;
+const Empty = ({ children }) => <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">{children}</p>;
 
 function CommentsDialog({ card, termId, fields, onClose }) {
   const { t } = useTranslation();
@@ -66,7 +66,7 @@ function Cards({ classId, termId }) {
                 {t("reports.printAll", { count: data.cards.length })}
               </Button>
             </div>
-            <ul className="divide-y overflow-hidden rounded-lg border">
+            <ul className="divide-y overflow-hidden rounded-xl border bg-card">
               {data.cards.map((card) => (
                 <li
                   key={card.student.id}
@@ -136,7 +136,7 @@ function Analysis({ classId, termId }) {
       {(data) =>
         data.students.length ? (
           <>
-            <div className="overflow-hidden rounded-lg border">
+            <div className="overflow-hidden rounded-xl border bg-card">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -168,7 +168,7 @@ function Analysis({ classId, termId }) {
               </Table>
             </div>
             <p className="text-sm text-muted-foreground">{t("reports.passRateHint", { mark: data.pass_mark })}</p>
-            <section className="overflow-hidden rounded-lg border">
+            <section className="overflow-hidden rounded-xl border bg-card">
               <h2 className="border-b bg-muted/50 px-4 py-2.5 text-sm font-semibold">{t("reports.ranking")}</h2>
               <ol className="divide-y">
                 {data.students.map((student) => (

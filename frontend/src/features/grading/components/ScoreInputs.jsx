@@ -60,7 +60,7 @@ export function ScoreInputs({ sheet, scores }) {
     return (
       <ol data-scores className="flex flex-col gap-3">
         {students.map((student, index) => (
-          <li key={student.id} className="flex flex-col gap-3 rounded-lg border p-3">
+          <li key={student.id} className="flex flex-col gap-3 rounded-xl border bg-card p-3">
             <div className="flex items-baseline justify-between gap-3 text-sm">
               <p className="min-w-0 font-medium">
                 <span className="text-muted-foreground tabular-nums">{index + 1}.</span> {nameOf(student)}
@@ -83,9 +83,9 @@ export function ScoreInputs({ sheet, scores }) {
     );
   }
   return (
-    <div data-scores className="overflow-x-auto rounded-lg border">
+    <div data-scores className="overflow-x-auto rounded-xl border bg-card">
       <Table>
-        <TableHeader className="bg-muted/50">
+        <TableHeader>
           <TableRow>
             <TableHead className="w-10 text-right">#</TableHead>
             <TableHead>{t("form.name")}</TableHead>

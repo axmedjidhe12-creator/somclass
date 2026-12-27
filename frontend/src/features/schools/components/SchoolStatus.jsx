@@ -3,5 +3,5 @@ import { Badge } from "@/components/ui/badge";
 
 export function SchoolStatus({ status }) {
   const { t } = useTranslation();
-  return <Badge variant={status === "active" ? "outline" : "destructive"}>{t(`schools.${status}`)}</Badge>;
+  return <Badge variant={status === "active" ? "success" : "destructive"}>{t(`schools.${status}`)}</Badge>;
 }

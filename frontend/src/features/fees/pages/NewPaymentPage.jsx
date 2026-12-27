@@ -39,7 +39,7 @@ function FindStudent({ onChoose }) {
           <AsyncContent query={query}>
             {({ data }) =>
               data.length ? (
-                <ul className="divide-y rounded-lg border">
+                <ul className="divide-y rounded-xl border bg-card">
                   {data.map((student) => (
                     <li key={student.id}>
                       <button

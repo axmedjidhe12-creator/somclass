@@ -74,7 +74,7 @@ function StudentParents({ student, canManage, openForm }) {
     });
 
   return (
-    <section className="overflow-hidden rounded-lg border">
+    <section className="overflow-hidden rounded-xl border bg-card">
       <div className="flex items-center justify-between gap-3 border-b bg-muted/50 px-4 py-2">
         <h2 className="text-sm font-semibold">{t("nav.parents")}</h2>
         {canManage ? (
@@ -261,7 +261,7 @@ export default function StudentDetailPage() {
                           · {row.year.name} · {formatDate(row.start_date)} – {formatDate(row.end_date) || "…"}
                         </span>
                       </span>
-                      <Badge variant={row.status === "active" ? "default" : "outline"}>
+                      <Badge variant={row.status === "active" ? "success" : "outline"}>
                         {t(`students.enrollment.${row.status}`)}
                       </Badge>
                     </li>

@@ -3,12 +3,12 @@ import { Badge } from "@/components/ui/badge";
 import { useBands } from "@/features/grading/hooks/useBands";
 import { cn } from "@/lib/utils";
 
-const VARIANTS = { missing: "outline", draft: "secondary", submitted: "default", published: "outline" };
+const VARIANTS = { missing: "outline", draft: "warning", submitted: "default", published: "success" };
 
 export function SheetStatus({ status }) {
   const { t } = useTranslation();
   return (
-    <Badge variant={VARIANTS[status]} className={status === "published" ? "border-transparent bg-emerald-700 text-white" : null}>
+    <Badge variant={VARIANTS[status]}>
       {t(`grades.status.${status}`)}
     </Badge>
   );

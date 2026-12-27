@@ -11,7 +11,7 @@ export function Money({ value, className }) {
 
 export const MoneyHeader = ({ children }) => <span className="block text-right">{children}</span>;
 
-const VARIANTS = { paid: "default", partial: "secondary", unpaid: "outline", void: "destructive", cancelled: "destructive", valid: "outline" };
+const VARIANTS = { paid: "success", partial: "warning", unpaid: "destructive", void: "destructive", cancelled: "destructive", valid: "success" };
 
 /** Of an invoice line or a payment. */
 export function FeeStatus({ status }) {
@@ -25,7 +25,7 @@ export function Figures({ figures }) {
   return (
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
       {figures.map(({ label, value, strong }) => (
-        <div key={label} className="bg-background px-4 py-3 last:odd:col-span-2 sm:last:odd:col-span-1">
+        <div key={label} className="bg-card px-4 py-3 last:odd:col-span-2 sm:last:odd:col-span-1">
           <dt className="text-xs text-muted-foreground">{label}</dt>
           <dd className={cn("text-lg tabular-nums", strong ? "font-semibold" : "font-medium")}>{money(value)}</dd>
         </div>

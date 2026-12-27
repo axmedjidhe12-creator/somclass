@@ -185,12 +185,12 @@ export default function YearsPage() {
         {(years) =>
           years.length ? (
             years.map((year) => (
-              <section key={year.id} className="overflow-hidden rounded-lg border">
+              <section key={year.id} className="overflow-hidden rounded-xl border bg-card">
                 <div className="flex items-center gap-3 border-b bg-muted/50 px-4 py-3">
                   <div className="min-w-0 flex-1">
                     <h2 className="flex flex-wrap items-center gap-2 font-semibold">
                       {year.name}
-                      {year.is_active ? <Badge>{t("years.active")}</Badge> : null}
+                      {year.is_active ? <Badge variant="success">{t("years.active")}</Badge> : null}
                     </h2>
                     <Period of={year} />
                   </div>
@@ -222,7 +222,7 @@ export default function YearsPage() {
               </section>
             ))
           ) : (
-            <p className="rounded-lg border p-8 text-center text-muted-foreground">{t("years.empty")}</p>
+            <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">{t("years.empty")}</p>
           )
         }
       </AsyncContent>

@@ -1154,6 +1154,8 @@ export default {
         ring: "Calaamadda doorashada",
         card: "Kaadhadhka",
         cardForeground: "Qoraalka kaadhadhka",
+        sidebar: "Menu-ga dhinaca",
+        sidebarForeground: "Qoraalka menu-ga",
       },
     },
 

@@ -64,7 +64,7 @@ function Templates({ onEdit }) {
   return (
     <AsyncContent query={query}>
       {(templates) => (
-        <ul className="divide-y overflow-hidden rounded-lg border">
+        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
           {templates.map((template) => (
             <li key={template.id} className="flex items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">

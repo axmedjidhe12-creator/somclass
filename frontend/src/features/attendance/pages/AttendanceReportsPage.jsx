@@ -14,7 +14,7 @@ import { TellParent } from "@/features/attendance/components/attendanceUi";
 import { STATUSES, percent } from "@/features/attendance/utils/statuses";
 import { today } from "@/lib/format";
 
-const Empty = ({ children }) => <p className="rounded-lg border p-8 text-center text-muted-foreground">{children}</p>;
+const Empty = ({ children }) => <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">{children}</p>;
 
 function Rates({ days }) {
   const { t } = useTranslation();
@@ -36,9 +36,9 @@ function Rates({ days }) {
       {({ rows, totals }) =>
         rows.length ? (
           <>
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="overflow-x-auto rounded-xl border bg-card">
               <Table>
-                <TableHeader className="bg-muted/50">
+                <TableHeader>
                   <TableRow>
                     <TableHead>{t("students.class")}</TableHead>
                     <TableHead className="text-right">{t("attendance.rate")}</TableHead>
@@ -109,7 +109,7 @@ function Absentees({ days }) {
       <AsyncContent query={query}>
         {({ rows }) =>
           rows.length ? (
-            <ul className="divide-y overflow-hidden rounded-lg border">
+            <ul className="divide-y overflow-hidden rounded-xl border bg-card">
               {rows.map((row) => (
                 <li
                   key={row.id}

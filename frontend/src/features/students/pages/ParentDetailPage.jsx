@@ -92,7 +92,7 @@ export default function ParentDetailPage() {
               />
             </ContentPanel>
 
-            <section className="overflow-hidden rounded-lg border">
+            <section className="overflow-hidden rounded-xl border bg-card">
               <div className="flex items-center justify-between gap-3 border-b bg-muted/50 px-4 py-2">
                 <h2 className="text-sm font-semibold">{t("parents.children")}</h2>
                 {canManage && canAccess(["students.view"]) ? (

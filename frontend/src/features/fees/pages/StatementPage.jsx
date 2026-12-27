@@ -196,7 +196,7 @@ export default function StatementPage() {
       <AsyncContent query={query}>
         {({ student, class: current, balance, lines, payments }) => (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
               <div>
                 <p className="text-lg font-semibold">{student.full_name}</p>
                 <p className="text-sm text-muted-foreground">

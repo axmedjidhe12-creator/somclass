@@ -26,15 +26,15 @@ const AMOUNTS = { gross: "gross", discount: "discount", net: "expected", paid: "
 /** A table with a total row. columns: [{ key, label, plain }] */
 function ReportTable({ first, columns, rows, totals, empty }) {
   const { t } = useTranslation();
-  if (!rows.length) return <p className="rounded-lg border p-8 text-center text-muted-foreground">{empty}</p>;
+  if (!rows.length) return <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">{empty}</p>;
   const cells = (row) =>
     columns.map(({ key, plain }) => (
       <TableCell key={key}>{plain ? <span className="block text-right tabular-nums">{row[key]}</span> : <Money value={row[key]} />}</TableCell>
     ));
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="overflow-x-auto rounded-xl border bg-card">
       <Table>
-        <TableHeader className="bg-muted/50">
+        <TableHeader>
           <TableRow>
             <TableHead>{first}</TableHead>
             {columns.map(({ key, label }) => (

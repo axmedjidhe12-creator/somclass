@@ -102,7 +102,7 @@ try {
       await old.visit("/"); await old.press("Nala soo xidhiidh");
       ok("a page of an older release reloads itself", (await old.has("Jigjiga, Itoobiya")) && dropped === 2, String(dropped));
       ok("no crash is reported for it", reported === 0, String(reported));
-      await boss.click("[data-sidebar=footer] button"); ok("guide and help in the menu", (await boss.has("Hagaha isticmaalka")) && (await boss.has("Caawimo weydiiso")));
+      await boss.click("[data-sidebar=user]"); ok("guide and help in the menu", (await boss.has("Hagaha isticmaalka")) && (await boss.has("Caawimo weydiiso")));
       await boss.shot("p6-menu");
     }
   }

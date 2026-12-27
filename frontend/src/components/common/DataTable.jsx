@@ -419,21 +419,21 @@ export function DataTable({
       )}
 
       {loading ? (
-        <div className="flex h-32 items-center justify-center rounded-lg border">
+        <div className="flex h-32 items-center justify-center rounded-xl border bg-card">
           <Spinner />
         </div>
       ) : viewMode === "grid" ? (
         table.getRowModel().rows.length ? (
           <DataTableGridView table={table} />
         ) : (
-          <div className="flex h-32 items-center justify-center rounded-lg border text-muted-foreground">
+          <div className="flex h-32 items-center justify-center rounded-xl border bg-card text-muted-foreground">
             {emptyMessage ?? t("table.empty")}
           </div>
         )
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
           <Table>
-            <TableHeader className="bg-muted/50">
+            <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id}>
                   {headerGroup.headers.map((header) => (

@@ -96,7 +96,7 @@ export default function AuditPage() {
           return (
             <>
               {rows.length ? (
-                <ul className="divide-y rounded-lg border">
+                <ul className="divide-y rounded-xl border bg-card">
                   {rows.map((row) => (
                     <li key={row.id} className="flex flex-col gap-1 p-3 sm:flex-row sm:gap-4">
                       <span className="shrink-0 text-sm text-muted-foreground tabular-nums sm:w-36">
@@ -117,7 +117,7 @@ export default function AuditPage() {
                   ))}
                 </ul>
               ) : (
-                <p className="rounded-lg border p-8 text-center text-muted-foreground">{t("activity.empty")}</p>
+                <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">{t("activity.empty")}</p>
               )}
               <Pager meta={meta} onPage={goTo} />
             </>

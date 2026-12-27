@@ -44,7 +44,7 @@ export default function ParentsPage() {
     {
       id: "login",
       header: t("login.title"),
-      cell: ({ row }) => (row.original.has_login ? <Badge variant="outline">{t("login.has")}</Badge> : "—"),
+      cell: ({ row }) => (row.original.has_login ? <Badge variant="success">{t("login.has")}</Badge> : "—"),
     },
   ];
 

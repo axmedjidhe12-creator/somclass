@@ -1,7 +1,7 @@
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { GraduationCapIcon } from "lucide-react";
+import { GraduationCapIcon, LogOutIcon } from "lucide-react";
 
 import { NavUser } from "@/components/nav-user";
 import { findActiveItem, useNavigation } from "@/config/navigation";
@@ -53,25 +53,31 @@ export function AppSidebar({ ...props }) {
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              className="data-[slot=sidebar-menu-button]:p-1.5!"
-              render={<Link to="/dashboard" />}
-            >
-              {user?.school?.logo_url ? (
-                <img src={user.school.logo_url} alt="" className="size-6 shrink-0 rounded-sm bg-white object-contain" />
-              ) : (
-                <GraduationCapIcon className="size-5!" />
-              )}
-              <span className="text-base font-semibold">{appName}</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <Link
+          to="/dashboard"
+          className="flex h-(--header-height) items-center gap-3 rounded-xl bg-card px-4 text-card-foreground shadow-sm ring-ring outline-none focus-visible:ring-2"
+        >
+          {user?.school?.logo_url ? (
+            <img src={user.school.logo_url} alt="" className="size-7 shrink-0 rounded-sm bg-white object-contain" />
+          ) : (
+            <GraduationCapIcon className="size-6 shrink-0" />
+          )}
+          <span className="truncate text-base font-semibold">{appName}</span>
+        </Link>
       </SidebarHeader>
-      <SidebarContent>
+      <div className="sidebar-panel m-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl text-sidebar-foreground shadow-md">
+        <div className="p-3">
+          <NavUser
+            user={{
+              name: fullName || user?.username,
+              detail: [roleLabel(user?.role_key, user?.role), user?.school?.code].filter(Boolean).join(" · "),
+              avatar: user?.img_url || "",
+            }}
+          />
+        </div>
+        <SidebarContent>
         {visibleNav.map((section) => (
-          <SidebarGroup key={section.section}>
+          <SidebarGroup key={section.section} className="py-1 pr-0 pl-3">
             <SidebarGroupLabel>{section.section}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
@@ -83,6 +89,8 @@ export function AppSidebar({ ...props }) {
                       <SidebarMenuButton
                         isActive={item.path === activePath}
                         tooltip={item.title}
+                        // The open page runs into the edge of the panel, like a tab.
+                        className="h-9 gap-3 rounded-l-full rounded-r-none pl-4 [&_svg]:size-4.5 data-active:bg-sidebar-primary data-active:font-semibold data-active:text-sidebar-primary-foreground data-active:hover:bg-sidebar-primary data-active:hover:text-sidebar-primary-foreground"
                         render={<Link to={item.path} />}
                       >
                         {Icon ? <Icon /> : null}
@@ -95,17 +103,20 @@ export function AppSidebar({ ...props }) {
             </SidebarGroupContent>
           </SidebarGroup>
         ))}
-      </SidebarContent>
-      <SidebarFooter>
-        <NavUser
-          user={{
-            name: fullName || user?.username,
-            detail: [roleLabel(user?.role_key, user?.role), user?.school?.code].filter(Boolean).join(" · "),
-            avatar: user?.img_url || "",
-          }}
-          onLogout={handleLogout}
-        />
-      </SidebarFooter>
+        </SidebarContent>
+        <SidebarFooter className="p-3">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton size="lg" className="gap-3 rounded-full px-2" onClick={handleLogout}>
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-primary text-sidebar-primary-foreground">
+                  <LogOutIcon />
+                </span>
+                <span>{t("auth.logout")}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+      </div>
     </Sidebar>
   );
 }

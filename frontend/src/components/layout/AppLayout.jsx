@@ -24,11 +24,11 @@ export default function AppLayout() {
     <SidebarProvider
       style={{
         "--sidebar-width": "calc(var(--spacing) * 72)",
-        "--header-height": "calc(var(--spacing) * 12)",
+        "--header-height": "calc(var(--spacing) * 14)",
       }}
     >
       <AppSidebar variant="inset" />
-      <SidebarInset>
+      <SidebarInset className="min-w-0 md:peer-data-[variant=inset]:shadow-none">
         <SiteHeader title={title} />
         <EnteredSchoolBar />
         <main className="flex flex-1 flex-col gap-4 bg-background p-4 text-foreground md:gap-6 md:p-6">

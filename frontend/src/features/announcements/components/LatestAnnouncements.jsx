@@ -12,7 +12,7 @@ export function LatestAnnouncements() {
   if (!data.length) return null;
 
   return (
-    <section className="overflow-hidden rounded-lg border">
+    <section className="overflow-hidden rounded-xl border bg-card">
       <div className="flex min-h-12 items-center justify-between gap-3 border-b bg-muted/50 px-4 py-2 text-sm">
         <h2 className="font-semibold">{t("nav.announcements")}</h2>
         {data.length > SHOWN ? (

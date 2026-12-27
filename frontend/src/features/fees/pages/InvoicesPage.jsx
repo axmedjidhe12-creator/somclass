@@ -205,7 +205,7 @@ export default function InvoicesPage() {
           periods.length ? (
             <PeriodInvoices periods={periods} />
           ) : (
-            <div className="flex flex-col items-center gap-4 rounded-lg border p-8 text-center text-muted-foreground">
+            <div className="flex flex-col items-center gap-4 rounded-xl border bg-card p-8 text-center text-muted-foreground">
               <p>{t("fees.setupFirst")}</p>
               {canAccess(["fees.structure.manage"]) ? (
                 <Button nativeButton={false} render={<Link to="/fees/setup" />}>

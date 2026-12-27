@@ -37,14 +37,14 @@ export default function ContactPage() {
       <div className="grid gap-4 sm:grid-cols-3">
         {CONTACTS.map((contact) => (
           <div key={contact.label} className="rounded-xl border p-4">
-            <div className="mb-3 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <div className="mb-3 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary-ink">
               <contact.icon className="size-5" />
             </div>
             <h2 className="text-base">{t(`landing.${contact.label}`)}</h2>
             {contact.href ? (
               <a
                 href={contact.href}
-                className="mt-1 block text-sm text-primary hover:underline"
+                className="mt-1 block text-sm text-primary-ink hover:underline"
               >
                 {contact.value}
               </a>

@@ -53,7 +53,7 @@ export default function StudentGradesPage() {
                   </p>
                 )}
               </div>
-              <ul className="divide-y overflow-hidden rounded-lg border">
+              <ul className="divide-y overflow-hidden rounded-xl border bg-card">
                 {data.subjects.map((subject) => (
                   <li key={subject.id} className="flex flex-col gap-1.5 px-4 py-3">
                     <div className="flex items-baseline justify-between gap-3">
@@ -79,7 +79,7 @@ export default function StudentGradesPage() {
               ) : null}
             </>
           ) : (
-            <p className="rounded-lg border p-8 text-center text-muted-foreground">{t("grades.noneYet")}</p>
+            <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">{t("grades.noneYet")}</p>
           )
         }
       </AsyncContent>

@@ -33,7 +33,7 @@ export function GenerateInvoices({ period, onClose }) {
           {(data) => (
             <div className="flex flex-col gap-3 text-sm">
               {data.lines ? (
-                <div className="rounded-lg border px-4 py-1">
+                <div className="rounded-xl border bg-card px-4 py-1">
                   {data.items
                     .filter(({ lines }) => lines)
                     .map(({ id, name, lines, net }) => (
@@ -46,7 +46,7 @@ export function GenerateInvoices({ period, onClose }) {
                   />
                 </div>
               ) : (
-                <p className="rounded-lg border p-4">{t(data.items.length ? "fees.nothingToBill" : "fees.noItemsToBill")}</p>
+                <p className="rounded-xl border bg-card p-4">{t(data.items.length ? "fees.nothingToBill" : "fees.noItemsToBill")}</p>
               )}
               <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
                 {data.existing ? <li>{t("fees.alreadyBilled", { count: data.existing })}</li> : null}

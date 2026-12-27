@@ -101,6 +101,8 @@ are promises about how the server keeps data: see
 | Component | Use |
 |-----------|-----|
 | `PageContainer`, `PageHeader` | Every page; `variant="full"` for lists |
+| `ContentPanel` | A white panel with a dark title bar; a table in it gets a light header |
+| `Badge` | `success`, `warning` and `destructive` say how something stands; `secondary` names a class or a role |
 | `AsyncContent` | Loading and error states of a query |
 | `DataTable`, `RowActions` | Lists with search, pages, print and a row menu |
 | `SchemaForm` | Forms from a schema, with groups and validation |

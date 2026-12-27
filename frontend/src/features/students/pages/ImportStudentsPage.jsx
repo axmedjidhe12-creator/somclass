@@ -63,9 +63,9 @@ function Preview({ job }) {
         <Checkbox checked={onlyProblems} onCheckedChange={(checked) => setOnlyProblems(Boolean(checked))} />
         {t("import.onlyProblems")}
       </Label>
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="overflow-x-auto rounded-xl border bg-card">
         <Table>
-          <TableHeader className="bg-muted/50">
+          <TableHeader>
             <TableRow>
               <TableHead>{t("import.line")}</TableHead>
               <TableHead>{t("import.result")}</TableHead>
@@ -106,8 +106,8 @@ function Preview({ job }) {
 function Done({ result, onAgain }) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col items-center gap-4 rounded-lg border p-8 text-center">
-      <CheckCircle2Icon className="size-10 text-primary" />
+    <div className="flex flex-col items-center gap-4 rounded-xl border bg-card p-8 text-center">
+      <CheckCircle2Icon className="size-10 text-primary-ink" />
       <p className="text-lg font-semibold">{t("import.done", result)}</p>
       <div className="flex flex-wrap justify-center gap-2">
         <Button nativeButton={false} render={<Link to="/students" />}>
@@ -179,7 +179,7 @@ function ImportWizard() {
                 {job.error_rows ? (
                   <TriangleAlertIcon className="size-5 shrink-0 text-destructive" />
                 ) : (
-                  <CheckCircle2Icon className="size-5 shrink-0 text-primary" />
+                  <CheckCircle2Icon className="size-5 shrink-0 text-primary-ink" />
                 )}
                 {job.error_rows
                   ? t("import.hasErrors", { errors: job.error_rows, count: job.total_rows })

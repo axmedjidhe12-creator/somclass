@@ -55,7 +55,7 @@ export default function UsersPage() {
       header: t("users.status"),
       meta: { printValue: (user) => t(user.active ? "common.active" : "common.inactive") },
       cell: ({ row, getValue }) => (
-        <Badge variant={row.original.active ? "outline" : "destructive"}>{getValue()}</Badge>
+        <Badge variant={row.original.active ? "success" : "destructive"}>{getValue()}</Badge>
       ),
     },
     {

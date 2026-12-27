@@ -34,7 +34,7 @@ export default function AttendancePage() {
             </div>
             <ClosedNotice closed={day.closed} />
             {day.classes.length ? (
-              <ul className="divide-y overflow-hidden rounded-lg border">
+              <ul className="divide-y overflow-hidden rounded-xl border bg-card">
                 {day.classes.map((item) => (
                   <li key={item.id}>
                     <Link
@@ -50,7 +50,7 @@ export default function AttendancePage() {
                         </p>
                         {item.taken ? <StatusCounts counts={item} /> : null}
                       </div>
-                      <Badge variant={item.taken ? "secondary" : "outline"}>
+                      <Badge variant={item.taken ? "success" : "warning"}>
                         {t(item.taken ? "attendance.taken" : "attendance.notTaken")}
                       </Badge>
                       <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -59,7 +59,7 @@ export default function AttendancePage() {
                 ))}
               </ul>
             ) : (
-              <p className="rounded-lg border p-8 text-center text-muted-foreground">{t("attendance.noClasses")}</p>
+              <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">{t("attendance.noClasses")}</p>
             )}
           </>
         )}

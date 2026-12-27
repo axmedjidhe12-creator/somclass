@@ -9,7 +9,7 @@ export function NoActiveYear() {
   const { canAccess } = usePermissions();
 
   return (
-    <div className="flex flex-col items-center gap-4 rounded-lg border p-8 text-center">
+    <div className="flex flex-col items-center gap-4 rounded-xl border bg-card p-8 text-center">
       <p className="text-muted-foreground">{t("errors.NO_ACTIVE_YEAR")}</p>
       {canAccess(["academics.years.manage"]) ? (
         <Button nativeButton={false} render={<Link to="/academics/years" />}>

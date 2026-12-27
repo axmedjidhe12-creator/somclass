@@ -17,7 +17,7 @@ const LAST_GRADE = 12;
 const ACTIONS = ["promote", "retain", "graduate", "skip"];
 
 const Notice = ({ children }) => (
-  <p className="rounded-lg border p-8 text-center text-muted-foreground">{children}</p>
+  <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">{children}</p>
 );
 
 function ClassSelect({ id, label, value, classes, onChange }) {

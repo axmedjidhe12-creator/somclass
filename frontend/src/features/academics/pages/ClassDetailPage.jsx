@@ -210,7 +210,7 @@ export default function ClassDetailPage() {
               <DetailRow label={t("classes.teacher")} value={found.class_teacher} />
               <DetailRow label={t("classes.capacity")} value={found.capacity ?? t("classes.noLimit")} />
             </ContentPanel>
-            <section className="overflow-hidden rounded-lg border">
+            <section className="overflow-hidden rounded-xl border bg-card">
               <div className="flex items-center justify-between gap-3 border-b bg-muted/50 px-4 py-2">
                 <h2 className="text-sm font-semibold">{t("classes.subjectsTitle")}</h2>
                 {canAssign ? (

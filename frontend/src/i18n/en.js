@@ -1155,6 +1155,8 @@ export default {
         ring: "Focus ring",
         card: "Cards",
         cardForeground: "Text on cards",
+        sidebar: "Side menu",
+        sidebarForeground: "Text on the side menu",
       },
     },
 

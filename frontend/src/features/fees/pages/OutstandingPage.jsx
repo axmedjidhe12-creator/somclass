@@ -61,7 +61,7 @@ export default function OutstandingPage() {
       accessorKey: "overdue_periods",
       header: t("fees.monthsOverdue"),
       cell: ({ getValue }) =>
-        getValue() ? <Badge variant={getValue() > 1 ? "destructive" : "secondary"}>{getValue()}</Badge> : "—",
+        getValue() ? <Badge variant={getValue() > 1 ? "destructive" : "warning"}>{getValue()}</Badge> : "—",
     },
     {
       id: "remind",
